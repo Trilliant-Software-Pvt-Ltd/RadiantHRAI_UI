@@ -40,13 +40,13 @@ export const mapSiteRegistration = (item) => {
     .join(", ");
 
   const organizationName =
-    item?.rdhR0000IName ||
+    item?.RDHR0000IName ||
     item?.organizationName ||
     item?.organization_name ||
     "-";
 
   const entityName =
-    item?.rdhR0000IIName ||
+    item?.RDHR0000IIName ||
     item?.entityName ||
     item?.entity_name ||
     "-";
@@ -55,27 +55,27 @@ export const mapSiteRegistration = (item) => {
     // Preserve actual API identifiers.
     // Numeric ID is retained for record data.
     // Encrypted ID is used for Update/Delete URL parameters.
-    id: item?.rdhR0000XXIVID ?? null,
-    encryptedId: item?.rdhR0000XXIVID_Encrypted ?? null,
+    id: item?.RDHR0000XXIVID ?? null,
+    encryptedId: item?.RDHR0000XXIVID_Encrypted ?? null,
 
-    organizationId: item?.rdhR0000IID ?? null,
-    entityId: item?.rdhR0000IIID ?? null,
-    branchId: item?.rdhR0000XID ?? null,
+    organizationId: item?.RDHR0000IID ?? null,
+    entityId: item?.RDHR0000IIID ?? null,
+    branchId: item?.RDHR0000XID ?? null,
 
     organization: organizationName,
     organizationName,
     entity: entityName,
     entityName,
 
-    siteCode: item?.rdhR0000XXIV_SiteCode || "-",
-    siteName: item?.rdhR0000XXIV_SiteName || "-",
-    siteType: item?.rdhR0000XXIV_SiteType || "-",
+    siteCode: item?.RDHR0000XXIV_SiteCode || "-",
+    siteName: item?.RDHR0000XXIV_SiteName || "-",
+    siteType: item?.RDHR0000XXIV_SiteType || "-",
 
     addressLine1: item?.address_line_1 || "",
     city: item?.city || "",
     stateRegion: item?.state_region || "",
     postalCode: item?.postal_code || "",
-    countryName: item?.countryName || "-",
+    countryName: item?.CountryName || "-",
     address: address || "-",
 
     latitude: item?.latitude ?? null,
@@ -88,13 +88,13 @@ export const mapSiteRegistration = (item) => {
     autoCheckoutEnabled: item?.auto_checkout_enabled ?? false,
 
     status: item?.status || "-",
-    isDeactivated: item?.isDeactivated ?? false,
+    isDeactivated: item?.IsDeactivated ?? false,
     effectiveFrom: item?.effective_from || null,
     effectiveTo: item?.effective_to || null,
 
-    createdByUser: item?.createdByUser || "",
-    createdDate: item?.createdDate || null,
-    sourceID: item?.sourceID || "",
+    createdByUser: item?.CreatedByUser || "",
+    createdDate: item?.CreatedDate || null,
+    sourceID: item?.SourceID || "",
   };
 };
 

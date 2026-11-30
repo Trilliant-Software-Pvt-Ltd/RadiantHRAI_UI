@@ -352,8 +352,8 @@ export default function SiteRegistrationList({
           <button
             type="button"
             className="icon-btn"
-            title={`Edit ${item.siteName}`}
-            aria-label={`Edit ${item.siteName}`}
+            title={`Edit ${item.RDHR0000XXIV_SiteName}`}
+            aria-label={`Edit ${item.RDHR0000XXIV_SiteName}`}
             onClick={(event) => {
               event.stopPropagation();
               handleEdit(item);
@@ -374,8 +374,8 @@ export default function SiteRegistrationList({
           <button
             type="button"
             className="delete-icon"
-            title={`Delete ${item.siteName}`}
-            aria-label={`Delete ${item.siteName}`}
+            title={`Delete ${item.RDHR0000XXIV_SiteName}`}
+            aria-label={`Delete ${item.RDHR0000XXIV_SiteName}`}
             disabled={deletingId === item.encryptedId}
             onClick={(event) => {
               event.stopPropagation();
