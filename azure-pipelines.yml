@@ -41,6 +41,7 @@ stages:
         VITE_API_BASE_URL: 'https://aiapi.radianthr.in/api/screen-config'
         VITE_API_BASE_URL_MENU: 'https://aiapi.radianthr.in/api/authorization'
         VITE_API_BASE_URL_ADMIN_ATTENDANCE: 'https://aiapi.radianthr.in/api/attendance'
+        VITE_API_BASE_URL_PAYROLL: 'https://aiapi.radianthr.in/api/payroll'
         VITE_CLIENT_ID: 'AI'
 
     - task: PublishPipelineArtifact@1

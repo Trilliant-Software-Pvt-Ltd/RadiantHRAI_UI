@@ -10,7 +10,7 @@ import {
   getEmployeeDropdownsApi,
 } from "../../../services/EmployeeApi";
 
-import { mapEmployeeToApi } from "../../../mappers/EmployeeMapper";
+import { mapDropdownOptions, mapEmployeeToApi } from "../../../mappers/EmployeeMapper";
 
 import "./AddEmployee.css";
 
@@ -47,19 +47,6 @@ const GENDER_OPTIONS = [
   { label: "Female", value: "Female" },
   { label: "Other", value: "Other" },
 ];
-
-// =========================================================
-// MAP API DROPDOWN RESPONSE
-// =========================================================
-
-const mapDropdownOptions = (items = []) => {
-  if (!Array.isArray(items)) return [];
-
-  return items.map((item) => ({
-    label: item.name,
-    value: String(item.id),
-  }));
-};
 
 // =========================================================
 // ADD EMPLOYEE
@@ -103,8 +90,8 @@ function AddEmployee({ show, onClose, onSubmit }) {
 
         const response = await getEmployeeDropdownsApi();
 
-        if (response?.success === false) {
-          throw new Error(response?.message || "Unable to load dropdowns.");
+        if (response?.success === false || response?.Success === false) {
+          throw new Error(response?.message || response?.Message || "Unable to load dropdowns.");
         }
 
         const dropdownData = response?.data || response?.Data || {};

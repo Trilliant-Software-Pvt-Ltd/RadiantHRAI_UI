@@ -3,6 +3,21 @@
 // EMPLOYEE MAPPER
 // =========================================================
 
+export const mapDropdownOptions = (items = []) => {
+    if (!Array.isArray(items)) return [];
+
+    return items.map((item) => {
+        const id = item?.Id ?? item?.id;
+        const name = item?.Name ?? item?.name;
+
+        if (id == null || name == null) {
+            throw new Error("Dropdown option is missing its Id or Name.");
+        }
+
+        return { label: name, value: String(id) };
+    });
+};
+
 // =========================================================
 // DEFAULT EMPLOYEE API PAYLOAD
 // =========================================================
