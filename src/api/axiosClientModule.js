@@ -5,6 +5,7 @@ const MODULE_BASE_URLS = {
   coreSettings: import.meta.env.VITE_API_BASE_URL_MODULES,
   onboarding: import.meta.env.VITE_API_BASE_URL_ONBOARDING,
   attendance: import.meta.env.VITE_API_BASE_URL_ADMIN_ATTENDANCE,
+  payroll: import.meta.env.VITE_API_BASE_URL_PAYROLL,
 };
 
 const coreSettingsClient = axios.create({

@@ -99,14 +99,9 @@ const toApiDate = (date) => {
 
     if (!dateValue) return null;
 
-    // Already in YYYY-MM-DD format or ISO format.
     const match = dateValue.match(/^(\d{4}-\d{2}-\d{2})/);
 
-    if (match) {
-        return `${match[1]}T00:00:00`;
-    }
-
-    return null;
+    return match ? `${match[1]}T00:00:00` : null;
 };
 
 // =========================================================
@@ -116,9 +111,7 @@ const toApiDate = (date) => {
 const toFormDate = (date) => {
     if (!date) return "";
 
-    const dateValue = String(date);
-
-    const match = dateValue.match(/^(\d{4}-\d{2}-\d{2})/);
+    const match = String(date).match(/^(\d{4}-\d{2}-\d{2})/);
 
     return match ? match[1] : "";
 };
@@ -207,7 +200,6 @@ export const mapEmployeeToApi = (
 ) => {
     const defaults = getDefaultEmployeePayload();
 
-    // Preserve original API values when updating an employee.
     const original = originalRecord || formData.rawEmployee || {};
 
     const payload = {
@@ -216,15 +208,12 @@ export const mapEmployeeToApi = (
     };
 
     const fullName = String(formData.fullName || "").trim();
-
     const nameParts = splitFullName(fullName);
 
     return {
         ...payload,
 
-        // -------------------------------------------------
         // EMPLOYEE BASIC DETAILS
-        // -------------------------------------------------
 
         rdhR0000XIVEmployeeName: fullName,
 
@@ -239,72 +228,63 @@ export const mapEmployeeToApi = (
 
         birthdayDate: toApiDate(formData.birthdayDate),
 
-        // -------------------------------------------------
-        // COMPANY
+        joiningDate: toApiDate(formData.joiningDate),
+
+        // ORGANIZATION
         // API FIELD: rdhR0000IID
-        // -------------------------------------------------
 
         rdhR0000IID: toMasterId(
             formData.company,
             payload.rdhR0000IID
         ),
 
-        // -------------------------------------------------
         // ENTITY
         // API FIELD: rdhR0000IIID
-        // -------------------------------------------------
 
         rdhR0000IIID: toMasterId(
             formData.entity,
             payload.rdhR0000IIID
         ),
 
-        // -------------------------------------------------
         // DEPARTMENT
         // API FIELD: rdhR0000XIID
-        // -------------------------------------------------
 
         rdhR0000XIID: toMasterId(
             formData.department,
             payload.rdhR0000XIID
         ),
 
-        // -------------------------------------------------
         // DESIGNATION
         // API FIELD: rdhR0000XIIID
-        // -------------------------------------------------
 
         rdhR0000XIIID: toMasterId(
             formData.designation,
             payload.rdhR0000XIIID
         ),
 
-        // -------------------------------------------------
         // SUBENTITY
         // API FIELD: rdhR0000IIIID
-        // -------------------------------------------------
 
         rdhR0000IIIID: toMasterId(
             formData.subentity,
             payload.rdhR0000IIIID
         ),
 
-        // -------------------------------------------------
         // GRADE
         // API FIELD: rdhR0000XVIIID
-        // -------------------------------------------------
 
         rdhR0000XVIIID: toMasterId(
             formData.grade,
             payload.rdhR0000XVIIID
         ),
 
-        // -------------------------------------------------
-        // REMAINING MASTER FIELDS
-        // -------------------------------------------------
-        // Level and Cell are intentionally preserved from
-        // the original API record until their exact mappings
-        // are confirmed.
+        // CELL
+        // API FIELD: rdhR0000CXVIID
+
+        rdhR0000CXVIID: toMasterId(
+            formData.cell,
+            payload.rdhR0000CXVIID
+        ),
     };
 };
 
@@ -324,9 +304,7 @@ export const mapEmployeeFromApi = (employee = {}) => {
             .join(" ");
 
     return {
-        // -------------------------------------------------
         // EMPLOYEE BASIC DETAILS
-        // -------------------------------------------------
 
         fullName: fullName || "",
 
@@ -338,52 +316,41 @@ export const mapEmployeeFromApi = (employee = {}) => {
 
         birthdayDate: toFormDate(employee.birthdayDate),
 
-        // -------------------------------------------------
-        // COMPANY
-        // -------------------------------------------------
+        joiningDate: toFormDate(employee.joiningDate),
+
+        // ORGANIZATION
 
         company: toSelectValue(employee.rdhR0000IID),
 
-        // -------------------------------------------------
         // ENTITY
-        // -------------------------------------------------
 
         entity: toSelectValue(employee.rdhR0000IIID),
 
-        // -------------------------------------------------
         // DEPARTMENT
-        // -------------------------------------------------
 
         department: toSelectValue(employee.rdhR0000XIID),
 
-        // -------------------------------------------------
         // DESIGNATION
-        // -------------------------------------------------
 
         designation: toSelectValue(employee.rdhR0000XIIID),
 
-        // -------------------------------------------------
         // SUBENTITY
-        // -------------------------------------------------
 
         subentity: toSelectValue(employee.rdhR0000IIIID),
 
-        // -------------------------------------------------
         // GRADE
-        // -------------------------------------------------
 
         grade: toSelectValue(employee.rdhR0000XVIIID),
 
-        // -------------------------------------------------
-        // UNCONFIRMED MASTER MAPPINGS
-        // -------------------------------------------------
+        // CELL
+
+        cell: toSelectValue(employee.rdhR0000CXVIID),
+
+        // LEVEL - FIELD MAPPING NOT YET CONFIRMED
 
         level: "",
-        cell: "",
 
-        // -------------------------------------------------
-        // KEEP ORIGINAL API RESPONSE
-        // -------------------------------------------------
+        // ORIGINAL API RESPONSE
 
         rawEmployee: employee,
     };
