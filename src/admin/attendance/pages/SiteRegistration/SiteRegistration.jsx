@@ -11,7 +11,7 @@ import {
   updateSiteRegistration,
   getOrganisationList,
   getEntityList,
-    getCountryList,
+  getCountryList,
   getStateList,
 } from "../../services/SiteRegistrationApi.js";
 
@@ -141,7 +141,8 @@ const mapCountryDropdownOptions = (response) => {
   return extractResponseArray(response)
     .filter((item) => item?.RDHR0000XID != null)
     .map((item) => ({
-      value: String(item.RDHR0000XName || ""),
+      //value: String(item.RDHR0000XName || ""),
+      value: String(item.RDHR0000XID || ""),
       label: item.RDHR0000XName || "",
       id: item.RDHR0000XID,
     }))
@@ -204,7 +205,10 @@ const mapSiteToFormData = (site) => {
 
     // The dropdown stores the country name as its value.
     // Support both fields returned by the list/API mapper.
-    country: String(site.countryName || site.country || "").trim(),
+    //country: String(site.countryName || site.country || "").trim(),
+
+    // Country dropdown stores Country ID as its value.
+    country: String(site.branchId ?? ""), //new added
 
     organizationId:
       site.organizationId != null
@@ -686,12 +690,12 @@ const SiteRegistration = ({
 
   const handleSearchLocationSelect = (place) => {
     if (place?.lat == null || place?.lon == null ||
-        String(place.lat).trim() === "" || String(place.lon).trim() === "") return;
+      String(place.lat).trim() === "" || String(place.lon).trim() === "") return;
 
     const lat = Number(place.lat);
     const lng = Number(place.lon);
     if (!Number.isFinite(lat) || !Number.isFinite(lng) ||
-        Math.abs(lat) > 90 || Math.abs(lng) > 180) return;
+      Math.abs(lat) > 90 || Math.abs(lng) > 180) return;
 
     cancelLocationRequest();
     applyLocationAddress(place, {
@@ -862,9 +866,24 @@ const SiteRegistration = ({
       // Keep the selected country when Zod returns a parsed object.
       // If `country` is not declared in the schema, Zod may omit it
       // from result.data even though it exists in formData.
-      const selectedCountryName = String(
+
+      //NEW ADDED
+      const selectedCountryId = String(formData.country || "");
+
+      const selectedCountry = countryOptions.find(
+        (item) => item.value === selectedCountryId
+      );
+
+      if (!selectedCountry) {
+        showToast("Please select a valid Country.");
+        return;
+      }
+
+      const selectedCountryName = selectedCountry.label;
+
+      /*const selectedCountryName = String(
         formData.country ?? result.data.country ?? ""
-      ).trim();
+      ).trim();*/
 
       const payload = mapSiteRegistrationPayload(
         {
@@ -875,7 +894,8 @@ const SiteRegistration = ({
         {
           organizationId: formData.organizationId,
           entityId: formData.entityId,
-          branchId: editingSite?.branchId ?? branchId,
+          //branchId: editingSite?.branchId ?? branchId,
+          branchId: selectedCountryId, //new added
           createdByUser: loggedInUser,
           sourceID: loggedInSourceID,
         }
@@ -884,6 +904,7 @@ const SiteRegistration = ({
       // Explicitly set the API country field from the selected dropdown value.
       // This prevents the mapper/schema from sending countryName as null.
       payload.countryName = selectedCountryName;
+
 
       // Address Line 2 is not part of this form or payload.
       delete payload.address_line_2;
