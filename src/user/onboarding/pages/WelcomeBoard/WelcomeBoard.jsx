@@ -31,214 +31,7 @@ import {
   getEmployeeListApi,
   getEmployeeDropdownsApi,
 } from "../../services/EmployeeApi";
-
-
-/* =========================================================
-   API RESPONSE HELPERS
-========================================================= */
-
-const getEmployeeArray = (response) => {
-  if (Array.isArray(response)) return response;
-
-  if (Array.isArray(response?.data)) return response.data;
-  if (Array.isArray(response?.result)) return response.result;
-  if (Array.isArray(response?.data?.data)) return response.data.data;
-  if (Array.isArray(response?.data?.result)) return response.data.result;
-
-  return [];
-};
-
-
-const getDropdownArray = (source, targetName) => {
-  if (!source || typeof source !== "object") return [];
-
-  if (Array.isArray(source)) {
-    for (const item of source) {
-      const result = getDropdownArray(item, targetName);
-      if (result.length) return result;
-    }
-
-    return [];
-  }
-
-  for (const [key, value] of Object.entries(source)) {
-    const normalizedKey = key.toLowerCase().replace(/[^a-z]/g, "");
-    const normalizedTarget = targetName.toLowerCase().replace(/[^a-z]/g, "");
-
-    if (normalizedKey === normalizedTarget && Array.isArray(value)) {
-      return value;
-    }
-
-    if (value && typeof value === "object") {
-      const result = getDropdownArray(value, targetName);
-      if (result.length) return result;
-    }
-  }
-
-  return [];
-};
-
-
-const DROPDOWN_MASTER_FIELDS = {
-  Organization: {
-    id: "rdhR0000IID",
-  },
-  Entity: {
-    id: "rdhR0000IIID",
-  },
-  Department: {
-    id: "rdhR0000XIID",
-  },
-  Designation: {
-    id: "rdhR0000XIIID",
-  },
-};
-
-
-const getDropdownLabel = (dropdowns, listName, selectedId) => {
-  if (
-    selectedId === null ||
-    selectedId === undefined ||
-    selectedId === "" ||
-    String(selectedId) === "0"
-  ) {
-    return "-";
-  }
-
-  const list = getDropdownArray(dropdowns, listName);
-
-  const masterIdField = DROPDOWN_MASTER_FIELDS[listName]?.id;
-
-  const matchedItem = list.find((item) => {
-    const itemId =
-      item?.[masterIdField] ??
-      item?.id ??
-      item?.value ??
-      item?.key ??
-      item?.ID ??
-      item?.Id;
-
-    return String(itemId) === String(selectedId);
-  });
-
-  if (!matchedItem) return String(selectedId);
-
-  const labelKey = Object.keys(matchedItem).find((key) =>
-    /name|description|label|text/i.test(key)
-  );
-
-  return (
-    matchedItem.label ??
-    matchedItem.name ??
-    matchedItem.text ??
-    matchedItem.description ??
-    (labelKey ? matchedItem[labelKey] : null) ??
-    String(selectedId)
-  );
-};
-
-
-/* =========================================================
-   MAP API EMPLOYEE TO TABLE FORMAT
-========================================================= */
-
-const mapEmployeeToTable = (employee, dropdowns, index) => {
-  const employeeName =
-    employee.rdhR0000XIVEmployeeName ||
-    [
-      employee.firstName,
-      employee.middleName,
-      employee.lastName,
-    ]
-      .filter(Boolean)
-      .join(" ") ||
-    "Unnamed Employee";
-
-  // Keep the display value separate from the React row key.
-  // A missing employee number may display as "-", but must never be
-  // used as the row's unique identity.
-  const rawEmployeeId =
-    employee.rdhR0000XIVCardNo ||
-    employee.rdhR0000XIVNo ||
-    employee.rdhR0000XIVID ||
-    employee.rdhR0000XIVId ||
-    employee.employeeId ||
-    employee.employeeNo;
-
-  const employeeId =
-    rawEmployeeId !== null &&
-    rawEmployeeId !== undefined &&
-    String(rawEmployeeId).trim() !== "" &&
-    String(rawEmployeeId).trim() !== "-"
-      ? String(rawEmployeeId).trim()
-      : "-";
-
-  const rawRowId =
-    employee.rdhR0000XIVId_Encrypted ||
-    employee.rdhR0000XIVID ||
-    employee.rdhR0000XIVId ||
-    employee.employeeId;
-
-  const isInactive =
-    employee.isDeactivated === true ||
-    employee.isDeactivated === 1 ||
-    employee.isDeactivated === "1" ||
-    employee.isExit === true ||
-    employee.isExit === 1 ||
-    employee.isExit === "1";
-
-  return {
-    ...employee,
-
-    // Append the API row index so duplicate/missing API identifiers
-    // cannot produce duplicate React keys in the table.
-    id: `${rawRowId && String(rawRowId).trim() !== "-" ? rawRowId : "employee"}-${index}`,
-
-    encryptedId: employee.rdhR0000XIVId_Encrypted || "",
-
-    empId: employeeId,
-
-    name: employeeName,
-
-    avatar:
-      employee.profilePhoto ||
-      employee.photo ||
-      employee.employeeImage ||
-      "",
-
-    email: employee.companyMailID || "",
-
-    organization: getDropdownLabel(
-      dropdowns,
-      "Organization",
-      employee.rdhR0000IID
-    ),
-
-    entity: getDropdownLabel(
-      dropdowns,
-      "Entity",
-      employee.rdhR0000IIID
-    ),
-
-    department: getDropdownLabel(
-      dropdowns,
-      "Department",
-      employee.rdhR0000XIID
-    ),
-
-    designation: getDropdownLabel(
-      dropdowns,
-      "Designation",
-      employee.rdhR0000XIIID
-    ),
-
-    status: isInactive ? "Inactive" : "Active",
-
-    progress: 0,
-
-    joiningDate: employee.joiningDate || "",
-  };
-};
+import { getEmployeeArray, mapEmployeeToTable } from "../../mappers/WelcomeBoardMapper";
 
 
 /* =========================================================
@@ -501,9 +294,9 @@ function WelcomeBoard() {
 
   const [employees, setEmployees] = useState([]);
 
-  const [employeeDropdowns, setEmployeeDropdowns] = useState({});
-
   const [employeeLoading, setEmployeeLoading] = useState(false);
+  const [employeeError, setEmployeeError] = useState("");
+  const [dropdownError, setDropdownError] = useState("");
 
 
   /* =======================================================
@@ -513,19 +306,25 @@ function WelcomeBoard() {
   const fetchEmployees = useCallback(async () => {
     try {
       setEmployeeLoading(true);
+      setEmployeeError("");
+      setDropdownError("");
 
       const [employeeResponse, dropdownResponse] = await Promise.all([
         getEmployeeListApi(),
 
-        getEmployeeDropdownsApi().catch((error) => {
+        getEmployeeDropdownsApi().then((response) => {
+          if (response?.success === false || response?.Success === false) {
+            throw new Error(response?.message || response?.Message || "Unable to load employee dropdowns.");
+          }
+          return response;
+        }).catch((error) => {
           console.error("Employee dropdown API error:", error);
+          setDropdownError("Unable to load employee dropdown labels.");
           return {};
         }),
       ]);
 
       const employeeList = getEmployeeArray(employeeResponse);
-
-      setEmployeeDropdowns(dropdownResponse || {});
 
       const mappedEmployees = employeeList.map((employee, index) =>
         mapEmployeeToTable(
@@ -540,6 +339,12 @@ function WelcomeBoard() {
     } catch (error) {
       console.error("Failed to fetch employees:", error);
       setEmployees([]);
+      setEmployeeError(
+        error?.response?.data?.message ||
+        error?.response?.data?.Message ||
+        error?.message ||
+        "Unable to load employees."
+      );
 
     } finally {
       setEmployeeLoading(false);
@@ -745,6 +550,8 @@ function WelcomeBoard() {
 
       {!selectedEmployee && !viewEmployee && (
         <div className="welcomeboard-full-table">
+          {employeeError && <div className="alert alert-danger" role="alert">{employeeError}</div>}
+          {dropdownError && <div className="alert alert-warning" role="alert">{dropdownError}</div>}
           <DataTable {...tableProps} />
         </div>
       )}
