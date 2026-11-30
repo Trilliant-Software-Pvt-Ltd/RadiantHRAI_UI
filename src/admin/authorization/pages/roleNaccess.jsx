@@ -85,8 +85,10 @@ const getApiArray = (data) => {
   if (Array.isArray(data)) return data;
 
   if (Array.isArray(data?.data)) return data.data;
+  if (Array.isArray(data?.Data)) return data.Data;
 
   if (Array.isArray(data?.result)) return data.result;
+  if (Array.isArray(data?.Result)) return data.Result;
 
   return [];
 };
@@ -96,14 +98,14 @@ const getApiArray = (data) => {
 // =====================================================
 
 const mapRoleFromApi = (role) => ({
-  id: Number(role.rdhR0000LIVID),
-  name: role.rdhR0000LIVName || "",
-  description: role.rdhR0000LIVDescription || "",
-  users: Number(role.employeeCount) || 0,
-  status: role.isDeactivated ? "Inactive" : "Active",
+  id: Number(role.rdhR0000LIVID ?? role.RDHR0000LIVID),
+  name: role.rdhR0000LIVName ?? role.RDHR0000LIVName ?? "",
+  description: role.rdhR0000LIVDescription ?? role.RDHR0000LIVDescription ?? "",
+  users: Number(role.employeeCount ?? role.EmployeeCount) || 0,
+  status: (role.isDeactivated ?? role.IsDeactivated) ? "Inactive" : "Active",
 
   // true = Owner, false = Read and Write
-  owner: role.rdhR0000LIVPermission === true,
+  owner: (role.rdhR0000LIVPermission ?? role.RDHR0000LIVPermission) === true,
 });
 
 // =====================================================
@@ -111,10 +113,10 @@ const mapRoleFromApi = (role) => ({
 // =====================================================
 
 const mapModuleFromApi = (module) => ({
-  id: Number(module.moduleId),
-  name: module.name || "",
-  icon: getModuleIcon(module.name),
-  authScreens: module.authScreens || "0/0",
+  id: Number(module.moduleId ?? module.ModuleId),
+  name: module.name ?? module.Name ?? module.moduleName ?? module.ModuleName ?? "",
+  icon: getModuleIcon(module.name ?? module.Name ?? module.moduleName ?? module.ModuleName),
+  authScreens: module.authScreens ?? module.AuthScreens ?? "0/0",
 });
 
 // =====================================================
@@ -122,26 +124,24 @@ const mapModuleFromApi = (module) => ({
 // =====================================================
 
 const mapScreenFromApi = (screen) => ({
-  screenID: Number(screen.screenID),
-  screenSubID: Number(screen.screenSubID) || 0,
-  rdhR0000ID: Number(screen.rdhR0000ID),
-  screenSequence: Number(screen.screenSequence) || 0,
-  screenTitle: screen.screenTitle || "",
-  formType: screen.formType || "",
-  screenType: screen.screenType || "",
-  icon: screen.icon || "",
-  isSideMenu: Boolean(screen.isSideMenu),
-  projectName: screen.projectName || "",
-  screenName: screen.screenName || "",
-  isApp: Boolean(screen.isApp),
-  isAssigned: screen.isAssigned === true,
+  screenID: Number(screen.screenID ?? screen.ScreenID),
+  screenSubID: Number(screen.screenSubID ?? screen.ScreenSubID) || 0,
+  rdhR0000ID: Number(screen.rdhR0000ID ?? screen.RDHR0000ID),
+  screenSequence: Number(screen.screenSequence ?? screen.ScreenSequence) || 0,
+  screenTitle: screen.screenTitle ?? screen.ScreenTitle ?? "",
+  formType: screen.formType ?? screen.FormType ?? "",
+  screenType: screen.screenType ?? screen.ScreenType ?? "",
+  icon: screen.icon ?? screen.Icon ?? "",
+  isSideMenu: Boolean(screen.isSideMenu ?? screen.IsSideMenu),
+  projectName: screen.projectName ?? screen.ProjectName ?? "",
+  screenName: screen.screenName ?? screen.ScreenName ?? "",
+  isApp: Boolean(screen.isApp ?? screen.IsApp),
+  isAssigned: (screen.isAssigned ?? screen.IsAssigned) === true,
 });
 
 // =====================================================
 // USER ASSIGNMENT MAPPER
 //
-// Supports common camelCase and PascalCase response names.
-// Confirm these fields against your actual GetUsers response.
 // =====================================================
 
 const mapEmployeeFromApi = (employee) => {
@@ -153,6 +153,7 @@ const mapEmployeeFromApi = (employee) => {
   return {
     id: Number(
       employee.employeeId ??
+      employee.EmployeeId ??
       employee.EmployeeID ??
       employee.employeeID ??
       employee.id
@@ -166,6 +167,7 @@ const mapEmployeeFromApi = (employee) => {
 
     roleId: Number(
       employee.rdhR0000LIVID ??
+      employee.RDHR0000LIVID ??
       employee.roleID ??
       employee.RoleID
     ),
@@ -177,6 +179,7 @@ const mapEmployeeFromApi = (employee) => {
 
     assignmentId: Number(
       employee.rdhR0000XLVId ??
+      employee.RDHR0000XLVId ??
       employee.assignmentId ??
       employee.AssignmentID
     ),
@@ -187,6 +190,13 @@ const mapEmployeeFromApi = (employee) => {
       assignedValue === "1",
   };
 };
+
+const mapDashboardCounts = (data) => ({
+  totalRoles: Number(data?.totalRoles ?? data?.TotalRoles) || 0,
+  totalUsers: Number(data?.totalUsers ?? data?.TotalUsers) || 0,
+  totalModules: Number(data?.totalModules ?? data?.TotalModules) || 0,
+  totalPermissions: Number(data?.totalPermissions ?? data?.TotalPermissions) || 0,
+});
 
 // =====================================================
 // AUTH DETAILS
@@ -363,14 +373,9 @@ const fetchDashboardCounts = useCallback(async () => {
       "/Dashboard/GetDashboardCounts",
     );
 
-    const data = response.data?.data ?? response.data;
+    const data = response.data?.data ?? response.data?.Data ?? response.data;
 
-    setDashboardCounts({
-      totalRoles: Number(data?.totalRoles) || 0,
-      totalUsers: Number(data?.totalUsers) || 0,
-      totalModules: Number(data?.totalModules) || 0,
-      totalPermissions: Number(data?.totalPermissions) || 0,
-    });
+    setDashboardCounts(mapDashboardCounts(data));
   } catch (error) {
     showToast(getApiErrorMessage(error), "error");
   } finally {
