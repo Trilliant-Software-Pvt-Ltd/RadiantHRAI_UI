@@ -1,6 +1,5 @@
-import React, { useMemo, useState, useCallback } from "react";
-import useAuthStore from "../../../../auth/store/authStore";
-import { useNavigate } from "react-router-dom";
+import React, { useMemo, useState, useCallback, useEffect } from "react";
+import { useNavigate, useLocation } from "react-router-dom";
 import {
   FiUsers,
   FiList,
@@ -24,10 +23,21 @@ import FormToggleButton from "../../../../common/components/FormToggleBtn/FormTo
 import FormToggleSwitch from "../../../../common/components/FormToggleSwitch/FormToggleSwitch";
 import Toast from "../../../../common/components/Popups/Toast";
 
+import {
+  normalizeGroupType,
+  normalizeApplyOn,
+  normalizeRotationPattern,
+} from "../../mapper/ShiftGroupMapper";
+
 import "./shiftGroup.css";
 import { shiftGroupSchema } from "../../validations/shiftGroupSchema";
-import { mapCreateShiftGroupPayload } from "../../mapper/ShiftGroupMapper";
-import { createShiftGroup } from "../../services/ShiftGroupApi";
+import { createShiftGroup, updateShiftGroup, getShiftsByGroupType} from "../../services/ShiftGroupApi";
+import {
+  getOrganisationList,
+  getEntityList,
+  extractArray,
+  mapOptions,
+} from "../../services/ShiftCreationApi";
 
 /* =========================================================
    INITIAL FORM DATA
@@ -38,14 +48,26 @@ const localToday = () => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
 const weekDays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-const emptyWeek = () => Object.fromEntries(weekDays.map(day => [day, ""]));
+const months = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
+const emptyWeek = () => Object.fromEntries(weekDays.map((day) => [day, ""]));
 const emptyRange = () => ({ fromDate: "", toDate: "", shiftId: "" });
 const initialGroup = {
   groupName: "Global Hybrid Team",
   groupCode: "GSH-001",
-  description:
-    "Flexible shift group for global team with hybrid work model.",
+  description: "Flexible shift group for global team with hybrid work model.",
   groupType: "Hybrid Group",
   secondDayShiftApplicable: false,
 
@@ -131,15 +153,14 @@ const availableShifts = [
 
 /* =========================================================
    DROPDOWN OPTIONS
-========================================================= */
+======================================================== */
 
 const groupTypeOptions = [
   { label: "Hybrid Group", value: "Hybrid Group" },
   { label: "Regular Group", value: "Regular Group" },
-  { label: "Rotational Group", value: "Rotational Group" },
+  { label: "Rotational Group", value: "Rotational" },
   { label: "Flexible Group", value: "Flexible Group" },
 ];
-
 const countryOptions = [
   { label: "All Countries", value: "All Countries" },
   { label: "India", value: "India" },
@@ -158,11 +179,106 @@ const rotationTabs = ["Weekly", "Monthly", "Custom"];
 
 const assignTabs = ["Assign to", "Publish Settings"];
 
-const assignOptions = [
-  "All Employees",
-  "By Organization",
-  "By Entity",
-];
+const assignOptions = ["All Employees", "By Organization", "By Entity"];
+
+/* =========================================================
+   CREATE API PAYLOAD
+========================================================= */
+
+
+const toApiDateTime = (value) => {
+  if (!value) return null;
+
+  // Preserve the selected calendar date.
+  return `${value}T00:00:00`;
+};
+
+const mapCreateShiftGroupPayload = (form, context) => ({
+  IsDeactivated: false,
+  CreatedByUser: context.employeeName || "",
+  SourceID: context.sourceID || "WEB",
+
+  RDHR0000IID: Number(context.organizationId),
+  RDHR0000IIID: Number(context.entityId),
+
+  RDHR0000XCIXFName: form.groupName?.trim() || "",
+  RDHR0000XCIXSName: form.groupCode?.trim() || "",
+  RDHR0000XCIXDescription: form.description || "",
+
+  RotationPattren: form.rotationPattern || "",
+  EffectiveFrom: toApiDateTime(form.effectiveFrom),
+
+  SecondDayShiftApplicable: Boolean(
+    form.secondDayShiftApplicable
+  ),
+
+  // Correct property name
+  RDHR0000XCIXType: form.groupType || "",
+
+  // Apply On
+  ApplyOn: form.applyOn || "",
+
+  // Effective To
+  EffectiveTill: toApiDateTime(form.effectiveTo),
+
+  NotifyEmployee: Boolean(form.notifyEmployees),
+  AssignTo: form.assignTo || "All Employees",
+});
+
+
+const mapEditDataToForm = (data) => ({
+  ...initialGroup,
+
+  groupName: data?.RDHR0000XCIXFName ?? "",
+
+  groupCode: data?.RDHR0000XCIXSName ?? "",
+
+  description: data?.RDHR0000XCIXDescription ?? "",
+
+  groupType: normalizeGroupType(
+    data?.RDHR0000XCIXType
+  ),
+
+  rotationPattern: normalizeRotationPattern(
+    data?.RotationPattren
+  ) || "Weekly Rotation",
+
+  organizationId: String(
+    data?.RDHR0000IID ?? ""
+  ),
+
+  entityId: String(
+    data?.RDHR0000IIID ?? ""
+  ),
+
+  effectiveFrom: data?.EffectiveFrom
+    ? String(data.EffectiveFrom).split("T")[0]
+    : "",
+
+  effectiveTo: data?.EffectiveTill
+    ? String(data.EffectiveTill).split("T")[0]
+    : "",
+
+  secondDayShiftApplicable: Boolean(
+    data?.SecondDayShiftApplicable
+  ),
+
+  applyOn: normalizeApplyOn(
+    data?.ApplyOn
+  ),
+
+  notifyEmployees: Boolean(
+    data?.NotifyEmployee
+  ),
+
+  assignTo: data?.AssignTo || "All Employees",
+
+  selectedShiftIds: [],
+
+  weeklyRotation: [emptyWeek()],
+  monthlyRotation: {},
+  customRotation: [emptyRange()],
+});
 
 /* =========================================================
    COMPONENT
@@ -182,11 +298,19 @@ export default function ShiftGroup({
   /* =======================================================
      FORM STATE
   ======================================================= */
-const navigate = useNavigate();
+  const navigate = useNavigate();
+const location = useLocation();
 
-const handleCreateNewShift = () => {
-  navigate("/admin/attendance/shiftcreation/add");
-};
+const isEditMode =
+  location.state?.isEdit === true ||
+  location.state?.mode === "edit";
+
+const editData = location.state?.shiftGroup ?? null;
+
+const encryptedId = location.state?.encryptedId ?? null;
+  const handleCreateNewShift = () => {
+    navigate("/admin/attendance/shiftcreation/add");
+  };
   const [form, setForm] = useState(() => ({
     ...initialGroup,
     effectiveFrom: localToday(),
@@ -198,7 +322,14 @@ const handleCreateNewShift = () => {
     selectedShiftIds: [...initialGroup.selectedShiftIds],
     selectedSites: [...initialGroup.selectedSites],
   }));
+useEffect(() => {
+  if (!isEditMode || !editData) return;
 
+  setForm((current) => ({
+    ...current,
+    ...mapEditDataToForm(editData),
+  }));
+}, [isEditMode, editData]);
   const [configTab, setConfigTab] = useState("Schedule Rules");
   const [assignTab, setAssignTab] = useState("Assign to");
 
@@ -209,6 +340,120 @@ const handleCreateNewShift = () => {
 
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState(null);
+
+ /* =========================================================
+   ORGANIZATION AND ENTITY MASTER DATA
+========================================================= */
+
+const [masters, setMasters] = useState({
+  organizations: organizationOptions,
+  entities: [],
+});
+
+const [loadingOrganizations, setLoadingOrganizations] = useState(true);
+const [loadingEntities, setLoadingEntities] = useState(false);
+const [masterError, setMasterError] = useState("");
+
+/* LOAD ORGANIZATIONS */
+
+useEffect(() => {
+  let active = true;
+
+  const loadOrganizations = async () => {
+    try {
+      setLoadingOrganizations(true);
+      setMasterError("");
+
+      const response = await getOrganisationList();
+
+      if (!active) return;
+
+      const organizations = mapOptions(
+        response,
+        "RDHR0000IID",
+        "RDHR0000IName",
+      );
+
+      setMasters((current) => ({
+        ...current,
+        organizations,
+      }));
+    } catch (error) {
+      if (active) {
+        setMasterError(
+          error?.response?.data?.message ||
+            error?.message ||
+            "Unable to load organizations.",
+        );
+      }
+    } finally {
+      if (active) setLoadingOrganizations(false);
+    }
+  };
+
+  loadOrganizations();
+
+  return () => {
+    active = false;
+  };
+}, []);
+
+/* LOAD ENTITIES WHEN ORGANIZATION CHANGES */
+
+useEffect(() => {
+  let active = true;
+
+  const loadEntities = async () => {
+    if (!form.organizationId) {
+      setMasters((current) => ({
+        ...current,
+        entities: [],
+      }));
+      return;
+    }
+
+    try {
+      setLoadingEntities(true);
+      setMasterError("");
+
+      const response = await getEntityList(form.organizationId);
+
+      if (!active) return;
+
+      const entities = mapOptions(
+        response,
+        "RDHR0000IIID",
+        "RDHR0000IIName",
+      );
+
+      setMasters((current) => ({
+        ...current,
+        entities,
+      }));
+    } catch (error) {
+      if (active) {
+        setMasters((current) => ({
+          ...current,
+          entities: [],
+        }));
+
+        setMasterError(
+          error?.response?.data?.message ||
+            error?.message ||
+            "Unable to load entities.",
+        );
+      }
+    } finally {
+      if (active) setLoadingEntities(false);
+    }
+  };
+
+  loadEntities();
+
+  return () => {
+    active = false;
+  };
+}, [form.organizationId]);
 
   /* =======================================================
      UPDATE FORM FIELD
@@ -254,7 +499,7 @@ const handleCreateNewShift = () => {
   ======================================================= */
 
   const selectedShifts = availableShifts.filter((shift) =>
-    form.selectedShiftIds.includes(shift.id)
+    form.selectedShiftIds.includes(shift.id),
   );
 
   const filteredShifts = useMemo(
@@ -262,28 +507,78 @@ const handleCreateNewShift = () => {
       availableShifts.filter((shift) =>
         `${shift.name} ${shift.type} ${shift.days}`
           .toLowerCase()
-          .includes(shiftSearch.toLowerCase())
+          .includes(shiftSearch.toLowerCase()),
       ),
-    [shiftSearch]
+    [shiftSearch],
   );
 
   const selectedShiftCount = selectedShifts.length;
-  const rotationShiftOptions = [{ label: "Select shift", value: "" }, ...selectedShifts.map(shift => ({ label: shift.name, value: String(shift.id) }))];
-  const filteredEntityOptions = entityOptions.filter(item => String(item.organizationId) === String(form.organizationId));
-  const readValue = value => String(value?.target?.value ?? value?.value ?? value ?? "");
-  const updateWeek = (index, day, value) => setForm(current => ({ ...current, weeklyRotation: current.weeklyRotation.map((week, i) => i === index ? { ...week, [day]: readValue(value) } : week) }));
-  const updateRange = (index, key, value) => setForm(current => ({ ...current, customRotation: current.customRotation.map((range, i) => i === index ? { ...range, [key]: readValue(value) } : range) }));
-  const updateMonth = (month, value) => setForm(current => ({ ...current, monthlyRotation: { ...current.monthlyRotation, [month]: readValue(value) } }));
-  const renderRotationSelect = (label, name, value, onChange) => (
-    <div className="hrms-form-group sg-field"><FormSelect label={label} name={name} value={rotationShiftOptions.some(option => option.value === value) ? value : ""} options={rotationShiftOptions} onChange={onChange} /></div>
-  );
+  const rotationShiftOptions = [
+    { label: "Select shift", value: "" },
+    ...selectedShifts.map((shift) => ({
+      label: shift.name,
+      value: String(shift.id),
+    })),
+  ];
+  const readValue = (value) =>
+  String(value?.target?.value ?? value?.value ?? value ?? "");
 
+const handleOrganizationChange = (value) => {
+  const selectedOrganizationId = readValue(value);
+
+  setForm((current) => ({
+    ...current,
+    organizationId: selectedOrganizationId,
+    entityId: "",
+  }));
+
+  // Clear previous organization's entities immediately
+  setMasters((current) => ({
+    ...current,
+    entities: [],
+  }));
+};
+  const updateWeek = (index, day, value) =>
+    setForm((current) => ({
+      ...current,
+      weeklyRotation: current.weeklyRotation.map((week, i) =>
+        i === index ? { ...week, [day]: readValue(value) } : week,
+      ),
+    }));
+  const updateRange = (index, key, value) =>
+    setForm((current) => ({
+      ...current,
+      customRotation: current.customRotation.map((range, i) =>
+        i === index ? { ...range, [key]: readValue(value) } : range,
+      ),
+    }));
+  const updateMonth = (month, value) =>
+    setForm((current) => ({
+      ...current,
+      monthlyRotation: {
+        ...current.monthlyRotation,
+        [month]: readValue(value),
+      },
+    }));
+  const renderRotationSelect = (label, name, value, onChange) => (
+    <div className="hrms-form-group sg-field">
+      <FormSelect
+        label={label}
+        name={name}
+        value={
+          rotationShiftOptions.some((option) => option.value === value)
+            ? value
+            : ""
+        }
+        options={rotationShiftOptions}
+        onChange={onChange}
+      />
+    </div>
+  );
 
   const allFilteredSelected =
     filteredShifts.length > 0 &&
-    filteredShifts.every((shift) =>
-      form.selectedShiftIds.includes(shift.id)
-    );
+    filteredShifts.every((shift) => form.selectedShiftIds.includes(shift.id));
 
   /* =======================================================
      SHIFT SELECTION
@@ -316,12 +611,12 @@ const handleCreateNewShift = () => {
   const handleReset = () => {
     setForm({
       ...initialGroup,
-    effectiveFrom: localToday(),
-    weeklyRotation: [emptyWeek()],
-    monthlyRotation: {},
-    customRotation: [emptyRange()],
-    organizationId: String(organizationId ?? ""),
-    entityId: String(entityId ?? ""),
+      effectiveFrom: localToday(),
+      weeklyRotation: [emptyWeek()],
+      monthlyRotation: {},
+      customRotation: [emptyRange()],
+      organizationId: String(organizationId ?? ""),
+      entityId: String(entityId ?? ""),
       selectedShiftIds: [...initialGroup.selectedShiftIds],
       selectedSites: [...initialGroup.selectedSites],
     });
@@ -365,22 +660,79 @@ const handleCreateNewShift = () => {
 
   const handleCreate = async () => {
     if (saving) return;
-    if (form.assignTo !== "All Employees" && !form.organizationId) { showToast("Select an organization."); return; }
-    if (form.assignTo === "By Entity" && !form.entityId) { showToast("Select an entity."); return; }
-    const validShift = id => form.selectedShiftIds.some(selected => String(selected) === String(id));
-    const activeIds = form.rotationPattern === "Weekly Rotation" ? form.weeklyRotation.flatMap(Object.values) : form.rotationPattern === "Monthly Rotation" ? Object.values(form.monthlyRotation) : form.customRotation.map(range => range.shiftId);
-    if (activeIds.some(id => id && !validShift(id))) { showToast("A rotation contains a shift that is no longer selected."); return; }
-    if (form.rotationPattern === "Custom Rotation") {
-      const ranges = form.customRotation.filter(range => range.fromDate || range.toDate || range.shiftId);
-      if (ranges.some(range => !range.fromDate || !range.toDate || !range.shiftId || range.toDate < range.fromDate)) { showToast("Complete each custom date range with valid dates and a shift."); return; }
-      const sorted = [...ranges].sort((a, b) => a.fromDate.localeCompare(b.fromDate));
-      if (sorted.some((range, i) => i > 0 && range.fromDate <= sorted[i - 1].toDate)) { showToast("Custom date ranges cannot overlap."); return; }
+    if (loadingOrganizations || loadingEntities) {
+  showToast("Please wait while organization and entity details are loading.");
+  return;
+}
+    if (masterError) {
+      showToast("Unable to load organization and entity details. Please retry.");
+      return;
     }
-
+    if (form.assignTo !== "All Employees" && !form.organizationId) {
+      showToast("Select an organization.");
+      return;
+    }
+    if (form.assignTo === "By Entity" && !form.entityId) {
+      showToast("Select an entity.");
+      return;
+    }
+    if (
+  form.entityId &&
+  !masters.entities.some(
+    (item) => String(item.value) === String(form.entityId),
+  )
+) {
+  showToast("Select an entity belonging to the selected organization.");
+  return;
+}
+    const validShift = (id) =>
+      form.selectedShiftIds.some((selected) => String(selected) === String(id));
+    const activeIds =
+      form.rotationPattern === "Weekly Rotation"
+        ? form.weeklyRotation.flatMap(Object.values)
+        : form.rotationPattern === "Monthly Rotation"
+          ? Object.values(form.monthlyRotation)
+          : form.customRotation.map((range) => range.shiftId);
+    if (activeIds.some((id) => id && !validShift(id))) {
+      showToast("A rotation contains a shift that is no longer selected.");
+      return;
+    }
+    if (form.rotationPattern === "Custom Rotation") {
+      const ranges = form.customRotation.filter(
+        (range) => range.fromDate || range.toDate || range.shiftId,
+      );
+      if (
+        ranges.some(
+          (range) =>
+            !range.fromDate ||
+            !range.toDate ||
+            !range.shiftId ||
+            range.toDate < range.fromDate,
+        )
+      ) {
+        showToast(
+          "Complete each custom date range with valid dates and a shift.",
+        );
+        return;
+      }
+      const sorted = [...ranges].sort((a, b) =>
+        a.fromDate.localeCompare(b.fromDate),
+      );
+      if (
+        sorted.some(
+          (range, i) => i > 0 && range.fromDate <= sorted[i - 1].toDate,
+        )
+      ) {
+        showToast("Custom date ranges cannot overlap.");
+        return;
+      }
+    }
 
     const validation = shiftGroupSchema.safeParse(form);
     if (!validation.success) {
-      showToast(validation.error.issues[0]?.message || "Please check the form.");
+      showToast(
+        validation.error.issues[0]?.message || "Please check the form.",
+      );
       return;
     }
 
@@ -394,55 +746,89 @@ const handleCreateNewShift = () => {
       return;
     }
 
-   const storedUser = (() => {
-  try {
-    return JSON.parse(sessionStorage.getItem("user") || "{}");
-  } catch {
-    return {};
-  }
-})();
+    const storedUser = (() => {
+      try {
+        return JSON.parse(sessionStorage.getItem("user") || "{}");
+      } catch {
+        return {};
+      }
+    })();
 
-const context = {
-  employeeName:
-    sessionStorage.getItem("employeeName") ||
-    storedUser.employeeName ||
-    "",
+    const context = {
+      employeeName:
+        sessionStorage.getItem("employeeName") || storedUser.employeeName || "",
 
-  sourceID:
-    sessionStorage.getItem("sourceID") ||
-    storedUser.sourceID ||
-    "WEB",
+      sourceID:
+        sessionStorage.getItem("sourceID") || storedUser.sourceID || "WEB",
 
-  organizationId:
-    (form.organizationId || organizationId) ??
-    storedUser.rdhR0000IID ??
-    storedUser.RDHR0000IID,
+      organizationId:
+        (form.organizationId || organizationId) ??
+        storedUser.rdhR0000IID ??
+        storedUser.RDHR0000IID,
 
-  entityId:
-    (form.entityId || (form.organizationId && String(form.organizationId) !== String(organizationId ?? storedUser.rdhR0000IID ?? storedUser.RDHR0000IID) ? "" : entityId)) ??
-    storedUser.rdhR0000IIID ??
-    storedUser.RDHR0000IIID,
-};
+      entityId:
+        (form.entityId ||
+          (form.organizationId &&
+          String(form.organizationId) !==
+            String(
+              organizationId ??
+                storedUser.rdhR0000IID ??
+                storedUser.RDHR0000IID,
+            )
+            ? ""
+            : entityId)) ??
+        storedUser.rdhR0000IIID ??
+        storedUser.RDHR0000IIID,
+    };
 
     // Prevent accidentally creating a group under placeholder organization/entity IDs.
-    if (!Number.isInteger(Number(context.organizationId)) || Number(context.organizationId) <= 0 ||
-        !Number.isInteger(Number(context.entityId)) || Number(context.entityId) <= 0) {
-      showToast("Organization ID and Entity ID are required. Pass them from the logged-in context.");
+    if (
+      !Number.isInteger(Number(context.organizationId)) ||
+      Number(context.organizationId) <= 0 ||
+      !Number.isInteger(Number(context.entityId)) ||
+      Number(context.entityId) <= 0
+    ) {
+      showToast(
+        "Organization ID and Entity ID are required. Pass them from the logged-in context.",
+      );
       return;
     }
 
-    const payload = mapCreateShiftGroupPayload(validation.data, context);
+   const payload = mapCreateShiftGroupPayload(form, context);
+
+console.log("SHIFT GROUP FORM DATA:", form);
+console.log("SHIFT GROUP API PAYLOAD:", payload);
+
+console.log(
+  "SHIFT GROUP API PAYLOAD:",
+  JSON.stringify(payload, null, 2)
+);
     setSaving(true);
     try {
-      const result = await createShiftGroup(payload);
-      showToast("Shift group created successfully.", "success");
-      onCreateGroup?.(result);
+     let result;
+
+if (isEditMode) {
+  if (!encryptedId) {
+    showToast("Encrypted Shift Group ID is missing.");
+    return;
+  }
+
+  result = await updateShiftGroup(encryptedId, payload);
+
+  showToast("Shift group updated successfully.", "success");
+} else {
+  result = await createShiftGroup(payload);
+
+  showToast("Shift group created successfully.", "success");
+}
+
+onCreateGroup?.(result);
     } catch (error) {
       showToast(
         error?.response?.data?.message ||
-        error?.response?.data?.title ||
-        error?.message ||
-        "Unable to create shift group."
+          error?.response?.data?.title ||
+          error?.message ||
+          "Unable to create shift group.",
       );
     } finally {
       setSaving(false);
@@ -453,27 +839,18 @@ const context = {
      REUSABLE FORM INPUT
   ======================================================= */
 
-  const renderInput = (
-    label,
-    name,
-    placeholder,
-    options = {}
-  ) => (
+  const renderInput = (label, name, placeholder, options = {}) => (
     <div className="hrms-form-group sg-field">
       <FormInput
         label={label}
         name={name}
         value={form[name] ?? ""}
         onChange={(event) => {
-          const value = event?.target
-            ? event.target.value
-            : event;
+          const value = event?.target ? event.target.value : event;
 
           update(
             name,
-            name === "groupCode"
-              ? String(value ?? "").toUpperCase()
-              : value
+            name === "groupCode" ? String(value ?? "").toUpperCase() : value,
           );
         }}
         placeholder={placeholder}
@@ -486,12 +863,7 @@ const context = {
      REUSABLE FORM SELECT
   ======================================================= */
 
-  const renderSelect = (
-    label,
-    name,
-    options,
-    extraProps = {}
-  ) => (
+  const renderSelect = (label, name, options, extraProps = {}) => (
     <div className="hrms-form-group sg-field">
       <FormSelect
         label={label}
@@ -499,10 +871,7 @@ const context = {
         value={form[name] ?? ""}
         onChange={(value) => {
           const selectedValue =
-            value?.target?.value ??
-            value?.value ??
-            value ??
-            "";
+            value?.target?.value ?? value?.value ?? value ?? "";
 
           update(name, selectedValue);
         }}
@@ -516,11 +885,7 @@ const context = {
      REUSABLE SECTION HEADER
   ======================================================= */
 
-  const renderSectionHeader = (
-    title,
-    sectionName,
-    action = null
-  ) => (
+  const renderSectionHeader = (title, sectionName, action = null) => (
     <div className="sg-section-header site-section-header">
       <div className="sg-section-title site-section-heading">
         {/* <span className="sg-section-number site-section-number">
@@ -593,7 +958,6 @@ const context = {
   /* =======================================================
      RENDER
   ======================================================= */
-
   return (
     <>
       {toast && (
@@ -607,7 +971,6 @@ const context = {
       )}
 
       <div className="shift-group-page">
-
         {/* =================================================
             PAGE HEADING
         ================================================= */}
@@ -619,16 +982,14 @@ const context = {
             </span>
 
             <div>
-              <h1>Create Shift Group</h1>
+              <h1>{isEditMode ? "Edit Shift Group" : "Create Shift Group"}</h1>
 
               <p>
-                Combine multiple shifts into a group for
-                flexible work schedules.
+                Combine multiple shifts into a group for flexible work
+                schedules.
               </p>
             </div>
           </div>
-
-     
         </div>
 
         {/* =================================================
@@ -636,33 +997,20 @@ const context = {
         ================================================= */}
 
         <section className="sg-card sg-basic-card hrms-form-section-card">
-
-          {renderSectionHeader(
-            "Basic Details",
-            "basic"
-          )}
+          {renderSectionHeader("Basic Details", "basic")}
 
           {!collapsedSections.basic && (
             <div className="sg-basic-grid hrms-form-section-body">
+              {renderInput("Group Name", "groupName", "Enter group name", {
+                required: true,
+              })}
 
-              {renderInput(
-                "Group Name",
-                "groupName",
-                "Enter group name",
-                { required: true }
-              )}
-
-              {renderInput(
-                "Group Code",
-                "groupCode",
-                "Enter group code",
-                { required: true }
-              )}
+              {renderInput("Group Code", "groupCode", "Enter group code", {
+                required: true,
+              })}
 
               <div className="hrms-form-group sg-field sg-description-field">
-                <label>
-                  Description
-                </label>
+                <label>Description</label>
 
                 <textarea
                   name="description"
@@ -674,20 +1022,12 @@ const context = {
                   placeholder="Enter group description"
                 />
 
-                <small>
-                  {form.description.length}/500
-                </small>
+                <small>{form.description.length}/500</small>
               </div>
 
-              {renderSelect(
-                "Group Type",
-                "groupType",
-                groupTypeOptions,
-                {
-                  required: true,
-                }
-              )}
-
+              {renderSelect("Group Type", "groupType", groupTypeOptions, {
+                required: true,
+              })}
             </div>
           )}
         </section>
@@ -697,43 +1037,33 @@ const context = {
         ================================================= */}
 
         <div className="sg-middle-grid">
-
           {/* ===============================================
               2. SELECT SHIFTS
           =============================================== */}
 
           <section className="sg-card sg-shifts-card hrms-form-section-card">
-
             {renderSectionHeader(
               `Select Shifts (${selectedShiftCount})`,
               "shifts",
               <div className="sg-header-actions">
-
-            <FormButton
-  type="button"
-  variant="secondary"
-  onClick={handleCreateNewShift}
->
-  <FiPlus />
-  Create New Shift
-</FormButton>
-
-
-              </div>
+                <FormButton
+                  type="button"
+                  variant="secondary"
+                  onClick={handleCreateNewShift}
+                >
+                  <FiPlus />
+                  Create New Shift
+                </FormButton>
+              </div>,
             )}
 
             {!collapsedSections.shifts && (
               <div className="sg-shifts-content hrms-form-section-body">
-
                 {/* TOOLBAR */}
 
                 <div className="sg-shift-toolbar">
-
                   <div className="sg-shift-tabs">
-                    <button
-                      type="button"
-                      className="active"
-                    >
+                    <button type="button" className="active">
                       Available Shifts ({availableShifts.length})
                     </button>
                   </div>
@@ -744,9 +1074,7 @@ const context = {
                     <input
                       type="text"
                       value={shiftSearch}
-                      onChange={(event) =>
-                        setShiftSearch(event.target.value)
-                      }
+                      onChange={(event) => setShiftSearch(event.target.value)}
                       placeholder="Search shifts..."
                     />
 
@@ -760,14 +1088,12 @@ const context = {
                       </button>
                     )}
                   </div>
-
                 </div>
 
                 {/* SHIFT TABLE */}
 
                 <div className="sg-table-wrap">
                   <table className="sg-shift-table">
-
                     <thead>
                       <tr>
                         <th className="sg-check-col">
@@ -776,9 +1102,7 @@ const context = {
                             aria-label="Select all shifts"
                             checked={allFilteredSelected}
                             onChange={(event) =>
-                              handleSelectAllShifts(
-                                event.target.checked
-                              )
+                              handleSelectAllShifts(event.target.checked)
                             }
                           />
                         </th>
@@ -795,29 +1119,22 @@ const context = {
                     <tbody>
                       {filteredShifts.map((shift) => (
                         <React.Fragment key={shift.id}>
-
                           <tr>
                             <td>
                               <input
                                 type="checkbox"
                                 checked={form.selectedShiftIds.includes(
-                                  shift.id
+                                  shift.id,
                                 )}
-                                onChange={() =>
-                                  toggleShift(shift.id)
-                                }
+                                onChange={() => toggleShift(shift.id)}
                                 aria-label={`Select ${shift.name}`}
                               />
                             </td>
 
-                            <td className="sg-shift-name">
-                              {shift.name}
-                            </td>
+                            <td className="sg-shift-name">{shift.name}</td>
 
                             <td>
-                              <span
-                                className={`sg-type-pill ${shift.color}`}
-                              >
+                              <span className={`sg-type-pill ${shift.color}`}>
                                 {shift.type}
                               </span>
                             </td>
@@ -838,12 +1155,9 @@ const context = {
                                 }
                               >
                                 View Details
-
                                 <FiChevronDown
                                   className={
-                                    detailsOpen[shift.id]
-                                      ? "rotated"
-                                      : ""
+                                    detailsOpen[shift.id] ? "rotated" : ""
                                   }
                                 />
                               </button>
@@ -870,7 +1184,6 @@ const context = {
                               </td>
                             </tr>
                           )}
-
                         </React.Fragment>
                       ))}
 
@@ -881,14 +1194,11 @@ const context = {
                           </td>
                         </tr>
                       )}
-
                     </tbody>
                   </table>
                 </div>
-
               </div>
             )}
-
           </section>
 
           {/* ===============================================
@@ -896,68 +1206,44 @@ const context = {
           =============================================== */}
 
           <section className="sg-card sg-preview-card hrms-form-section-card">
-
-            {renderSectionHeader(
-              "Group Preview",
-              "preview"
-            )}
+            {renderSectionHeader("Group Preview", "preview")}
 
             {!collapsedSections.preview && (
               <div className="sg-preview-content hrms-form-section-body">
-
                 <div className="sg-preview-banner">
-
                   <span className="sg-preview-avatar">
                     <FiUsers />
                   </span>
 
                   <div>
-                    <strong>
-                      {form.groupName || "Shift Group Name"}
-                    </strong>
+                    <strong>{form.groupName || "Shift Group Name"}</strong>
 
                     <span>
                       {form.groupType} · {selectedShiftCount} Shifts
                     </span>
                   </div>
-
                 </div>
 
                 <h3>Included Shifts</h3>
 
                 <ul className="sg-included-list">
-
                   {selectedShifts.map((shift) => (
                     <li key={shift.id}>
+                      <span className={`sg-dot ${shift.color}`} />
 
-                      <span
-                        className={`sg-dot ${shift.color}`}
-                      />
+                      <span className="sg-included-name">{shift.name}</span>
 
-                      <span className="sg-included-name">
-                        {shift.name}
-                      </span>
-
-                      <small>
-                        ({shift.days})
-                      </small>
-
+                      <small>({shift.days})</small>
                     </li>
                   ))}
 
                   {!selectedShiftCount && (
-                    <li className="sg-no-shifts">
-                      No shifts selected
-                    </li>
+                    <li className="sg-no-shifts">No shifts selected</li>
                   )}
-
                 </ul>
-
               </div>
             )}
-
           </section>
-
         </div>
 
         {/* =================================================
@@ -965,51 +1251,36 @@ const context = {
         ================================================= */}
 
         <div className="sg-bottom-grid">
-
           {/* ===============================================
               4. GROUP CONFIGURATION
           =============================================== */}
 
           <section className="sg-card sg-config-card hrms-form-section-card">
-
-            {renderSectionHeader(
-              "Group Configuration",
-              "configuration"
-            )}
+            {renderSectionHeader("Group Configuration", "configuration")}
 
             {!collapsedSections.configuration && (
               <>
                 <div className="sg-tabs" role="tablist">
-
                   {configTabs.map((tab) => (
                     <button
                       key={tab}
                       type="button"
                       role="tab"
                       aria-selected={configTab === tab}
-                      className={
-                        configTab === tab ? "active" : ""
-                      }
+                      className={configTab === tab ? "active" : ""}
                       onClick={() => setConfigTab(tab)}
                     >
                       {tab}
                     </button>
                   ))}
-
                 </div>
 
                 <div className="sg-config-content hrms-form-section-body">
-
                   {/* SCHEDULE RULES */}
 
                   {configTab === "Schedule Rules" && (
                     <div className="sg-config-grid">
-
-                      {renderSelect(
-                        "Apply on",
-                        "applyOn",
-                        countryOptions
-                      )}
+                      {renderSelect("Apply on", "applyOn", countryOptions)}
 
                       {renderInput(
                         "Effective From",
@@ -1018,7 +1289,7 @@ const context = {
                         {
                           type: "date",
                           required: true,
-                        }
+                        },
                       )}
 
                       {renderInput(
@@ -1028,14 +1299,10 @@ const context = {
                         {
                           type: "date",
                           required: true,
-                        }
+                        },
                       )}
 
-                      {renderToggle(
-                        "notifyEmployees",
-                        "Notify Employees"
-                      )}
-
+                      {renderToggle("notifyEmployees", "Notify Employees")}
                     </div>
                   )}
 
@@ -1043,57 +1310,202 @@ const context = {
 
                   {configTab === "Work Mode" && (
                     <div className="sg-config-grid sg-workmode-panel">
-
-                      {renderSelect(
-                        "Work Mode",
-                        "workMode",
-                        workModeOptions
-                      )}
+                      {renderSelect("Work Mode", "workMode", workModeOptions)}
 
                       <div className="sg-config-note">
                         <FiBriefcase />
 
                         <span>
-                          This group uses the{" "}
-                          {form.workMode.toLowerCase()} work mode
-                          for its assigned shifts.
+                          This group uses the {form.workMode.toLowerCase()} work
+                          mode for its assigned shifts.
                         </span>
                       </div>
-
                     </div>
                   )}
 
                   {configTab === "Rotation Pattern" && (
                     <div className="sg-rotation-panel">
                       <div className="sg-tabs" role="tablist">
-                        {rotationTabs.map(tab => <button key={tab} type="button" role="tab" aria-selected={form.rotationPattern === `${tab} Rotation`} className={form.rotationPattern === `${tab} Rotation` ? "active" : ""} onClick={() => update("rotationPattern", `${tab} Rotation`)}>{tab}</button>)}
+                        {rotationTabs.map((tab) => (
+                          <button
+                            key={tab}
+                            type="button"
+                            role="tab"
+                            aria-selected={
+                              form.rotationPattern === `${tab} Rotation`
+                            }
+                            className={
+                              form.rotationPattern === `${tab} Rotation`
+                                ? "active"
+                                : ""
+                            }
+                            onClick={() =>
+                              update("rotationPattern", `${tab} Rotation`)
+                            }
+                          >
+                            {tab}
+                          </button>
+                        ))}
                       </div>
-                      {form.rotationPattern === "Weekly Rotation" && <>
-                        <div className="sg-rotation-toolbar"><span>{form.weeklyRotation.length} / 5 weeks</span><FormButton type="button" variant="secondary" disabled={form.weeklyRotation.length >= 5} onClick={() => setForm(current => current.weeklyRotation.length >= 5 ? current : { ...current, weeklyRotation: [...current.weeklyRotation, emptyWeek()] })}><FiPlus /> Add Week</FormButton></div>
-                        {form.weeklyRotation.map((week, index) => <div className="sg-rotation-block" key={index}>
-                          <div className="sg-rotation-toolbar"><strong>Week {index + 1}</strong>{index > 0 && <button type="button" className="sg-rotation-remove" onClick={() => setForm(current => ({ ...current, weeklyRotation: current.weeklyRotation.filter((_, i) => i !== index) }))}>Remove</button>}</div>
-                          <div className="sg-week-scroll"><div className="sg-week-grid">{weekDays.map(day => <React.Fragment key={day}>{renderRotationSelect(day, `week-${index}-${day}`, week[day], value => updateWeek(index, day, value))}</React.Fragment>)}</div></div>
-                        </div>)}
-                      </>}
-                      {form.rotationPattern === "Monthly Rotation" && <div className="sg-month-grid">{months.map(month => <React.Fragment key={month}>{renderRotationSelect(month, `month-${month}`, form.monthlyRotation[month] ?? "", value => updateMonth(month, value))}</React.Fragment>)}</div>}
-                      {form.rotationPattern === "Custom Rotation" && <>
-                        <div className="sg-rotation-toolbar"><strong>Custom Date Ranges</strong><FormButton type="button" variant="secondary" onClick={() => setForm(current => ({ ...current, customRotation: [...current.customRotation, emptyRange()] }))}><FiPlus /> Add Range</FormButton></div>
-                        {form.customRotation.map((range, index) => <div className="sg-rotation-block" key={index}>
-                          <div className="sg-rotation-toolbar"><strong>Range {index + 1}</strong>{index > 0 && <button type="button" className="sg-rotation-remove" onClick={() => setForm(current => ({ ...current, customRotation: current.customRotation.filter((_, i) => i !== index) }))}>Remove</button>}</div>
-                          <div className="sg-custom-grid">
-                            <FormInput label="From Date" name={`from-${index}`} type="date" value={range.fromDate} onChange={value => updateRange(index, "fromDate", value)} />
-                            <FormInput label="To Date" name={`to-${index}`} type="date" min={range.fromDate} value={range.toDate} onChange={value => updateRange(index, "toDate", value)} />
-                            {renderRotationSelect("Shift", `custom-${index}`, range.shiftId, value => updateRange(index, "shiftId", value))}
+                      {form.rotationPattern === "Weekly Rotation" && (
+                        <>
+                          <div className="sg-rotation-toolbar">
+                            <span>{form.weeklyRotation.length} / 5 weeks</span>
+                            <FormButton
+                              type="button"
+                              variant="secondary"
+                              disabled={form.weeklyRotation.length >= 5}
+                              onClick={() =>
+                                setForm((current) =>
+                                  current.weeklyRotation.length >= 5
+                                    ? current
+                                    : {
+                                        ...current,
+                                        weeklyRotation: [
+                                          ...current.weeklyRotation,
+                                          emptyWeek(),
+                                        ],
+                                      },
+                                )
+                              }
+                            >
+                              <FiPlus /> Add Week
+                            </FormButton>
                           </div>
-                        </div>)}
-                      </>}
+                          {form.weeklyRotation.map((week, index) => (
+                            <div className="sg-rotation-block" key={index}>
+                              <div className="sg-rotation-toolbar">
+                                <strong>Week {index + 1}</strong>
+                                {index > 0 && (
+                                  <button
+                                    type="button"
+                                    className="sg-rotation-remove"
+                                    onClick={() =>
+                                      setForm((current) => ({
+                                        ...current,
+                                        weeklyRotation:
+                                          current.weeklyRotation.filter(
+                                            (_, i) => i !== index,
+                                          ),
+                                      }))
+                                    }
+                                  >
+                                    Remove
+                                  </button>
+                                )}
+                              </div>
+                              <div className="sg-week-scroll">
+                                <div className="sg-week-grid">
+                                  {weekDays.map((day) => (
+                                    <React.Fragment key={day}>
+                                      {renderRotationSelect(
+                                        day,
+                                        `week-${index}-${day}`,
+                                        week[day],
+                                        (value) =>
+                                          updateWeek(index, day, value),
+                                      )}
+                                    </React.Fragment>
+                                  ))}
+                                </div>
+                              </div>
+                            </div>
+                          ))}
+                        </>
+                      )}
+                      {form.rotationPattern === "Monthly Rotation" && (
+                        <div className="sg-month-grid">
+                          {months.map((month) => (
+                            <React.Fragment key={month}>
+                              {renderRotationSelect(
+                                month,
+                                `month-${month}`,
+                                form.monthlyRotation[month] ?? "",
+                                (value) => updateMonth(month, value),
+                              )}
+                            </React.Fragment>
+                          ))}
+                        </div>
+                      )}
+                      {form.rotationPattern === "Custom Rotation" && (
+                        <>
+                          <div className="sg-rotation-toolbar">
+                            <strong>Custom Date Ranges</strong>
+                            <FormButton
+                              type="button"
+                              variant="secondary"
+                              onClick={() =>
+                                setForm((current) => ({
+                                  ...current,
+                                  customRotation: [
+                                    ...current.customRotation,
+                                    emptyRange(),
+                                  ],
+                                }))
+                              }
+                            >
+                              <FiPlus /> Add Range
+                            </FormButton>
+                          </div>
+                          {form.customRotation.map((range, index) => (
+                            <div className="sg-rotation-block" key={index}>
+                              <div className="sg-rotation-toolbar">
+                                <strong>Range {index + 1}</strong>
+                                {index > 0 && (
+                                  <button
+                                    type="button"
+                                    className="sg-rotation-remove"
+                                    onClick={() =>
+                                      setForm((current) => ({
+                                        ...current,
+                                        customRotation:
+                                          current.customRotation.filter(
+                                            (_, i) => i !== index,
+                                          ),
+                                      }))
+                                    }
+                                  >
+                                    Remove
+                                  </button>
+                                )}
+                              </div>
+                              <div className="sg-custom-grid">
+                                <FormInput
+                                  label="From Date"
+                                  name={`from-${index}`}
+                                  type="date"
+                                  value={range.fromDate}
+                                  onChange={(value) =>
+                                    updateRange(index, "fromDate", value)
+                                  }
+                                />
+                                <FormInput
+                                  label="To Date"
+                                  name={`to-${index}`}
+                                  type="date"
+                                  min={range.fromDate}
+                                  value={range.toDate}
+                                  onChange={(value) =>
+                                    updateRange(index, "toDate", value)
+                                  }
+                                />
+                                {renderRotationSelect(
+                                  "Shift",
+                                  `custom-${index}`,
+                                  range.shiftId,
+                                  (value) =>
+                                    updateRange(index, "shiftId", value),
+                                )}
+                              </div>
+                            </div>
+                          ))}
+                        </>
+                      )}
                     </div>
                   )}
-
                 </div>
               </>
             )}
-
           </section>
 
           {/* ===============================================
@@ -1101,80 +1513,108 @@ const context = {
           =============================================== */}
 
           <section className="sg-card sg-assign-card hrms-form-section-card">
-
-            {renderSectionHeader(
-              "Assign & Publish",
-              "assign"
-            )}
+            {renderSectionHeader("Assign & Publish", "assign")}
 
             {!collapsedSections.assign && (
               <>
                 <div className="sg-tabs" role="tablist">
-
                   {assignTabs.map((tab) => (
                     <button
                       key={tab}
                       type="button"
                       role="tab"
                       aria-selected={assignTab === tab}
-                      className={
-                        assignTab === tab ? "active" : ""
-                      }
+                      className={assignTab === tab ? "active" : ""}
                       onClick={() => setAssignTab(tab)}
                     >
                       {tab}
                     </button>
                   ))}
-
                 </div>
 
                 {/* ASSIGN TO */}
 
                 {assignTab === "Assign to" ? (
                   <div className="sg-assign-content hrms-form-section-body">
-
                     <div className="sg-custom-grid sg-assignment-grid">
-                      {renderSelect("Organization", "organizationId", organizationOptions, { onChange: value => setForm(current => ({ ...current, organizationId: readValue(value), entityId: "" })) })}
-                      {renderSelect("Entity", "entityId", filteredEntityOptions, { disabled: !form.organizationId, onChange: value => update("entityId", readValue(value)) })}
+                      {renderSelect(
+  "Organization",
+  "organizationId",
+  masters.organizations,
+  {
+    disabled: loadingOrganizations,
+    placeholder: loadingOrganizations
+      ? "Loading organizations..."
+      : "Select Organization",
+    onChange: handleOrganizationChange,
+  },
+)}
+
+                      {renderSelect(
+  "Entity",
+  "entityId",
+  masters.entities,
+  {
+    disabled:
+      !form.organizationId ||
+      loadingEntities ||
+      masters.entities.length === 0,
+    placeholder: !form.organizationId
+      ? "Select Organization First"
+      : loadingEntities
+        ? "Loading entities..."
+        : masters.entities.length === 0
+          ? "No entities available"
+          : "Select Entity",
+  },
+)}
                     </div>
+
+                    {masterError && (
+                      <div className="sg-error-message" role="alert">
+                        {masterError}
+                      </div>
+                    )}
                     <div className="sg-choice-block">
                       <span className="sg-choice-label">Apply To</span>
-                      <div className="sg-radio-row">{assignOptions.map(option => renderRadioOption(option, "assignTo"))}</div>
+                      <div className="sg-radio-row">
+                        {assignOptions.map((option) =>
+                          renderRadioOption(option, "assignTo"),
+                        )}
+                      </div>
                     </div>
-                    {renderInfoStrip(form.assignTo === "All Employees" ? "Apply to all eligible employees." : form.assignTo === "By Organization" ? "Apply to employees of the selected organization." : "Apply to employees of the selected entity.")}
-
+                    {renderInfoStrip(
+                      form.assignTo === "All Employees"
+                        ? "Apply to all eligible employees."
+                        : form.assignTo === "By Organization"
+                          ? "Apply to employees of the selected organization."
+                          : "Apply to employees of the selected entity.",
+                    )}
                   </div>
                 ) : (
-
                   /* PUBLISH SETTINGS */
 
                   <div className="sg-assign-content sg-publish-content hrms-form-section-body">
-
                     {renderToggle(
                       "publishImmediately",
-                      "Publish immediately after creation"
+                      "Publish immediately after creation",
                     )}
 
                     {renderToggle(
                       "notifyOnPublish",
-                      "Send notification to assigned employees"
+                      "Send notification to assigned employees",
                     )}
 
                     {renderInfoStrip(
                       form.publishImmediately
                         ? "The group will be active after creation."
-                        : "The group will be saved in draft status."
+                        : "The group will be saved in draft status.",
                     )}
-
                   </div>
-
                 )}
-
               </>
             )}
-
           </section>
-
         </div>
 
         {/* =================================================
@@ -1182,7 +1622,7 @@ const context = {
         ================================================= */}
 
         <div className="sg-footer hrms-form-footer">
-{/* 
+          {/* 
           <FormButton
             type="button"
             variant="secondary"
@@ -1194,7 +1634,6 @@ const context = {
           </FormButton> */}
 
           <div className="sg-footer-actions">
-
             {/* <FormButton
               type="button"
               variant="secondary"
@@ -1211,14 +1650,17 @@ const context = {
               onClick={handleCreate}
               disabled={saving}
             >
-              {saving ? "Creating..." : "Create Shift Group"}
+              {saving
+  ? isEditMode
+    ? "Updating..."
+    : "Creating..."
+  : isEditMode
+    ? "Update Shift Group"
+    : "Create Shift Group"}
               <FiArrowRight />
             </FormButton>
-
           </div>
-
         </div>
-
       </div>
     </>
   );

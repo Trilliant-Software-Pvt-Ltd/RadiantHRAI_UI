@@ -2,7 +2,7 @@ import coreSettingsClient from "../../../api/axiosClientModule";
 
 /* =========================================================
    BASE ENDPOINT AND MODULE CONFIGURATION
-========================================================= */
+========================================================== */
 
 const BASE_URL = "/settings/ShiftCreation";
 

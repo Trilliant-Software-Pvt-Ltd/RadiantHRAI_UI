@@ -1,73 +1,257 @@
 
 /* =========================================================
-   SHIFT GROUP - API PAYLOAD MAPPER
+   EXTRACT API RESPONSE
 ========================================================= */
 
-const toValidId = (value) => {
-  const id = Number(value);
-  return Number.isInteger(id) && id > 0 ? id : 0;
-};
+export const extractShiftGroups = (response) => {
+  const data = response?.data ?? response;
 
-const toISOString = (date) => {
-  if (!date) return null;
+  if (Array.isArray(data)) return data;
 
-  // Date-only values are interpreted as UTC midnight.
-  const parsedDate = new Date(
-    /^\d{4}-\d{2}-\d{2}$/.test(date)
-      ? `${date}T00:00:00.000Z`
-      : date
-  );
+  const records =
+    data?.data?.data ??
+    data?.data?.records ??
+    data?.data?.result ??
+    data?.data ??
+    data?.records ??
+    data?.result ??
+    data?.Result;
 
-  if (Number.isNaN(parsedDate.getTime())) {
-    return null;
+  if (Array.isArray(records)) return records;
+
+  // Also support a direct single-record response.
+  if (records && typeof records === "object") {
+    if (records.RDHR0000XCIXID !== undefined) {
+      return [records];
+    }
   }
 
-  return parsedDate.toISOString();
+  if (data?.RDHR0000XCIXID !== undefined) {
+    return [data];
+  }
+
+  return [];
+};
+
+export const extractShiftGroupById = (response) => {
+  const data = response?.data ?? response;
+
+  return (
+    data?.data?.data ??
+    data?.data?.result ??
+    data?.data ??
+    data?.result ??
+    data?.Result ??
+    data
+  );
 };
 
 /* =========================================================
-   CREATE SHIFT GROUP PAYLOAD
+   GET VALUE
 ========================================================= */
 
-export const mapCreateShiftGroupPayload = (
-  form,
-  user = {},
-  organizationId,
-  entityId
-) => {
-  return {
-    isDeactivated: false,
+const getValue = (data, ...keys) => {
+  for (const key of keys) {
+    if (
+      data?.[key] !== undefined &&
+      data?.[key] !== null
+    ) {
+      return data[key];
+    }
+  }
 
-    createdByUser:
-      user?.employeeName ||
-      user?.name ||
-      "",
+  return "";
+};
 
-    sourceID:
-      user?.sourceID ||
-      "WEB",
+/* =========================================================
+   NORMALIZE GROUP TYPE
+========================================================= */
 
-    rdhR0000IID: toValidId(organizationId),
+export const normalizeGroupType = (value) => {
+  const type = String(value ?? "").trim();
 
-    rdhR0000IIID: toValidId(entityId),
-
-    rdhR0000XCIXFName:
-      form.groupName?.trim() || "",
-
-    rdhR0000XCIXSName:
-      form.groupCode?.trim().toUpperCase() || "",
-
-    rdhR0000XCIXDescription:
-      form.description?.trim() || "",
-
-    // Backend field spelling retained exactly
-    rotationPattren:
-      form.rotationPattern || "No Rotation",
-
-    effectiveFrom:
-      toISOString(form.effectiveFrom),
-
-    secondDayShiftApplicable:
-      Boolean(form.secondDayShiftApplicable),
+  const options = {
+    Hybrid: "Hybrid Group",
+    "Hybrid Group": "Hybrid Group",
+    Regular: "Regular Group",
+    "Regular Group": "Regular Group",
+    Rotational: "Rotational",
+    "Rotational Group": "Rotational",
+    Flexible: "Flexible Group",
+    "Flexible Group": "Flexible Group",
   };
+
+  return options[type] ?? type;
+};
+
+/* =========================================================
+   NORMALIZE APPLY ON
+========================================================= */
+
+export const normalizeApplyOn = (value) => {
+  const applyOn = String(value ?? "").trim();
+
+  const options = {
+    "All Countries": "All Countries",
+    India: "India",
+    "Selected Countries": "Selected Countries",
+    "All Employees": "All Employees",
+  };
+
+  return options[applyOn] ?? applyOn;
+};
+
+/* =========================================================
+   NORMALIZE ROTATION PATTERN
+========================================================= */
+
+export const normalizeRotationPattern = (value) => {
+  const pattern = String(value ?? "").trim();
+
+  if (!pattern) return "";
+
+  // API sample returns "Weekly Rotation Rotation".
+  // Remove only the extra trailing suffix.
+  return pattern.replace(/ Rotation$/, "");
+};
+
+/* =========================================================
+   NORMALIZE DATE
+========================================================= */
+
+export const normalizeDate = (value) => {
+  if (!value) return "";
+
+  return String(value).split("T")[0];
+};
+
+/* =========================================================
+   MAP API DATA TO LIST
+========================================================= */
+
+export const mapShiftGroup = (item) => ({
+  id: getValue(
+    item,
+    "RDHR0000XCIXID"
+  ),
+
+  encryptedId: getValue(
+    item,
+    "RDHR0000XCIXID_Encrypted"
+  ),
+
+  organizationId: getValue(
+    item,
+    "RDHR0000IID"
+  ),
+
+  entityId: getValue(
+    item,
+    "RDHR0000IIID"
+  ),
+
+  shiftGroupName: getValue(
+    item,
+    "RDHR0000XCIXFName"
+  ),
+
+  shortName: getValue(
+    item,
+    "RDHR0000XCIXSName"
+  ),
+
+  description: getValue(
+    item,
+    "RDHR0000XCIXDescription"
+  ),
+
+  rotationPattern: normalizeRotationPattern(
+    getValue(item, "RotationPattren")
+  ),
+
+  shiftGroupType: normalizeGroupType(
+    getValue(item, "RDHR0000XCIXType")
+  ),
+
+  applyOn: normalizeApplyOn(
+    getValue(item, "ApplyOn")
+  ),
+
+  effectiveFrom: normalizeDate(
+    getValue(item, "EffectiveFrom")
+  ),
+
+  effectiveTill: normalizeDate(
+    getValue(item, "EffectiveTill")
+  ),
+
+  secondDayShiftApplicable: Boolean(
+    getValue(item, "SecondDayShiftApplicable")
+  ),
+
+  notifyEmployee: Boolean(
+    getValue(item, "NotifyEmployee")
+  ),
+
+  assignTo: getValue(
+    item,
+    "AssignTo"
+  ),
+
+  isDeactivated: Boolean(
+    getValue(item, "IsDeactivated")
+  ),
+
+  createdByUser: getValue(
+    item,
+    "CreatedByUser"
+  ),
+
+  createdDate: getValue(
+    item,
+    "CreatedDate"
+  ),
+
+  sourceID: getValue(
+    item,
+    "SourceID"
+  ),
+
+  // Preserve the original response for edit/debugging.
+  rawData: item,
+});
+
+/* =========================================================
+   FORMAT DATE
+========================================================= */
+
+export const formatShiftGroupDate = (value) => {
+  if (!value) return "-";
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) return "-";
+
+  return date.toLocaleDateString("en-IN", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  });
+};
+
+/* =========================================================
+   API ERROR MESSAGE
+========================================================= */
+
+export const getShiftGroupApiErrorMessage = (
+  error,
+  fallback = "Something went wrong."
+) => {
+  return (
+    error?.response?.data?.message ||
+    error?.response?.data?.title ||
+    error?.response?.data?.Message ||
+    error?.message ||
+    fallback
+  );
 };

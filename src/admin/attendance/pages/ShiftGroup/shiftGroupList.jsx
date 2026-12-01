@@ -1,3 +1,4 @@
+
 import React, {
   useCallback,
   useEffect,
@@ -7,7 +8,9 @@ import React, {
 
 import { FiList } from "react-icons/fi";
 import { useNavigate } from "react-router-dom";
+
 import PageLoader from "../../../../common/components/Loader/PageLoader";
+
 import {
   EditIcon,
   DeleteIcon,
@@ -20,26 +23,32 @@ import ConfirmPopup from "../../../../common/components/Popups/Alert.jsx";
 import DataTable from "../../../../common/components/DataTable/DataTable";
 
 import {
-  createShiftGroup,
+  getAllShiftGroup,
+  getShiftGroupById,
+  deleteShiftGroup,
 } from "../../services/ShiftGroupApi.js";
 
 import {
-  mapCreateShiftGroupPayload,
+  extractShiftGroups,
+  extractShiftGroupById,
+  mapShiftGroup,
+  getShiftGroupApiErrorMessage,
+  formatShiftGroupDate,
 } from "../../mapper/ShiftGroupMapper.js";
 
 /* =========================================================
    ROUTES
 ========================================================= */
 
-const SHIFT_CREATION_ROUTE =
+const SHIFT_GROUP_ROUTE =
   "/admin/attendance/shiftGroup/add";
 
 /* =========================================================
    COMPONENT
 ========================================================= */
 
-export default function ShiftCreationList({
-  shifts: suppliedShifts,
+export default function ShiftGroupList({
+  shiftGroups: suppliedShiftGroups,
   loading: suppliedLoading,
   onAdd,
   onEdit,
@@ -47,7 +56,7 @@ export default function ShiftCreationList({
 }) {
   const navigate = useNavigate();
 
-  const [shiftRows, setShiftRows] = useState([]);
+  const [shiftGroupRows, setShiftGroupRows] = useState([]);
 
   const [loading, setLoading] = useState(true);
 
@@ -59,7 +68,7 @@ export default function ShiftCreationList({
 
   const [deletingId, setDeletingId] = useState(null);
 
-  const [selectedShift, setSelectedShift] =
+  const [selectedShiftGroup, setSelectedShiftGroup] =
     useState(null);
 
   const [
@@ -72,11 +81,7 @@ export default function ShiftCreationList({
   ======================================================= */
 
   const showToast = useCallback(
-    (
-      message,
-      type = "info",
-      duration = 3000
-    ) => {
+    (message, type = "info", duration = 3000) => {
       setToast({
         id: Date.now(),
         message,
@@ -92,103 +97,77 @@ export default function ShiftCreationList({
   }, []);
 
   /* =======================================================
-     FETCH SHIFT CREATIONS AND ENTITY LIST
+     FETCH SHIFT GROUPS
   ======================================================= */
 
-  const fetchShiftCreations = useCallback(
-    async () => {
-      setLoading(true);
+  const fetchShiftGroups = useCallback(async () => {
+    setLoading(true);
 
-      setError("");
+    setError("");
 
-      try {
-        /* =================================================
-           CALL BOTH APIS IN PARALLEL
-        ================================================= */
+    try {
+      /* =================================================
+         GET ALL SHIFT GROUPS
+      ================================================= */
 
-        const [
-          shiftResponse,
-          entityResponse,
-        ] = await Promise.all([
-          Array.isArray(suppliedShifts)
-            ? Promise.resolve(suppliedShifts)
-            : getAllShiftCreation(),
+      const response = Array.isArray(suppliedShiftGroups)
+        ? suppliedShiftGroups
+        : await getAllShiftGroup();
 
-          getEntityList().catch((err) => {
-            console.error(
-              "Failed to fetch entity list:",
-              err
-            );
+      /* =================================================
+         EXTRACT RECORDS
+      ================================================= */
 
-            showToast(
-              "Unable to load entity names. Entity IDs will be displayed.",
-              "error",
-              5000
-            );
+      const records = extractShiftGroups(response);
 
-            return [];
-          }),
-        ]);
+      /* =================================================
+         FILTER DEACTIVATED RECORDS
+      ================================================= */
 
-        /* =================================================
-           EXTRACT RECORDS
-        ================================================= */
+      const activeRecords = records.filter(
+        (item) =>
+          item?.IsDeactivated !== true &&
+          item?.isDeactivated !== true
+      );
 
-        const records =
-          extractShiftCreations(shiftResponse);
+      /* =================================================
+         MAP TABLE RECORDS
+      ================================================= */
 
-        /* =================================================
-           CREATE ENTITY LOOKUP
-        ================================================= */
+      const mappedRecords = activeRecords.map((item) =>
+        mapShiftGroup(item)
+      );
 
-        const entityMap =
-          createEntityMap(entityResponse);
+      setShiftGroupRows(mappedRecords);
+    } catch (err) {
+      console.error(
+        "Failed to fetch shift groups:",
+        err.response?.data || err.message
+      );
 
-        /* =================================================
-           MAP TABLE RECORDS
-        ================================================= */
+      setShiftGroupRows([]);
 
-        const mappedRecords = records
-          .filter(
-            (item) =>
-              item?.isDeactivated !== true
-          )
-          .map((item) =>
-            mapShiftCreation(item, entityMap)
-          );
-
-        setShiftRows(mappedRecords);
-      } catch (err) {
-        console.error(
-          "Failed to fetch shifts:",
-          err.response?.data || err.message
-        );
-
-        setShiftRows([]);
-
-        setError(
-          getApiErrorMessage(
-            err,
-            "Unable to load shift creations."
-          )
-        );
-      } finally {
-        setLoading(false);
-      }
-    },
-    [suppliedShifts, showToast]
-  );
+      setError(
+        getShiftGroupApiErrorMessage(
+          err,
+          "Unable to load shift groups."
+        )
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [suppliedShiftGroups]);
 
   /* =======================================================
      INITIAL DATA FETCH
   ======================================================= */
 
   useEffect(() => {
-    fetchShiftCreations();
-  }, [fetchShiftCreations]);
+    fetchShiftGroups();
+  }, [fetchShiftGroups]);
 
   /* =======================================================
-     ADD SHIFT
+     ADD SHIFT GROUP
   ======================================================= */
 
   const handleAdd = useCallback(() => {
@@ -197,46 +176,45 @@ export default function ShiftCreationList({
       return;
     }
 
-    navigate(SHIFT_CREATION_ROUTE, {
+    navigate(SHIFT_GROUP_ROUTE, {
       state: {
         mode: "add",
         isEdit: false,
         id: null,
         encryptedId: null,
-        shift: null,
+        shiftGroup: null,
       },
     });
   }, [onAdd, navigate]);
 
   /* =======================================================
-     EDIT SHIFT
+     EDIT SHIFT GROUP
 
-     CALL GetShiftCreationByID FIRST
+     CALL GetShiftGroupByID FIRST
   ======================================================= */
 
   const handleEdit = useCallback(
     async (item) => {
       if (editingId !== null) return;
 
-      const encryptedId =
-        item?.encryptedId;
+      const encryptedId = item?.encryptedId;
 
-      /* ===================================================
+      /* =================================================
          VALIDATE ENCRYPTED ID
-      =================================================== */
+      ================================================= */
 
       if (
         typeof encryptedId !== "string" ||
         !encryptedId.trim()
       ) {
         showToast(
-          "Encrypted Shift Creation ID is missing.",
+          "Encrypted Shift Group ID is missing.",
           "error",
           5000
         );
 
         console.error(
-          "Encrypted Shift Creation ID missing:",
+          "Encrypted Shift Group ID missing:",
           item
         );
 
@@ -247,22 +225,19 @@ export default function ShiftCreationList({
         setEditingId(encryptedId);
 
         /* =================================================
-           GET COMPLETE SHIFT DETAILS
+           GET COMPLETE SHIFT GROUP DETAILS
         ================================================= */
 
-        const response =
-          await getShiftCreationById(
-            encryptedId
-          );
+        const response = await getShiftGroupById(
+          encryptedId
+        );
 
-        const shiftDetails =
-          extractShiftCreationById(
-            response
-          );
+        const shiftGroupDetails =
+          extractShiftGroupById(response);
 
-        if (!shiftDetails) {
+        if (!shiftGroupDetails) {
           throw new Error(
-            "Shift details not found."
+            "Shift group details not found."
           );
         }
 
@@ -271,7 +246,7 @@ export default function ShiftCreationList({
         ================================================= */
 
         if (onEdit) {
-          onEdit(shiftDetails);
+          onEdit(shiftGroupDetails);
           return;
         }
 
@@ -279,32 +254,33 @@ export default function ShiftCreationList({
            NAVIGATE WITH COMPLETE API RESPONSE
         ================================================= */
 
-        navigate(SHIFT_CREATION_ROUTE, {
+        navigate(SHIFT_GROUP_ROUTE, {
           state: {
             mode: "edit",
 
             isEdit: true,
 
             id:
-              shiftDetails?.rdhR0000LXXXIID ??
+              shiftGroupDetails?.RDHR0000XCIXID ??
+              shiftGroupDetails?.rdhR0000XCIXID ??
               item?.id ??
               null,
 
             encryptedId,
 
-            shift: shiftDetails,
+            shiftGroup: shiftGroupDetails,
           },
         });
       } catch (err) {
         console.error(
-          "Failed to fetch shift details:",
+          "Failed to fetch shift group details:",
           err.response?.data || err.message
         );
 
         showToast(
-          getApiErrorMessage(
+          getShiftGroupApiErrorMessage(
             err,
-            "Unable to load shift details."
+            "Unable to load shift group details."
           ),
           "error",
           5000
@@ -327,28 +303,31 @@ export default function ShiftCreationList({
 
   const handleDelete = useCallback(
     (item) => {
-      const encryptedId =
-        item?.encryptedId;
+      const encryptedId = item?.encryptedId;
+
+      /* =================================================
+         VALIDATE ENCRYPTED ID
+      ================================================= */
 
       if (
         typeof encryptedId !== "string" ||
         !encryptedId.trim()
       ) {
         showToast(
-          "Encrypted Shift Creation ID is missing.",
+          "Encrypted Shift Group ID is missing.",
           "error",
           5000
         );
 
         console.error(
-          "Cannot delete shift. Encrypted ID missing:",
+          "Cannot delete shift group. Encrypted ID missing:",
           item
         );
 
         return;
       }
 
-      setSelectedShift(item);
+      setSelectedShiftGroup(item);
 
       setShowDeleteConfirm(true);
     },
@@ -359,109 +338,105 @@ export default function ShiftCreationList({
      CANCEL DELETE
   ======================================================= */
 
-  const handleCancelDelete = useCallback(
-    () => {
-      if (deletingId !== null) return;
+  const handleCancelDelete = useCallback(() => {
+    if (deletingId !== null) return;
 
-      setShowDeleteConfirm(false);
+    setShowDeleteConfirm(false);
 
-      setSelectedShift(null);
-    },
-    [deletingId]
-  );
+    setSelectedShiftGroup(null);
+  }, [deletingId]);
 
   /* =======================================================
      CONFIRM DELETE
   ======================================================= */
 
-  const confirmDelete = useCallback(
-    async () => {
-      if (deletingId !== null) return;
+  const confirmDelete = useCallback(async () => {
+    if (deletingId !== null) return;
 
-      const encryptedId =
-        selectedShift?.encryptedId;
+    const encryptedId =
+      selectedShiftGroup?.encryptedId;
 
-      if (
-        typeof encryptedId !== "string" ||
-        !encryptedId.trim()
-      ) {
-        showToast(
-          "Encrypted Shift Creation ID is missing.",
-          "error",
-          5000
-        );
+    /* =================================================
+       VALIDATE ENCRYPTED ID
+    ================================================= */
 
-        return;
+    if (
+      typeof encryptedId !== "string" ||
+      !encryptedId.trim()
+    ) {
+      showToast(
+        "Encrypted Shift Group ID is missing.",
+        "error",
+        5000
+      );
+
+      return;
+    }
+
+    try {
+      setDeletingId(encryptedId);
+
+      /* =================================================
+         DELETE USING ENCRYPTED ID
+      ================================================= */
+
+      await deleteShiftGroup(encryptedId);
+
+      setShowDeleteConfirm(false);
+
+      setSelectedShiftGroup(null);
+
+      /* =================================================
+         CUSTOM DELETE CALLBACK
+      ================================================= */
+
+      if (onDelete) {
+        onDelete(selectedShiftGroup);
       }
 
-      try {
-        setDeletingId(encryptedId);
+      /* =================================================
+         REFRESH TABLE
+      ================================================= */
 
-        /* =================================================
-           DELETE USING ENCRYPTED ID
-        ================================================= */
-
-        await deleteShiftCreation(
-          encryptedId
+      if (Array.isArray(suppliedShiftGroups)) {
+        setShiftGroupRows((previous) =>
+          previous.filter(
+            (item) => item.encryptedId !== encryptedId
+          )
         );
-
-        setShowDeleteConfirm(false);
-
-        setSelectedShift(null);
-
-        if (onDelete) {
-          onDelete(selectedShift);
-        }
-
-        /* =================================================
-           REFRESH TABLE
-        ================================================= */
-
-        if (
-          Array.isArray(suppliedShifts)
-        ) {
-          setShiftRows((previous) =>
-            previous.filter(
-              (item) =>
-                item.encryptedId !==
-                encryptedId
-            )
-          );
-        } else {
-          await fetchShiftCreations();
-        }
-
-        showToast(
-          "Shift deleted successfully.",
-          "success"
-        );
-      } catch (err) {
-        console.error(
-          "Delete shift failed:",
-          err.response?.data || err.message
-        );
-
-        showToast(
-          getApiErrorMessage(
-            err,
-            "Unable to delete shift."
-          ),
-          "error",
-          5000
-        );
-      } finally {
-        setDeletingId(null);
+      } else {
+        await fetchShiftGroups();
       }
-    },
-    [
-      deletingId,
-      selectedShift,
-      showToast,
-      onDelete,
-      suppliedShifts,
-      fetchShiftCreations,
-    ]
-  );
+
+      showToast(
+        "Shift group deleted successfully.",
+        "success"
+      );
+    } catch (err) {
+      console.error(
+        "Delete shift group failed:",
+        err.response?.data || err.message
+      );
+
+      showToast(
+        getShiftGroupApiErrorMessage(
+          err,
+          "Unable to delete shift group."
+        ),
+        "error",
+        5000
+      );
+    } finally {
+      setDeletingId(null);
+    }
+  }, [
+    deletingId,
+    selectedShiftGroup,
+    showToast,
+    onDelete,
+    suppliedShiftGroups,
+    fetchShiftGroups,
+  ]);
 
   /* =======================================================
      TABLE COLUMNS
@@ -469,6 +444,9 @@ export default function ShiftCreationList({
 
   const columns = useMemo(
     () => [
+      /* =================================================
+         EDIT
+      ================================================= */
 
       {
         header: "Edit",
@@ -489,10 +467,10 @@ export default function ShiftCreationList({
             className="icon-btn"
             title={
               editingId === item.encryptedId
-                ? "Loading shift details..."
-                : `Edit ${item.shiftName}`
+                ? "Loading shift group details..."
+                : `Edit ${item.shiftGroupName}`
             }
-            aria-label={`Edit ${item.shiftName}`}
+            aria-label={`Edit ${item.shiftGroupName}`}
             disabled={
               editingId !== null ||
               deletingId !== null
@@ -508,9 +486,9 @@ export default function ShiftCreationList({
         ),
       },
 
-      /* ===================================================
+      /* =================================================
          DELETE
-      =================================================== */
+      ================================================= */
 
       {
         header: "Delete",
@@ -529,8 +507,8 @@ export default function ShiftCreationList({
           <button
             type="button"
             className="delete-icon"
-            title={`Delete ${item.shiftName}`}
-            aria-label={`Delete ${item.shiftName}`}
+            title={`Delete ${item.shiftGroupName}`}
+            aria-label={`Delete ${item.shiftGroupName}`}
             disabled={
               deletingId !== null ||
               editingId !== null
@@ -546,68 +524,121 @@ export default function ShiftCreationList({
         ),
       },
 
-      /* ===================================================
-         SHIFT NAME
-      =================================================== */
+      /* =================================================
+         SHIFT GROUP NAME
+      ================================================= */
 
       {
         header: "Shift Group Name",
 
-        key: "RDHR0000XCIXFName",
+        key: "shiftGroupName",
 
-        accessor: "RDHR0000XCIXFName",
+        accessor: "shiftGroupName",
       },
 
-      /* ===================================================
-         SHIFT CODE
-      =================================================== */
+      /* =================================================
+         SHORT NAME
+      ================================================= */
 
       {
-        header: "Shift Code",
+        header: "Short Name",
 
-        key: "shiftCode",
+        key: "shortName",
 
-        accessor: "shiftCode",
+        accessor: "shortName",
       },
 
-      /* ===================================================
-         ENTITY
-      =================================================== */
+      /* =================================================
+         DESCRIPTION
+      ================================================= */
 
       {
-        header: "Entity",
+        header: "Description",
 
-        key: "entity",
+        key: "description",
 
-        accessor: "entity",
+        accessor: "description",
       },
 
-      /* ===================================================
-         START TIME
-      =================================================== */
+      /* =================================================
+         ROTATION PATTERN
+      ================================================= */
 
       {
-        header: "Start Time",
+        header: "Rotation Pattern",
 
-        key: "startTime",
+        key: "rotationPattern",
 
-        accessor: "startTime",
-
-        sortable: false,
+        accessor: "rotationPattern",
       },
 
-      /* ===================================================
-         END TIME
-      =================================================== */
+      /* =================================================
+         GROUP TYPE
+      ================================================= */
 
       {
-        header: "End Time",
+        header: "Group Type",
 
-        key: "endTime",
+        key: "shiftGroupType",
 
-        accessor: "endTime",
+        accessor: "shiftGroupType",
+      },
 
-        sortable: false,
+      /* =================================================
+         APPLY ON
+      ================================================= */
+
+      {
+        header: "Apply On",
+
+        key: "applyOn",
+
+        accessor: "applyOn",
+      },
+
+      /* =================================================
+         EFFECTIVE FROM
+      ================================================= */
+
+      {
+        header: "Effective From",
+
+        key: "effectiveFrom",
+
+        accessor: "effectiveFrom",
+
+        render: (_, item) =>
+          formatShiftGroupDate(item.effectiveFrom),
+      },
+
+      /* =================================================
+         EFFECTIVE TILL
+      ================================================= */
+
+      {
+        header: "Effective Till",
+
+        key: "effectiveTill",
+
+        accessor: "effectiveTill",
+
+        render: (_, item) =>
+          formatShiftGroupDate(item.effectiveTill),
+      },
+
+      /* =================================================
+         SECOND DAY SHIFT APPLICABLE
+      ================================================= */
+
+      {
+        header: "Second Day Shift",
+
+        key: "secondDayShiftApplicable",
+
+        accessor: "secondDayShiftApplicable",
+
+        render: (_, item) =>
+          item.secondDayShiftApplicable ? "Yes" : "No",
       },
     ],
     [
@@ -619,108 +650,103 @@ export default function ShiftCreationList({
   );
 
   /* =======================================================
+     PAGE LOADING
+  ======================================================== */
+
+  const pageLoading = suppliedLoading ?? loading;
+
+  /* =======================================================
      RENDER
   ======================================================= */
 
+  return (
+    <>
+      {/* PAGE LOADER */}
 
-/* =======================================================
-   PAGE LOADING
-======================================================= */
+      {pageLoading ? (
+        <PageLoader message="Loading shift groups..." />
+      ) : (
+        <>
+          {/* TOAST */}
 
-const pageLoading = suppliedLoading ?? loading;
-
-/* =======================================================
-   RENDER
-======================================================= */
-
-return (
-  <>
-    {/* PAGE LOADER */}
-
-    {pageLoading ? (
-      <PageLoader message="Loading shift creations..." />
-    ) : (
-      <>
-        {/* TOAST */}
-
-        {toast && (
-          <Toast
-            key={toast.id}
-            message={toast.message}
-            type={toast.type}
-            duration={toast.duration}
-            onClose={handleToastClose}
-          />
-        )}
-
-        {/* DELETE CONFIRMATION */}
-
-        <ConfirmPopup
-          isOpen={showDeleteConfirm}
-          title="Confirm Delete"
-          message="Are you sure you want to delete this shift?"
-          itemName={selectedShift?.shiftName}
-          confirmText="Delete"
-          cancelText="Cancel"
-          loading={deletingId !== null}
-          onConfirm={confirmDelete}
-          onCancel={handleCancelDelete}
-        />
-
-        {/* LIST CONTAINER */}
-
-        <div className="hrms-form-container organization-entity-list-page">
-          {/* ERROR MESSAGE */}
-
-          {error && (
-            <div
-              className="org-entity-error"
-              role="alert"
-            >
-              <span>{error}</span>
-
-              <button
-                type="button"
-                onClick={fetchShiftCreations}
-                disabled={pageLoading}
-              >
-                Retry
-              </button>
-            </div>
+          {toast && (
+            <Toast
+              key={toast.id}
+              message={toast.message}
+              type={toast.type}
+              duration={toast.duration}
+              onClose={handleToastClose}
+            />
           )}
 
-          {/* REUSABLE DATA TABLE */}
+          {/* DELETE CONFIRMATION */}
 
-          <DataTable
-            data={shiftRows}
-            columns={columns}
-            title="Shift Group - List"
-            subtitle="View and manage created shift group."
-            titleIcon={<FiList size={19} />}
-            showTitle
-            searchable
-            searchPlaceholder="Search shift group..."
-            showAddButton
-            addLabel="Add"
-            onAdd={handleAdd}
-            pageSizeOptions={[10, 25, 50, 100]}
-            defaultPageSize={10}
-            enableExport
-            enableCopy
-            enableCsv
-            enableExcel
-            enablePdf
-            enablePrint
-            fileName="shift-creations"
-            rowKey="encryptedId"
-            loading={pageLoading}
-            emptyMessage="No shifts found."
-            className="organization-entity-table"
+          <ConfirmPopup
+            isOpen={showDeleteConfirm}
+            title="Confirm Delete"
+            message="Are you sure you want to delete this shift group?"
+            itemName={selectedShiftGroup?.shiftGroupName}
+            confirmText="Delete"
+            cancelText="Cancel"
+            loading={deletingId !== null}
+            onConfirm={confirmDelete}
+            onCancel={handleCancelDelete}
           />
-        </div>
-      </>
-    )}
-  </>
-);
 
+          {/* LIST CONTAINER */}
+
+          <div className="hrms-form-container organization-entity-list-page">
+
+            {/* ERROR MESSAGE */}
+
+            {error && (
+              <div
+                className="org-entity-error"
+                role="alert"
+              >
+                <span>{error}</span>
+
+                <button
+                  type="button"
+                  onClick={fetchShiftGroups}
+                  disabled={pageLoading}
+                >
+                  Retry
+                </button>
+              </div>
+            )}
+
+            {/* REUSABLE DATA TABLE */}
+
+            <DataTable
+              data={shiftGroupRows}
+              columns={columns}
+              title="Shift Group - List"
+              subtitle="View and manage created shift groups."
+              titleIcon={<FiList size={19} />}
+              showTitle
+              searchable
+              searchPlaceholder="Search shift groups..."
+              showAddButton
+              addLabel="Add"
+              onAdd={handleAdd}
+              pageSizeOptions={[10, 25, 50, 100]}
+              defaultPageSize={10}
+              enableExport
+              enableCopy
+              enableCsv
+              enableExcel
+              enablePdf
+              enablePrint
+              fileName="shift-groups"
+              rowKey="encryptedId"
+              loading={pageLoading}
+              emptyMessage="No shift groups found."
+              className="organization-entity-table"
+            />
+          </div>
+        </>
+      )}
+    </>
+  );
 }
