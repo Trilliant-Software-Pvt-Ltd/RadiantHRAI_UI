@@ -1,0 +1,215 @@
+.attendance-policy {
+  --ap-border: #dbe4ea;
+  --ap-text: #17283d;
+  margin: 0 auto;
+  /* padding: clamp(12px, 2vw, 24px); */
+  color: var(--ap-text);
+}
+
+.attendance-policy .ap-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 3fr);
+  gap: 16px;
+}
+
+.attendance-policy .ap-fields {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: grid;
+  align-content: start;
+  gap: 12px;
+}
+
+.attendance-policy .ap-section,
+.attendance-policy .ap-snapshot {
+  min-width: 0;
+  border: 1px solid var(--ap-border);
+  border-radius: 12px;
+  background: #fff;
+}
+
+.attendance-policy .ap-section-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 11px 11px 0 0;
+  background: #edf3fa;
+}
+
+.attendance-policy .ap-section[data-tone="green"] .ap-section-header {
+  background: #eaf5f1;
+}
+
+.attendance-policy .ap-section-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 32px;
+  height: 32px;
+  border-radius: 8px;
+  color: #24568c;
+  background: #dce9f7;
+  font-size: 18px;
+}
+
+.attendance-policy .ap-section[data-tone="green"] .ap-section-icon {
+  color: #286d5a;
+  background: #d9eee5;
+}
+
+.attendance-policy h2,
+.attendance-policy .ap-section-header p {
+  margin: 0;
+}
+
+.attendance-policy .ap-section-header h2 {
+  font-size: 1rem;
+}
+
+.attendance-policy .ap-section-header p {
+  margin-top: 2px;
+  color: #506278;
+  font-size: 0.8125rem;
+}
+
+.attendance-policy .ap-section-body {
+  display: grid;
+  gap: 12px;
+  padding: 12px 14px;
+}
+
+.attendance-policy .ap-grid {
+  display: grid;
+  gap: 12px 16px;
+}
+
+.attendance-policy .ap-grid > * {
+  min-width: 0;
+}
+
+.attendance-policy .ap-grid-three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.attendance-policy .ap-grid-two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.attendance-policy .ap-toggle,
+.attendance-policy .ap-switch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.attendance-policy .ap-toggle {
+  font-size: 0.875rem;
+}
+
+.attendance-policy .ap-toggle-stacked {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.attendance-policy .ap-snapshot {
+  padding: clamp(14px, 2vw, 24px);
+  background: #f9fbf8;
+  overflow-wrap: anywhere;
+}
+
+.attendance-policy .ap-snapshot h2 {
+  font-size: 1.25rem;
+}
+
+.attendance-policy .ap-snapshot h2::after {
+  display: block;
+  width: 34px;
+  height: 3px;
+  margin-top: 8px;
+  border-radius: 2px;
+  background: #4f927b;
+  content: "";
+}
+
+.attendance-policy .ap-illustration {
+  display: block;
+  width: min(100%, 240px);
+  margin: 8px auto 12px;
+}
+
+.attendance-policy .ap-snapshot-scope {
+  display: inline-block;
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: 12px;
+  background: #deeee5;
+  color: #205043;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.attendance-policy .ap-snapshot-name {
+  margin: 12px 0 0;
+  font-weight: 650;
+}
+
+.attendance-policy .ap-snapshot ul {
+  display: grid;
+  gap: 14px;
+  padding: 14px 0 0;
+  margin: 0;
+  list-style: none;
+}
+
+.attendance-policy .ap-snapshot li {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.attendance-policy .ap-snapshot li svg {
+  flex: 0 0 17px;
+  margin-top: 2px;
+  color: #286d5a;
+}
+
+.attendance-policy .ap-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 16px;
+  margin-top: 16px;
+  border-top: 1px solid var(--ap-border);
+}
+
+.attendance-policy .ap-error {
+  color: #a32630;
+  margin: 0 0 12px;
+}
+
+.attendance-policy .ap-layout + .ap-error {
+  margin: 12px 0 0;
+}
+
+@media (max-width: 1050px) {
+  .attendance-policy .ap-grid-three {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .attendance-policy .ap-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 500px) {
+  .attendance-policy .ap-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
