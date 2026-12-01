@@ -61,6 +61,7 @@ export const mapSiteRegistration = (item) => {
     organizationId: item?.RDHR0000IID ?? null,
     entityId: item?.RDHR0000IIID ?? null,
     branchId: item?.RDHR0000XID ?? null,
+    //countryId: item?.RDHR0000XID ?? null, //new added
 
     organization: organizationName,
     organizationName,
@@ -192,6 +193,7 @@ export const mapEntityOptions = (response) => {
 export const mapSiteRegistrationPayload = (
   formData = {},
   {
+    //countryId, //new added
     organizationId,
     entityId,
     branchId,
@@ -203,6 +205,7 @@ export const mapSiteRegistrationPayload = (
   const organization = getNumberValue(organizationId);
   const entity = getNumberValue(entityId);
   const branch = getNumberValue(branchId);
+  //const country = getNumberValue(countryId);  //new added
 
   // Validate Organization
   if (organization === null || organization <= 0) {
@@ -230,6 +233,11 @@ export const mapSiteRegistrationPayload = (
       );
     }
   }
+
+//validate Country ID when supplied - New Added
+/*if (country === null || country <= 0) {
+    throw new Error("Please select a valid Country.");
+}*/
 
   // Validate Created By User
   const createdBy = getStringValue(createdByUser);
@@ -278,6 +286,7 @@ export const mapSiteRegistrationPayload = (
     rdhR0000IID: organization,
     rdhR0000IIID: entity,
     rdhR0000XID: branch ?? 0,
+    //rdhR0000XID: country, //new added
 
     // Basic Information
     rdhR0000XXIV_SiteCode: getStringValue(
