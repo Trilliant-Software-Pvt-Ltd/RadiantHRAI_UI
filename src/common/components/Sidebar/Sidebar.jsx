@@ -238,7 +238,7 @@ const handleAdminModuleClick = async (moduleId) => {
             return;
         }
 
-        console.log("MODULE SUBMENU RESPONSE:", menuData);
+        // console.log("MODULE SUBMENU RESPONSE:", menuData);
 
         // API returns PascalCase properties.
         // Navigate to the first accessible screen.
