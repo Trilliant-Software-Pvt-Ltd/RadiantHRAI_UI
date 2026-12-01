@@ -37,6 +37,12 @@ const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || "")
   .trim()
   .replace(/\/+$/, "");
 
+const MENU_API_BASE_URL = (import.meta.env.VITE_API_BASE_URL_MENU || "")
+  .trim()
+  .replace(/\/+$/, "");
+
+const GET_MODULES_URL = `${MENU_API_BASE_URL}/Menu/GetAllModulesList`;
+
 const GET_ALL_URL = `${API_BASE_URL}/ScreenConfig/GetAllScreenConfig`;
 const CREATE_URL = `${API_BASE_URL}/ScreenConfig/CreateScreenConfig`;
 
@@ -125,87 +131,6 @@ const toBoolean = (value) => {
 };
 
 const normalizeId = (value) => String(value ?? "").trim();
-
-/* -------------------------------------------------------------------------- */
-/* LOGIN MODULE HELPERS                                                       */
-/* -------------------------------------------------------------------------- */
-
-/*
-  Main menu ID is the same as rdhR0000Id.
-
-  Example login response:
-
-  {
-    "User": {
-      "Menus": [
-        {
-          "ID": 1,
-          "MenuName": "Core Settings",
-          "Icon": "fas fa-cogs"
-        },
-        {
-          "ID": 2,
-          "MenuName": "Authorization",
-          "Icon": "fas fa-user-shield"
-        }
-      ]
-    }
-  }
-
-  Module ID = Menu ID = rdhR0000Id
-*/
-
-const getLoggedInModules = () => {
-  try {
-    const storedUser = sessionStorage.getItem("user");
-
-    if (!storedUser) return [];
-
-    const parsedUser = JSON.parse(storedUser);
-
-    const menus =
-      parsedUser?.Menus ||
-      parsedUser?.menus ||
-      parsedUser?.User?.Menus ||
-      parsedUser?.User?.menus ||
-      [];
-
-    if (!Array.isArray(menus)) return [];
-
-    const uniqueModules = new Map();
-
-    menus.forEach((menu) => {
-      const id = getValue(menu, "ID", "Id", "id");
-
-      const name = getValue(
-        menu,
-        "MenuName",
-        "menuName",
-        "Name",
-        "name",
-      );
-
-      if (id === undefined || id === null || normalizeId(id) === "") {
-        return;
-      }
-
-      const normalizedId = normalizeId(id);
-
-      if (!uniqueModules.has(normalizedId)) {
-        uniqueModules.set(normalizedId, {
-          ID: normalizedId,
-          MenuName: String(name || "").trim() || `Module ${normalizedId}`,
-          Icon: getValue(menu, "Icon", "icon") || "",
-        });
-      }
-    });
-
-    return Array.from(uniqueModules.values());
-  } catch (error) {
-    console.error("Unable to read login modules:", error);
-    return [];
-  }
-};
 
 /* -------------------------------------------------------------------------- */
 /* SCREEN NORMALIZATION                                                       */
@@ -300,7 +225,64 @@ const ScreenConfig = () => {
   /* MODULE OPTIONS                                                           */
   /* ------------------------------------------------------------------------ */
 
-  const moduleOptions = useMemo(() => getLoggedInModules(), []);
+  const [moduleOptions, setModuleOptions] = useState([]);
+  const [modulesLoading, setModulesLoading] = useState(true);
+  const [modulesError, setModulesError] = useState("");
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    const fetchModules = async () => {
+      try {
+        const token = sessionStorage.getItem("token");
+
+        if (!token) {
+          setModulesError("Authentication token not found. Please log in again.");
+          return;
+        }
+
+        const { data } = await axios.get(GET_MODULES_URL, {
+          signal: controller.signal,
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
+
+        if (controller.signal.aborted) return;
+
+        if (!Array.isArray(data)) {
+          setModulesError("The module list API returned an invalid response.");
+          return;
+        }
+
+        const options = new Map();
+
+        for (const item of data) {
+          const id = normalizeId(item?.ModuleId);
+          if (!id || options.has(id)) continue;
+
+          options.set(id, {
+            ID: id,
+            MenuName: String(item.name ?? "").trim() || `Module ${id}`,
+          });
+        }
+
+        setModuleOptions(Array.from(options.values()));
+      } catch {
+        if (!controller.signal.aborted) {
+          setModulesError("Unable to load modules. Refresh the page to try again.");
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setModulesLoading(false);
+        }
+      }
+    };
+
+    fetchModules();
+
+    return () => controller.abort();
+  }, []);
 
   const selectedModule = useMemo(
     () =>
@@ -1178,7 +1160,9 @@ const ScreenConfig = () => {
                     onChange={updateField}
                     required
                   >
-                    <option value="">Select module</option>
+                    <option value="">
+                      {modulesLoading ? "Loading modules…" : "Select module"}
+                    </option>
 
                     {moduleOptions.map((module) => (
                       <option key={module.ID} value={module.ID}>
@@ -1188,15 +1172,10 @@ const ScreenConfig = () => {
                   </select>
                 </div>
 
-                <small>
-                  Module ID is taken from the main menu ID.
-                </small>
+                {modulesError && <small role="alert">{modulesError}</small>}
 
-                {moduleOptions.length === 0 && (
-                  <small>
-                    No modules found in the stored login response. Please log
-                    in again.
-                  </small>
+                {!modulesLoading && !modulesError && moduleOptions.length === 0 && (
+                  <small>No modules available.</small>
                 )}
               </div>
             </div>
