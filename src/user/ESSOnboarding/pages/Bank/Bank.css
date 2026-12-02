@@ -1,0 +1,338 @@
+/* =========================================================
+   EMPLOYEE BANK PAGE - NOMINEE / ESS DOCUMENT VISUAL STYLE
+========================================================= */
+
+.employee-bank-page {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  color: #344054;
+  font-size: 12px;
+}
+
+/* MAIN CARD */
+
+.employee-bank-main-card {
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #e7e9f5;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 2px 9px rgba(34, 48, 100, 0.035);
+}
+
+.employee-bank-section-heading {
+  min-height: 72px;
+  padding: 13px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid #ececf5;
+  background: linear-gradient(100deg, #fafaff, #fff);
+}
+
+.employee-bank-heading-left {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.employee-bank-heading-icon {
+  width: 39px;
+  height: 39px;
+  flex: 0 0 39px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: #efedff;
+  color: #6546e8;
+  font-size: 19px;
+}
+
+.employee-bank-heading-left h2 {
+  margin: 0 0 4px;
+  color: #234a75;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.employee-bank-heading-left p {
+  margin: 0;
+  color: #8992aa;
+  font-size: 10px;
+}
+
+/* BANK ACCOUNT CARDS */
+
+.employee-bank-main-body {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+
+.employee-bank-item-card {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #e4e5f1;
+  border-radius: 9px;
+  background: #fff;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.employee-bank-item-card:hover {
+  border-color: #d8d3fb;
+  box-shadow: 0 3px 12px rgba(92, 67, 245, 0.045);
+}
+
+.employee-bank-item-header {
+  min-height: 62px;
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid #e9e8f6;
+  background: linear-gradient(100deg, #f2f0ff, #f4f7ff);
+}
+
+.employee-bank-item-title {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.employee-bank-item-icon {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  background: #fff;
+  color: #6546e8;
+  font-size: 16px;
+  box-shadow: 0 2px 6px rgba(92, 67, 245, 0.07);
+}
+
+.employee-bank-item-title h3 {
+  margin: 0 0 3px;
+  color: #27345f;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.employee-bank-item-title p {
+  margin: 0;
+  color: #8992aa;
+  font-size: 10px;
+}
+
+.employee-bank-type-badge {
+  padding: 6px 10px;
+  border: 1px solid #ded9ff;
+  border-radius: 20px;
+  background: #f0edff;
+  color: #5140e9;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.employee-bank-fields-wrapper {
+  padding: 16px 15px 5px;
+}
+
+.employee-bank-fields {
+  margin-bottom: 0;
+}
+
+.employee-bank-fields .hrms-form-group {
+  min-width: 0;
+}
+
+.employee-bank-ifsc-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.employee-bank-ifsc-row.has-error {
+  align-items: center;
+}
+
+.employee-bank-search-button {
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  margin-bottom: 1px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #ded9ff;
+  border-radius: 7px;
+  background: #f7f5ff;
+  color: #5940d8;
+  font-size: 16px;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.employee-bank-search-button:hover {
+  border-color: #bdb2ff;
+  background: #efedff;
+  color: #4032d7;
+}
+
+.employee-bank-same-button {
+  min-height: 31px;
+  padding: 6px 12px;
+  border: 1px solid #d8d0ff;
+  border-radius: 7px;
+  background: #fff;
+  color: #5940d8;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.employee-bank-same-button:hover {
+  border-color: #a99af7;
+  background: #f5f2ff;
+}
+
+.employee-bank-same-button.active {
+  border-color: #ccebdc;
+  background: #effaf5;
+  color: #15966e;
+}
+
+/* FOOTER */
+
+.employee-bank-card-footer {
+  min-height: 62px;
+  padding: 11px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-top: 1px solid #ececf5;
+  background: #fcfcff;
+}
+
+.employee-bank-security-note {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #8992aa;
+  font-size: 10px;
+}
+
+.employee-bank-security-note svg {
+  color: #6546e8;
+  font-size: 14px;
+}
+
+.employee-bank-footer-actions {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 900px) {
+  .employee-bank-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 650px) {
+  .employee-bank-banner {
+    min-height: 140px;
+    padding: 12px 14px;
+    background-size:
+      100% 100%,
+      cover;
+    background-position:
+      center,
+      right center;
+  }
+
+  .employee-bank-banner h1 {
+    font-size: 19px;
+  }
+
+  .employee-bank-section-heading {
+    padding: 11px;
+  }
+
+  .employee-bank-heading-left {
+    gap: 8px;
+  }
+
+  .employee-bank-heading-icon {
+    width: 34px;
+    height: 34px;
+    flex-basis: 34px;
+    font-size: 16px;
+  }
+
+  .employee-bank-heading-left h2 {
+    font-size: 13px;
+  }
+
+  .employee-bank-main-body {
+    padding: 10px;
+    gap: 10px;
+  }
+
+  .employee-bank-item-header {
+    align-items: flex-start;
+    padding: 10px;
+  }
+
+  .employee-bank-fields-wrapper {
+    padding: 12px 10px 3px;
+  }
+
+  .employee-bank-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .employee-bank-card-footer {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .employee-bank-footer-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}
+
+@media (max-width: 420px) {
+  .employee-bank-item-header {
+    flex-direction: column;
+  }
+
+  .employee-bank-personal-header {
+    align-items: stretch;
+  }
+
+  .employee-bank-same-button {
+    align-self: flex-start;
+  }
+
+  .employee-bank-footer-actions {
+    flex-wrap: wrap;
+  }
+}
