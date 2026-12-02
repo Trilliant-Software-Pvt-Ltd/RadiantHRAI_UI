@@ -1,0 +1,311 @@
+/* =========================================================
+   EMPLOYEE ADDRESS - NOMINEE / EMPLOYEE BANK VISUAL STYLE
+========================================================= */
+
+.employee-address-page {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  color: #344054;
+  font-size: 12px;
+}
+
+
+/* MAIN CARD */
+
+.employee-address-main-card {
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #e7e9f5;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 2px 9px rgba(34, 48, 100, 0.035);
+}
+
+.employee-address-section-heading {
+  min-height: 72px;
+  padding: 13px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid #ececf5;
+  background: linear-gradient(100deg, #fafaff, #fff);
+}
+
+.employee-address-heading-left {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.employee-address-heading-icon {
+  width: 39px;
+  height: 39px;
+  flex: 0 0 39px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: #efedff;
+  color: #6546e8;
+  font-size: 19px;
+}
+
+.employee-address-heading-left h2 {
+  margin: 0 0 4px;
+  color: #234a75;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.employee-address-heading-left p {
+  margin: 0;
+  color: #8992aa;
+  font-size: 10px;
+}
+
+/* COLLAPSE */
+
+.employee-address-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.25s ease;
+}
+
+.employee-address-collapse.is-open {
+  grid-template-rows: 1fr;
+}
+
+.employee-address-collapse > .employee-address-main-body {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.employee-address-main-body {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* ADDRESS CARDS */
+
+.employee-address-item-card {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #e4e5f1;
+  border-radius: 9px;
+  background: #fff;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.employee-address-item-card:hover {
+  border-color: #d8d3fb;
+  box-shadow: 0 3px 12px rgba(92, 67, 245, 0.045);
+}
+
+.employee-address-item-header {
+  min-height: 62px;
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid #e9e8f6;
+  background: linear-gradient(100deg, #f2f0ff, #f4f7ff);
+}
+
+.employee-address-present-header {
+  background: linear-gradient(100deg, #f1f4ff, #f8f7ff);
+}
+
+.employee-address-item-title {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.employee-address-item-icon {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  background: #e9e5ff;
+  color: #6546e8;
+  font-size: 16px;
+}
+
+.employee-address-present-icon {
+  background: #e5eaff;
+  color: #4560b4;
+}
+
+.employee-address-item-title h3 {
+  margin: 0 0 3px;
+  color: #26345f;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.employee-address-item-title p {
+  margin: 0;
+  color: #8992aa;
+  font-size: 10px;
+}
+
+.employee-address-tag {
+  padding: 5px 9px;
+  border: 1px solid #ded9ff;
+  border-radius: 20px;
+  background: #f7f5ff;
+  color: #6546c9;
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.employee-address-item-body {
+  padding: 16px;
+}
+
+.employee-address-fields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: 18px;
+  row-gap: 13px;
+}
+
+.employee-address-field {
+  min-width: 0;
+}
+
+.employee-address-pin-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.employee-address-search {
+  width: 37px;
+  height: 37px;
+  flex: 0 0 37px;
+  margin-bottom: 1px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #dcd8fb;
+  border-radius: 7px;
+  background: #f5f3ff;
+  color: #6546d8;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.employee-address-search:hover {
+  border-color: #6546d8;
+  background: #6546d8;
+  color: #fff;
+}
+
+.employee-address-same-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 32px;
+  padding: 6px 11px;
+  border: 1px solid #d9d4fb;
+  border-radius: 6px;
+  background: #fff;
+  color: #6048cf;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.employee-address-same-button:hover,
+.employee-address-same-button.active {
+  border-color: #6546d8;
+  background: #efedff;
+  color: #5038c4;
+}
+
+/* FOOTER */
+
+.employee-address-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 9px;
+  padding: 12px 0 2px;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 991px) {
+  .employee-address-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .employee-address-banner {
+    background-size: 100% 100%, 60% 100%;
+  }
+}
+
+@media (max-width: 575px) {
+  .employee-address-banner {
+    min-height: 150px;
+    padding: 14px 16px;
+    background-image:
+      linear-gradient(
+        90deg,
+        rgba(237, 239, 255, 1) 0%,
+        rgba(239, 242, 255, 0.96) 100%
+      ),
+      url("/images/banner-building.png");
+    background-size: 100% 100%, cover;
+  }
+
+  .employee-address-banner h1 {
+    font-size: 19px;
+  }
+
+  .employee-address-section-heading,
+  .employee-address-item-header {
+    padding: 11px 12px;
+  }
+
+  .employee-address-main-body {
+    padding: 10px;
+  }
+
+  .employee-address-item-body {
+    padding: 12px;
+  }
+
+  .employee-address-fields {
+    grid-template-columns: 1fr;
+    row-gap: 10px;
+  }
+
+  .employee-address-item-header {
+    align-items: flex-start;
+  }
+
+  .employee-address-tag {
+    display: none;
+  }
+
+  .employee-address-same-button {
+    padding: 6px 8px;
+    font-size: 10px;
+  }
+}
