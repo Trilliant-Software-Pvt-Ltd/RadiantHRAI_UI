@@ -230,7 +230,17 @@ const handleAdminModuleClick = async (moduleId) => {
             employeeId,
             "Admin"
         );
+const key = `${employeeId}_${moduleId}_Admin`;
+const menuState = useMenuStore.getState();
 
+console.log("Payroll menu check", {
+    moduleId,
+    employeeId,
+    returned: menuData,
+    cached: menuState.moduleMenus[key],
+    loading: menuState.loadingModules[key],
+    error: menuState.errors[key],
+});
         if (!Array.isArray(menuData) || menuData.length === 0) {
             console.error(
                 "No submenu data returned for this module."

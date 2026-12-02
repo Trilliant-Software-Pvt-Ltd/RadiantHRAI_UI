@@ -74,6 +74,11 @@ import AttendancePolicyList from "../admin/attendance/pages/AttendancePolicy/att
 
 import SiteRegistration from "../admin/attendance/pages/SiteRegistration/SiteRegistration.jsx";
 import SiteRegistrationList from "../admin/attendance/pages/SiteRegistration/SiteRegistrationList.jsx";
+
+
+//Payroll Setting
+import PayrollSettings from "../admin/payrollsetting/pages/payrollSetting/payrollSettings.jsx";
+
 // =====================================================
 // ADMIN PAGES
 // =====================================================
@@ -189,12 +194,12 @@ const AdminHoliday = () => (
 
 // PAYROLL
 
-const AdminPayroll = () => (
-  <div>
-    <h1>Payroll</h1>
-    <p>Payroll administration page</p>
-  </div>
-);
+// const AdminPayroll = () => (
+//   <div>
+//     <h1>Payroll</h1>
+//     <p>Payroll administration page</p>
+//   </div>
+// );
 
 const AdminSalary = () => (
   <div>
@@ -438,7 +443,10 @@ const AdminRoutes = (
 
     {/* PAYROLL */}
 
-    <Route path="/admin/payroll" element={<AdminPayroll />} />
+ <Route
+    path="/admin/payroll/payroll-setting"
+    element={<PayrollSettings />}
+/>
 
     <Route path="/admin/payroll/salary" element={<AdminSalary />} />
 
