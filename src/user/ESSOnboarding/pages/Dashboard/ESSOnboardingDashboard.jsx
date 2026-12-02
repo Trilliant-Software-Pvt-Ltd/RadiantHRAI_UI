@@ -1,4 +1,3 @@
-
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -18,14 +17,16 @@ import {
 
 import "./ESSOnboardingDashboard.css";
 
-import EmployeeDetails from "../../../onboarding/components/Form/EmployeeDetails/EmployeeDetails";
 import ReportingManager from "../../../onboarding/components/Form/ReportingManager/ReportingManager";
 import StatutoryDetails from "../../../onboarding/components/Form/Statutory/Statutory";
 import CTCDetails from "../../../onboarding/components/Form/CTCDetails/CTCDetails";
 import AssetsDetails from "../../../onboarding/components/Form/AssetsDetails/AssetsDetails";
 import AttendanceDetails from "../../../onboarding/components/Form/AttendanceDetails/AttendanceDetails";
-import EmpDocument from "../../../onboarding/components/Form/EmployeeDocument/EmpDocument";
-
+import ESSDocument from "../Document/ESSDocument";
+import EmployeeAddress from "../../../onboarding/components/Form/EmployeeAddress/EmployeeAddress";
+import EmployeeBank from "../../../onboarding/components/Form/EmployeeBank/EmployeeBank";
+import Nominee from "../Nominee/Nominee";
+import Personal from "../Personal/Personal";
 // =====================================================
 // GET LOGGED-IN EMPLOYEE
 // =====================================================
@@ -34,12 +35,12 @@ const getLoggedInEmployee = () => {
   let storedUser = {};
   let authData = {};
 
-try {
-  storedUser = JSON.parse(sessionStorage.getItem("user") || "{}");
-  authData = JSON.parse(sessionStorage.getItem("auth") || "{}");
-} catch (error) {
-  console.error("Unable to read logged-in employee details:", error);
-}
+  try {
+    storedUser = JSON.parse(sessionStorage.getItem("user") || "{}");
+    authData = JSON.parse(sessionStorage.getItem("auth") || "{}");
+  } catch (error) {
+    console.error("Unable to read logged-in employee details:", error);
+  }
 
   // Support user data stored inside auth as well.
   const user = Object.keys(storedUser).length
@@ -81,10 +82,7 @@ try {
       "",
 
     designation:
-      user?.designation ||
-      user?.Designation ||
-      user?.designationName ||
-      "",
+      user?.designation || user?.Designation || user?.designationName || "",
   };
 };
 
@@ -95,55 +93,31 @@ try {
 const onboardingSteps = [
   {
     id: 1,
-    label: (
-      <>
-        Welcome
-        <br />
-        &amp; Profile
-      </>
-    ),
+    label: <>Personal</>,
     icon: <FiUser />,
     status: "active",
   },
   {
     id: 2,
-    label: (
-      <>
-        HR
-        <br />
-        Formalities
-      </>
-    ),
+    label: <>Family</>,
     icon: <FiBriefcase />,
     status: "upcoming",
   },
   {
     id: 3,
-    label: (
-      <>
-        Manager
-        <br />
-        Alignment
-      </>
-    ),
+    label: <>ID Card</>,
     icon: <FiUsers />,
     status: "upcoming",
   },
   {
     id: 4,
-    label: <>IT Setup</>,
+    label: <>Service Details</>,
     icon: <FiMonitor />,
     status: "upcoming",
   },
   {
     id: 5,
-    label: (
-      <>
-        Payroll
-        <br />
-        Setup
-      </>
-    ),
+    label: <>History</>,
     icon: <FiDollarSign />,
     status: "upcoming",
   },
@@ -159,32 +133,99 @@ const onboardingSteps = [
 // ONBOARDING JOURNEY TASKS
 // =====================================================
 
-const journeyTasks = [
-  {
-    id: 1,
-    title: "Update Your Personal Information",
-    description: "Keep your profile up to date",
-    action: "View",
-    completed: true,
-    route: "/ess-onboarding/employee-information",
-  },
-  {
-    id: 2,
-    title: "Complete HR Documents",
-    description: "Share required documents",
-    action: "Start",
-    completed: false,
-    route: "/ess-onboarding/documents",
-  },
-  {
-    id: 3,
-    title: "Set Your Preferences",
-    description: "Choose language, timezone & more",
-    action: "Start",
-    completed: false,
-    route: "/ess-onboarding/preferences",
-  },
-];
+const journeyTasksByStep = {
+  1: [
+    {
+      id: 1,
+      title: "Update Your Personal Information",
+      description: "Keep your profile up to date",
+      action: "View",
+      completed: true,
+      route: "/ess-onboarding/personal",
+    },
+    {
+      id: 2,
+      title: "Complete HR Documents",
+      description: "Share required documents",
+      action: "Start",
+      completed: false,
+      route: "/ess-onboarding/documents",
+    },
+    {
+      id: 3,
+      title: "Set Your Preferences",
+      description: "Choose language, timezone & more",
+      action: "Start",
+      completed: false,
+      route: "/ess-onboarding/preferences",
+    },
+  ],
+  2: [
+    {
+      id: 1,
+      title: "Nominee",
+      description: "Add or update your nominee details",
+      action: "Start",
+      completed: false,
+      route: "/ess-onboarding/nominee",
+    },
+    {
+      id: 2,
+      title: "Address",
+      description: "Add or update your address details",
+      action: "Start",
+      completed: false,
+      route: "/ess-onboarding/address",
+    },
+    {
+      id: 3,
+      title: "Bank Details",
+      description: "Add or update your bank account details",
+      action: "Start",
+      completed: false,
+      route: "/ess-onboarding/bank",
+    },
+  ],
+  // The ID Card tab is intentionally kept ready for its UI in the next phase.
+  3: [],
+  4: [
+    {
+      id: 1,
+      title: "Service Details",
+      description: "View your service details",
+      action: "Start",
+      completed: false,
+      section: "Service Details",
+    },
+    {
+      id: 2,
+      title: "IT Provisioning",
+      description: "View your IT provisioning details",
+      action: "Start",
+      completed: false,
+      section: "IT Provisioning",
+    },
+  ],
+  5: [
+    {
+      id: 1,
+      title: "Increment",
+      description: "View your increment details",
+      action: "Start",
+      completed: false,
+      section: "Increment",
+    },
+    {
+      id: 2,
+      title: "Employment",
+      description: "View your employment details",
+      action: "Start",
+      completed: false,
+      section: "Employment",
+    },
+  ],
+  6: [],
+};
 
 // =====================================================
 // TIMELINE
@@ -224,18 +265,16 @@ const timelineItems = [
 const quickAccessItems = [
   {
     id: 1,
-    title: "HR",
-    subtitle: "Activities",
-    description: "Documents, Policies, Declarations",
+    title: "Reporting Manager",
+    description: "Team Setup, Goals, Approval",
     icon: <FiUsers />,
     color: "purple",
-    formId: "statutory",
+    formId: "reporting-manager",
   },
   {
     id: 2,
-    title: "Manager",
-    subtitle: "Activities",
-    description: "Team Setup, Goals, Approval",
+    title: "History",
+    description: "Increment & Employment history",
     icon: <FiUser />,
     color: "blue",
     formId: "reporting-manager",
@@ -243,7 +282,6 @@ const quickAccessItems = [
   {
     id: 3,
     title: "IT",
-    subtitle: "Activities",
     description: "Access, Tools, Device Setup",
     icon: <FiMonitor />,
     color: "green",
@@ -251,8 +289,7 @@ const quickAccessItems = [
   },
   {
     id: 4,
-    title: "Payroll",
-    subtitle: "Activities",
+    title: "Payslip",
     description: "Salary, Benefits, Tax Info",
     icon: <FiDollarSign />,
     color: "orange",
@@ -260,8 +297,7 @@ const quickAccessItems = [
   },
   {
     id: 5,
-    title: "Employee",
-    subtitle: "Activities",
+    title: "Attendance",
     description: "Attendance, Leave, Self Service",
     icon: <FiBriefcase />,
     color: "teal",
@@ -276,6 +312,9 @@ const quickAccessItems = [
 function ESSOnboardingDashboard() {
   const [isProfileImageLoaded, setIsProfileImageLoaded] = useState(true);
 
+  // Currently selected onboarding tab.
+  const [activeStep, setActiveStep] = useState(1);
+
   // Currently selected Quick Access form.
   const [activeForm, setActiveForm] = useState(null);
 
@@ -284,25 +323,34 @@ function ESSOnboardingDashboard() {
 
   const navigate = useNavigate();
 
-  const employeeName =
-    loggedInEmployee?.name || "Employee";
+  const employeeName = loggedInEmployee?.name || "Employee";
 
   // ===================================================
-// JOURNEY TASK CLICK
-// ===================================================
+  // JOURNEY TASK CLICK
+  // ===================================================
 
-const handleTaskClick = (route) => {
-  if (route === "/ess-onboarding/employee-information") {
+ 
+const handleTaskClick = (task) => {
+  if (task.route === "/ess-onboarding/personal") {
     setActiveForm("personal");
-  } else if (route === "/ess-onboarding/documents") {
+  } else if (task.route === "/ess-onboarding/documents") {
     setActiveForm("documents");
+    } else if (task.route === "/ess-onboarding/nominee") {
+    setActiveForm("nominee");
+  } else if (task.route === "/ess-onboarding/address") {
+    setActiveForm("address");
+  } else if (task.route === "/ess-onboarding/bank") {
+    setActiveForm("bank");
   } else {
     console.info(
       "Onboarding section will be available soon:",
-      route
+      task.section || task.route,
     );
   }
 };
+
+
+  const activeJourneyTasks = journeyTasksByStep[activeStep] || [];
 
   // ===================================================
   // OPEN QUICK ACCESS FORM
@@ -332,10 +380,19 @@ const handleTaskClick = (route) => {
 
     switch (activeForm) {
       case "documents":
-        return <EmpDocument {...commonProps} />;
+        return <ESSDocument {...commonProps} />;
 
       case "personal":
-        return <EmployeeDetails {...commonProps} />;
+        return <Personal {...commonProps} />;
+
+      case "nominee":
+        return <Nominee {...commonProps} />;
+
+        case "bank":
+        return <EmployeeBank {...commonProps} />;
+
+        case "address":
+        return <EmployeeAddress {...commonProps} />;
 
       case "statutory":
         return <StatutoryDetails {...commonProps} />;
@@ -362,11 +419,7 @@ const handleTaskClick = (route) => {
   // ===================================================
 
   if (activeForm) {
-    return (
-      <div className="ess-onboarding-page">
-        {renderActiveForm()}
-      </div>
-    );
+    return <div className="ess-onboarding-page">{renderActiveForm()}</div>;
   }
 
   // ===================================================
@@ -375,7 +428,6 @@ const handleTaskClick = (route) => {
 
   return (
     <div className="ess-onboarding-page">
-
       {/* WELCOME BANNER */}
 
       <section className="ess-welcome-banner">
@@ -397,9 +449,7 @@ const handleTaskClick = (route) => {
               type="button"
               className="ess-profile-edit"
               aria-label="Edit profile"
-              onClick={() =>
-                navigate("/ess-onboarding/employee-information")
-              }
+              onClick={() => navigate("/ess-onboarding/employee-information")}
             >
               <FiEdit2 />
             </button>
@@ -436,23 +486,28 @@ const handleTaskClick = (route) => {
 
       {/* ONBOARDING STEP TRACKER */}
 
-      <section
-        className="ess-step-tracker"
-        aria-label="Onboarding progress"
-      >
+      <section className="ess-step-tracker" aria-label="Onboarding progress">
         {onboardingSteps.map((step) => (
           <div
-            className={`ess-step-item ${step.status}`}
+            className={`ess-step-item ${activeStep === step.id ? "active" : "upcoming"}`}
             key={step.id}
+            role="tab"
+            tabIndex={0}
+            aria-selected={activeStep === step.id}
+            onClick={() => setActiveStep(step.id)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                setActiveStep(step.id);
+              }
+            }}
           >
             <div className="ess-step-circle">
               {step.icon}
               <small>{step.id}</small>
             </div>
 
-            <div className="ess-step-label">
-              {step.label}
-            </div>
+            <div className="ess-step-label">{step.label}</div>
           </div>
         ))}
       </section>
@@ -460,31 +515,24 @@ const handleTaskClick = (route) => {
       {/* MAIN DASHBOARD CONTENT */}
 
       <div className="ess-dashboard-content">
-
         {/* LEFT CONTENT */}
 
         <div className="ess-dashboard-left">
-
           {/* ONBOARDING JOURNEY */}
 
           <section className="ess-journey-card">
             <div className="ess-journey-heading">
-              <div className="ess-heading-number">1</div>
+              <div className="ess-heading-number">{activeStep}</div>
 
               <div className="ess-journey-heading-text">
                 <h2>Your Onboarding Journey</h2>
-                <p>
-                  Complete the following tasks to move to the next step.
-                </p>
+                <p>Complete the following tasks to move to the next step.</p>
               </div>
 
-              <span className="ess-step-count">
-                Step 1 of 6
-              </span>
+              <span className="ess-step-count">Step {activeStep} of 6</span>
             </div>
 
             <div className="ess-journey-body">
-
               {/* ILLUSTRATION */}
 
               <div className="ess-journey-illustration">
@@ -500,36 +548,48 @@ const handleTaskClick = (route) => {
               {/* TASK LIST */}
 
               <div className="ess-task-list">
-                {journeyTasks.map((task) => (
-                  <div
-                    className="ess-task-row"
-                    key={task.id}
-                  >
-                    <div
-                      className={`ess-task-check ${
-                        task.completed ? "completed" : ""
-                      }`}
-                    >
-                      {task.completed && <FiCheckCircle />}
-                    </div>
+                {activeJourneyTasks.length > 0 ? (
+                  activeJourneyTasks.map((task) => (
+                    <div className="ess-task-row" key={task.id}>
+                      <div
+                        className={`ess-task-check ${
+                          task.completed ? "completed" : ""
+                        }`}
+                      >
+                        {task.completed && <FiCheckCircle />}
+                      </div>
 
+                      <div className="ess-task-info">
+                        <strong>{task.title}</strong>
+                        <span>{task.description}</span>
+                      </div>
+
+                      <button
+                        type="button"
+                        className={`ess-task-action ${
+                          task.completed ? "view" : ""
+                        }`}
+                        onClick={() => handleTaskClick(task)}
+                      >
+                        {task.action}
+                        {task.completed && <FiChevronRight />}
+                      </button>
+                    </div>
+                  ))
+                ) : (
+                  <div className="ess-task-row">
                     <div className="ess-task-info">
-                      <strong>{task.title}</strong>
-                      <span>{task.description}</span>
+                      <strong>
+                        {activeStep === 3 ? "ID Card" : "You're All Set!"}
+                      </strong>
+                      <span>
+                        {activeStep === 3
+                          ? "This section will be available soon."
+                          : "Your onboarding journey is complete."}
+                      </span>
                     </div>
-
-                    <button
-                      type="button"
-                      className={`ess-task-action ${
-                        task.completed ? "view" : ""
-                      }`}
-                      onClick={() => handleTaskClick(task.route)}
-                    >
-                      {task.action}
-                      {task.completed && <FiChevronRight />}
-                    </button>
                   </div>
-                ))}
+                )}
               </div>
             </div>
           </section>
@@ -548,13 +608,9 @@ const handleTaskClick = (route) => {
                   type="button"
                   className={`ess-quick-card ${item.color}`}
                   key={item.id}
-                  onClick={() =>
-                    handleQuickAccessClick(item.formId)
-                  }
+                  onClick={() => handleQuickAccessClick(item.formId)}
                 >
-                  <div className="ess-quick-icon">
-                    {item.icon}
-                  </div>
+                  <div className="ess-quick-icon">{item.icon}</div>
 
                   <div className="ess-quick-info">
                     <strong>
@@ -578,7 +634,6 @@ const handleTaskClick = (route) => {
 
         <aside className="ess-dashboard-right">
           <section className="ess-timeline-card">
-
             <div className="ess-timeline-heading">
               <FiCalendar />
               <h2>Your Onboarding Timeline</h2>
@@ -614,15 +669,13 @@ const handleTaskClick = (route) => {
                 <button
                   type="button"
                   onClick={() =>
-                    (window.location.href =
-                      "mailto:hr@radianthr.com")
+                    (window.location.href = "mailto:hr@radianthr.com")
                   }
                 >
                   Contact HR <FiArrowRight />
                 </button>
               </div>
             </div>
-
           </section>
         </aside>
       </div>
