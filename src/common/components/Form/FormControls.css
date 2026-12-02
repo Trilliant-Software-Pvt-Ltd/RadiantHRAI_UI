@@ -12,10 +12,8 @@
   max-width: 100%;
   margin: 0;
   padding: 0;
-
   /* background: #ffffff; */
   color: #24344d;
-
   font-family:
     Inter,
     -apple-system,
@@ -25,7 +23,6 @@
     Helvetica,
     Arial,
     sans-serif;
-
   box-sizing: border-box;
 }
 
@@ -41,10 +38,8 @@
 
 .hrms-form-group {
   position: relative;
-
   width: 100%;
   min-width: 0;
-
   box-sizing: border-box;
 }
 
@@ -54,16 +49,11 @@
 
 .hrms-form-label {
   display: block;
-
   margin: 0 0 6px;
-
   color: #344054;
-
   font-size: 12px;
   font-weight: 500;
-
   line-height: 1.4;
-
   white-space: normal;
 }
 
@@ -73,9 +63,7 @@
 
 .hrms-required {
   margin-left: 3px;
-
   color: #d92d20;
-
   font-size: 12px;
   font-weight: 500;
 }
@@ -87,26 +75,18 @@
 .hrms-form-control {
   width: 100%;
   height: 35px;
-
   margin: 0;
   padding: 0 12px;
-
   box-sizing: border-box;
-
   border: 1px solid #d5e2f0;
   border-radius: 5px;
-
   outline: none;
-
   background: #ffffff;
   color: #344765;
-
   font-family: inherit;
   font-size: 12px;
   font-weight: 400;
-
   line-height: normal;
-
   transition:
     border-color 0.15s ease,
     box-shadow 0.15s ease,
@@ -119,11 +99,9 @@
 
 .hrms-form-control::placeholder {
   color: #8da1ba;
-
   font-family: inherit;
   font-size: 12px;
   font-weight: 400;
-
   opacity: 1;
 }
 
@@ -141,11 +119,8 @@
 
 .hrms-form-control:focus {
   border-color: #2f80ed;
-
   background: #ffffff;
-
   outline: none;
-
   box-shadow: 0 0 0 2px rgba(47, 128, 237, 0.08);
 }
 
@@ -156,9 +131,7 @@
 .hrms-form-control:disabled {
   background: #f8fafc;
   color: #98a2b3;
-
   border-color: #e4ebf3;
-
   cursor: not-allowed;
 }
 
@@ -168,19 +141,15 @@
 
 .hrms-form-control[readonly] {
   background: #fbfcfe;
-
   cursor: default;
 }
 
 /* =========================================================
-   =========================================================
    CUSTOM SELECT
-   =========================================================
    ========================================================= */
 
-/* =========================================================
-   SELECT WRAPPER
-   ========================================================= */
+/* SELECT WRAPPER */
+
 .hrms-custom-select-wrapper {
   position: relative;
   width: 100%;
@@ -192,192 +161,137 @@
   z-index: auto !important;
 }
 
-/* =========================================================
-   SELECT BUTTON
-   ========================================================= */
+/* SELECT BUTTON */
 
 .hrms-custom-select {
   position: relative;
-
   width: 100%;
   height: 35px;
-
   display: flex;
   align-items: center;
   justify-content: space-between;
-
   padding: 0 10px 0 12px;
-
   border: 1px solid #d5e2f0;
   border-radius: 5px;
-
   outline: none;
-
   background: #ffffff;
   color: #344765;
-
   font-family:
     Inter,
     -apple-system,
     BlinkMacSystemFont,
     "Segoe UI",
     sans-serif;
-
   font-size: 12px;
   font-weight: 400;
-
   text-align: left;
-
   cursor: pointer;
-
   transition:
     border-color 0.18s ease,
     box-shadow 0.18s ease,
     background-color 0.18s ease;
 }
 
-/* =========================================================
-   SELECT HOVER
-   ========================================================= */
+/* SELECT HOVER */
 
 .hrms-custom-select:hover:not(:disabled) {
   border-color: #bfd2e7;
   background: #ffffff;
 }
 
-/* =========================================================
-   SELECT FOCUS
-   ========================================================= */
+/* SELECT FOCUS */
 
 .hrms-custom-select:focus {
   border-color: #2f80ed;
-
   outline: none;
-
   box-shadow: 0 0 0 2px rgba(47, 128, 237, 0.08);
 }
 
-/* =========================================================
-   SELECT OPEN STATE
-   ========================================================= */
+/* SELECT OPEN STATE */
 
 .hrms-custom-select-wrapper.is-open .hrms-custom-select {
   border-color: #2f80ed;
-
   box-shadow: 0 0 0 2px rgba(47, 128, 237, 0.08);
 }
 
-/* =========================================================
-   SELECT VALUE
-   ========================================================= */
+/* SELECT VALUE */
 
 .hrms-select-value {
   display: block;
-
   min-width: 0;
-
   overflow: hidden;
-
   color: #344054;
-
   font-size: 12px;
   font-weight: 400;
-
   line-height: 1.4;
-
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
-/* =========================================================
-   SELECT PLACEHOLDER
-   ========================================================= */
+/* SELECT PLACEHOLDER */
 
 .hrms-select-placeholder {
   display: block;
-
   min-width: 0;
-
   overflow: hidden;
-
   color: #98a2b3;
-
   font-size: 12px;
   font-weight: 400;
-
   line-height: 1.4;
-
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
-/* =========================================================
-   SELECT ARROW
-   ========================================================= */
+/* SELECT ARROW */
 
 .hrms-select-arrow {
   width: 24px;
   height: 24px;
-
   flex: 0 0 24px;
-
   display: inline-flex;
   align-items: center;
   justify-content: center;
-
   color: #667085;
-
   transition:
     transform 0.18s ease,
     color 0.18s ease;
 }
 
-/* =========================================================
-   SELECT ARROW SVG
-   ========================================================= */
+/* SELECT ARROW SVG */
 
 .hrms-select-arrow svg {
   width: 16px;
   height: 16px;
-
   display: block;
 }
 
-/* =========================================================
-   SELECT ARROW OPEN
-   ========================================================= */
+/* SELECT ARROW OPEN */
 
 .hrms-custom-select-wrapper.is-open .hrms-select-arrow {
   color: #5b8def;
-
   transform: rotate(180deg);
 }
 
-/* =========================================================
-   CUSTOM DROPDOWN
-   ========================================================= */
-
+/* CUSTOM DROPDOWN */
 
 .hrms-select-dropdown {
   position: fixed !important;
   width: auto;
   z-index: 899 !important;
-
   padding: 5px;
   background: #ffffff;
   border: 1px solid #e4e7ec;
   border-radius: 5px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
-
   max-height: 240px;
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
-
   animation: hrmsDropdownOpen 0.14s ease-out;
 }
 
 /* Only when FormOffcanvas is open */
+
 body.hrms-offcanvas-open .hrms-select-dropdown {
   z-index: 1203 !important;
 }
@@ -420,179 +334,129 @@ body.hrms-offcanvas-open .hrms-select-dropdown {
   scrollbar-color: #d0d5dd transparent;
 }
 
-/* =========================================================
-   DROPDOWN OPTION
-   ========================================================= */
+/* DROPDOWN OPTION */
 
 .hrms-select-option {
   min-height: 34px;
-
   display: flex;
   align-items: center;
   justify-content: space-between;
-
   padding: 0 9px;
-
   border-radius: 4px;
-
   color: #344054;
-
   font-family:
     Inter,
     -apple-system,
     BlinkMacSystemFont,
     "Segoe UI",
     sans-serif;
-
   font-size: 12px;
   font-weight: 400;
-
   line-height: 1.4;
-
   cursor: pointer;
-
   user-select: none;
-
   transition:
     background-color 0.12s ease,
     color 0.12s ease;
 }
 
-/* =========================================================
-   OPTION HOVER
-   ========================================================= */
+/* OPTION HOVER */
 
 .hrms-select-option:hover {
   background: #f4f7ff;
-
   color: #416fc4;
 }
 
-/* =========================================================
-   SELECTED OPTION
-   ========================================================= */
+/* SELECTED OPTION */
 
 .hrms-select-option.is-selected {
   background: #eef4ff;
-
   color: #416fc4;
-
   font-weight: 500;
 }
 
-/* =========================================================
-   SELECTED OPTION HOVER
-   ========================================================= */
+/* SELECTED OPTION HOVER */
 
 .hrms-select-option.is-selected:hover {
   background: #e7efff;
-
   color: #416fc4;
 }
+
 .hrms-select-option.is-disabled {
   opacity: 0.45;
   cursor: not-allowed;
   pointer-events: none;
   background: transparent;
 }
-/* =========================================================
-   OPTION CHECK
-   ========================================================= */
+
+/* OPTION CHECK */
 
 .hrms-option-check {
   width: 18px;
   height: 18px;
-
   flex: 0 0 18px;
-
   display: flex;
   align-items: center;
   justify-content: center;
-
   color: #5b8def;
-
   font-size: 12px;
   font-weight: 600;
 }
 
-/* =========================================================
-   SELECT DISABLED
-   ========================================================= */
+/* SELECT DISABLED */
 
 .hrms-custom-select:disabled,
 .hrms-custom-select.is-disabled {
   background: #f8f9fb;
-
   color: #98a2b3;
-
   border-color: #e4e7ec;
-
   cursor: not-allowed;
-
   opacity: 0.85;
 }
 
-/* =========================================================
-   SELECT ERROR
-   ========================================================= */
+/* SELECT ERROR */
 
 .hrms-custom-select-wrapper.has-error .hrms-custom-select {
   border-color: #f04438;
-
   background: #fffafa;
 }
 
 .hrms-custom-select-wrapper.has-error .hrms-custom-select:focus {
   border-color: #f04438;
-
   box-shadow: 0 0 0 2px rgba(240, 68, 56, 0.08);
 }
 
 /* =========================================================
    LEGACY / NATIVE SELECT SUPPORT
-   =========================================================
-   Kept so existing native FormSelect components continue
-   to work if they are still used elsewhere.
    ========================================================= */
 
 .hrms-select-wrapper {
   position: relative;
-
   width: 100%;
-
   z-index: 100;
 }
 
 .hrms-form-select {
   width: 100%;
   height: 35px;
-
   padding: 0 38px 0 12px;
-
   border: 1px solid #d5e2f0;
   border-radius: 5px;
-
   outline: none;
-
   background-color: #ffffff;
   color: #344765;
-
   font-family:
     Inter,
     -apple-system,
     BlinkMacSystemFont,
     "Segoe UI",
     sans-serif;
-
   font-size: 12px;
   font-weight: 400;
-
   cursor: pointer;
-
   appearance: none;
   -webkit-appearance: none;
   -moz-appearance: none;
-
   transition:
     border-color 0.18s ease,
     box-shadow 0.18s ease,
@@ -601,38 +465,27 @@ body.hrms-offcanvas-open .hrms-select-dropdown {
 
 .hrms-form-select:hover:not(:disabled) {
   border-color: #bfd2e7;
-
   background-color: #ffffff;
 }
 
 .hrms-form-select:focus {
   border-color: #2f80ed;
-
   background-color: #ffffff;
-
   outline: none;
-
   box-shadow: 0 0 0 2px rgba(47, 128, 237, 0.08);
 }
 
 .hrms-select-wrapper::after {
   content: "";
-
   position: absolute;
-
   top: 50%;
   right: 13px;
-
   width: 7px;
   height: 7px;
-
   border-right: 1.5px solid #667085;
   border-bottom: 1.5px solid #667085;
-
   transform: translateY(-65%) rotate(45deg);
-
   pointer-events: none;
-
   transition:
     transform 0.18s ease,
     border-color 0.18s ease;
@@ -640,7 +493,6 @@ body.hrms-offcanvas-open .hrms-select-dropdown {
 
 .hrms-select-wrapper:focus-within::after {
   border-color: #5b8def;
-
   transform: translateY(-30%) rotate(225deg);
 }
 
@@ -651,10 +503,8 @@ body.hrms-offcanvas-open .hrms-select-dropdown {
 .hrms-form-select option {
   background: #ffffff;
   color: #344054;
-
   font-size: 12px;
   font-weight: 400;
-
   padding: 8px 12px;
 }
 
@@ -664,13 +514,9 @@ body.hrms-offcanvas-open .hrms-select-dropdown {
 
 .hrms-form-select:disabled {
   background-color: #f8f9fb;
-
   color: #98a2b3;
-
   border-color: #e4e7ec;
-
   cursor: not-allowed;
-
   opacity: 0.85;
 }
 
@@ -680,24 +526,17 @@ body.hrms-offcanvas-open .hrms-select-dropdown {
 
 .hrms-date-control {
   position: relative;
-
   width: 100%;
-
   font-family: inherit;
-
   cursor: pointer;
 }
 
 .hrms-date-control::-webkit-calendar-picker-indicator {
   width: 15px;
   height: 15px;
-
   margin-right: 2px;
-
   cursor: pointer;
-
   opacity: 0.55;
-
   transition: opacity 0.15s ease;
 }
 
@@ -717,7 +556,6 @@ body.hrms-offcanvas-open .hrms-select-dropdown {
 .hrms-form-control[type="number"]::-webkit-inner-spin-button,
 .hrms-form-control[type="number"]::-webkit-outer-spin-button {
   margin: 0;
-
   -webkit-appearance: none;
 }
 
@@ -728,14 +566,10 @@ body.hrms-offcanvas-open .hrms-select-dropdown {
 .hrms-form-control textarea,
 textarea.hrms-form-control {
   height: auto;
-
   min-height: 90px;
-
   padding-top: 10px;
   padding-bottom: 10px;
-
   line-height: 1.5;
-
   resize: vertical;
 }
 
@@ -745,7 +579,6 @@ textarea.hrms-form-control {
 
 .hrms-input-with-icon {
   position: relative;
-
   width: 100%;
 }
 
@@ -755,25 +588,17 @@ textarea.hrms-form-control {
 
 .hrms-input-icon {
   position: absolute;
-
   top: 50%;
   left: 12px;
-
   width: 16px;
   height: 16px;
-
   display: inline-flex;
   align-items: center;
   justify-content: center;
-
   color: #8ba0ba;
-
   font-size: 15px;
-
   transform: translateY(-50%);
-
   pointer-events: none;
-
   z-index: 1;
 }
 
@@ -783,7 +608,6 @@ textarea.hrms-form-control {
 
 .hrms-input-with-right-icon {
   position: relative;
-
   width: 100%;
 }
 
@@ -793,22 +617,15 @@ textarea.hrms-form-control {
 
 .hrms-input-right-icon {
   position: absolute;
-
   top: 50%;
   right: 12px;
-
   display: inline-flex;
   align-items: center;
   justify-content: center;
-
   color: #8ba0ba;
-
   font-size: 15px;
-
   transform: translateY(-50%);
-
   pointer-events: none;
-
   z-index: 1;
 }
 
@@ -819,15 +636,12 @@ textarea.hrms-form-control {
 .hrms-input-action {
   display: flex;
   align-items: center;
-
   width: 100%;
-
   gap: 8px;
 }
 
 .hrms-input-action .hrms-form-control {
   flex: 1 1 auto;
-
   min-width: 0;
 }
 
@@ -838,27 +652,18 @@ textarea.hrms-form-control {
 .hrms-icon-button {
   width: 36px;
   height: 35px;
-
   flex: 0 0 36px;
-
   display: inline-flex;
   align-items: center;
   justify-content: center;
-
   padding: 0;
-
   border: 1px solid #2f80ed;
   border-radius: 5px;
-
   background: #2f80ed;
   color: #ffffff;
-
   font-size: 15px;
-
   cursor: pointer;
-
   outline: none;
-
   transition:
     background-color 0.15s ease,
     border-color 0.15s ease,
@@ -868,7 +673,6 @@ textarea.hrms-form-control {
 
 .hrms-icon-button:hover:not(:disabled) {
   background: #176fd1;
-
   border-color: #176fd1;
 }
 
@@ -882,7 +686,6 @@ textarea.hrms-form-control {
 
 .hrms-icon-button:disabled {
   opacity: 0.5;
-
   cursor: not-allowed;
 }
 
@@ -892,126 +695,86 @@ textarea.hrms-form-control {
 
 .hrms-checkbox-wrapper {
   position: relative;
-
   display: inline-flex;
   align-items: center;
-
   gap: 8px;
-
   /* min-height: 39px; */
-
   color: #53657d;
-
   font-size: 12px;
   font-weight: 500;
-
   cursor: pointer;
-
   user-select: none;
 }
 
-/* =========================================================
-   HIDE NATIVE CHECKBOX
-   ========================================================= */
+/* HIDE NATIVE CHECKBOX */
 
 .hrms-checkbox-wrapper input {
   position: absolute;
-
   width: 1px;
   height: 1px;
-
   margin: 0;
   padding: 0;
-
   opacity: 0;
-
   pointer-events: none;
 }
 
-/* =========================================================
-   CUSTOM CHECKBOX
-   ========================================================= */
+/* CUSTOM CHECKBOX */
 
 .hrms-checkbox-box {
   position: relative;
-
   width: 18px;
   height: 18px;
-
   flex: 0 0 18px;
-
   box-sizing: border-box;
-
   border: 1px solid #cddceb;
   border-radius: 4px;
-
   background: #ffffff;
-
   transition:
     background-color 0.15s ease,
     border-color 0.15s ease,
     box-shadow 0.15s ease;
 }
 
-/* =========================================================
-   CHECKBOX HOVER
-   ========================================================= */
+/* CHECKBOX HOVER */
 
 .hrms-checkbox-wrapper:hover .hrms-checkbox-box {
   border-color: #aebfd3;
 }
 
-/* =========================================================
-   CHECKED
-   ========================================================= */
+/* CHECKED */
 
 .hrms-checkbox-wrapper input:checked + .hrms-checkbox-box {
   background: #2f80ed;
-
   border-color: #2f80ed;
 }
 
-/* =========================================================
-   CHECK MARK
-   ========================================================= */
+/* CHECK MARK */
 
 .hrms-checkbox-wrapper input:checked + .hrms-checkbox-box::after {
   content: "";
-
   position: absolute;
-
   left: 6px;
   top: 3px;
-
   width: 5px;
   height: 9px;
-
   border-right: 1.5px solid #ffffff;
   border-bottom: 1.5px solid #ffffff;
-
   transform: rotate(45deg);
 }
 
-/* =========================================================
-   CHECKBOX FOCUS
-   ========================================================= */
+/* CHECKBOX FOCUS */
 
 .hrms-checkbox-wrapper input:focus-visible + .hrms-checkbox-box {
   box-shadow: 0 0 0 2px rgba(47, 128, 237, 0.12);
 }
 
-/* =========================================================
-   CHECKBOX LABEL
-   ========================================================= */
+/* CHECKBOX LABEL */
 
 .hrms-checkbox-label {
   color: #53657d;
-
   font-size: 12px;
   font-weight: 500;
-
   line-height: 1.35;
-
   user-select: none;
 }
 
@@ -1021,12 +784,9 @@ textarea.hrms-form-control {
 
 .hrms-form-row {
   display: grid;
-
   grid-template-columns: repeat(2, minmax(0, 1fr));
-
   column-gap: 21px;
   row-gap: 12px;
-
   width: 100%;
 }
 
@@ -1036,13 +796,10 @@ textarea.hrms-form-control {
 
 .hrms-form-row-3 {
   display: grid;
-
   grid-template-columns: repeat(3, minmax(0, 1fr));
-
   column-gap: 21px;
   row-gap: 12px;
   margin-bottom: 12px;
-
   width: 100%;
 }
 
@@ -1052,18 +809,13 @@ textarea.hrms-form-control {
 
 .hrms-form-row-4 {
   display: grid;
-
   grid-template-columns: repeat(4, minmax(0, 1fr));
-
   column-gap: 18px;
   row-gap: 12px;
-
   width: 100%;
 }
 
-/* =========================================================
-   FORM FIELD FULL WIDTH
-   ========================================================= */
+/* FORM FIELD FULL WIDTH */
 
 .hrms-form-full {
   grid-column: 1 / -1;
@@ -1075,18 +827,14 @@ textarea.hrms-form-control {
 
 .hrms-form-section {
   width: 100%;
-
   margin-bottom: 22px;
   padding-bottom: 18px;
-
   border-bottom: 1px solid #e5edf6;
 }
 
 .hrms-form-section:last-child {
   margin-bottom: 0;
-
   padding-bottom: 0;
-
   border-bottom: 0;
 }
 
@@ -1096,18 +844,12 @@ textarea.hrms-form-control {
 
 .hrms-form-section-card {
   position: relative;
-
   width: 100%;
-
   margin-bottom: 16px;
-
   background: #ffffff;
-
   border: 1px solid #dfe9f5;
   border-radius: 8px;
-
   overflow: visible;
-
   box-sizing: border-box;
 }
 
@@ -1115,30 +857,20 @@ textarea.hrms-form-control {
   margin-bottom: 0;
 }
 
-/* =========================================================
-   SECTION HEADER
-   ========================================================= */
+/* SECTION HEADER */
 
 .hrms-form-section-header {
   display: flex;
   align-items: center;
-
   gap: 14px;
-
   min-height: 70px;
-
   padding: 12px 17px;
-
   background: #f8fbff;
-
   box-sizing: border-box;
-
   border-radius: 8px 8px 0 0;
 }
 
-/* =========================================================
-   SECTION ICON
-   ========================================================= */
+/* SECTION ICON */
 
 .hrms-form-section-icon {
   width: 34px;
@@ -1153,41 +885,34 @@ textarea.hrms-form-control {
   color: #023e7d;
 }
 
-/* =========================================================
-   SECTION HEADING
-   ========================================================= */
+/* SECTION HEADING */
 
 .hrms-form-section-heading {
   min-width: 0;
 }
 
-/* =========================================================
-   SECTION TITLE
-   ========================================================= */
+/* SECTION TITLE */
 
 .hrms-form-section-title {
   margin: 0;
-    padding: 0;
-    color: #234a75;
-    font-size: 14px;
-    font-weight: 600;
-    line-height: 1.4;
-    overflow-wrap: anywhere;
+  padding: 0;
+  color: #234a75;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
 }
 
-/* =========================================================
-   SECTION DESCRIPTION
-   ========================================================= */
+/* SECTION DESCRIPTION */
 
 .hrms-form-section-description {
-   margin: 3px 0 0;
+  margin: 3px 0 0;
   padding: 0;
   color: #8a96a3;
   font-size: 11px;
   font-weight: 400;
   line-height: 1.45;
 }
-
 
 /* Icon + heading group */
 
@@ -1215,9 +940,8 @@ textarea.hrms-form-control {
   flex-shrink: 0;
   color: #064783;
 }
-/* =========================================================
-   SECTION BODY
-   ========================================================= */
+
+/* SECTION BODY */
 
 .hrms-form-section-body {
   position: relative;
@@ -1230,88 +954,62 @@ textarea.hrms-form-control {
 
 /* =========================================================
    FOOTER
-========================================================= */
+   ========================================================= */
 
 .hrms-form-section-footer {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-
   gap: 8px;
-
   padding-top: 15px;
   padding-bottom: 5px;
-
   border-top: 1px solid #f0f2f5;
 }
 
-/* =========================================================
-   SECTION TITLE OUTSIDE CARD
-   ========================================================= */
+/* SECTION TITLE OUTSIDE CARD */
 
 .hrms-form-section-title:not(.hrms-form-section-card .hrms-form-section-title) {
   margin: 0 0 15px;
-
   color: #1f3048;
-
   font-size: 13px;
   font-weight: 600;
-
   line-height: 1.4;
 }
 
-/* =========================================================
-   HELPER TEXT
-   ========================================================= */
+/* HELPER TEXT */
 
 .hrms-form-help {
   display: block;
-
   margin-top: 5px;
-
   color: #98a8bb;
-
   font-size: 11px;
   font-weight: 400;
-
   line-height: 1.4;
 }
 
-/* =========================================================
-   ERROR STATE
-   ========================================================= */
+/* ERROR STATE */
 
 .hrms-form-control-error {
   border-color: #f04438 !important;
-
 }
 
 .hrms-form-control-error:focus {
   border-color: #f04438 !important;
-
   /* box-shadow: 0 0 0 2px rgba(240, 68, 56, 0.08) !important; */
 }
 
-/* =========================================================
-   ERROR MESSAGE
-   ========================================================= */
+/* ERROR MESSAGE */
 
 .hrms-form-error {
   display: block;
-
   margin-top: 4px;
-
   color: #d92d20;
-
   font-size: 11px;
   font-weight: 400;
-
   line-height: 1.4;
 }
 
-/* =========================================================
-   SUCCESS STATE
-   ========================================================= */
+/* SUCCESS STATE */
 
 .hrms-form-control-success {
   border-color: #22a06b !important;
@@ -1319,45 +1017,75 @@ textarea.hrms-form-control {
 
 .hrms-form-control-success:focus {
   border-color: #22a06b !important;
-
   box-shadow: 0 0 0 2px rgba(34, 160, 107, 0.08) !important;
 }
 
 /* =========================================================
    FILE INPUT
+   Updated to match common form controls
    ========================================================= */
 
 .hrms-form-file {
+  display: block;
   width: 100%;
   height: 35px;
-
-  padding: 8px 10px;
-
+  margin: 0;
+  padding: 0 10px;
+  box-sizing: border-box;
   border: 1px solid #d5e2f0;
   border-radius: 5px;
-
+  outline: none;
   background: #ffffff;
   color: #667991;
-
   font-family: inherit;
   font-size: 12px;
   font-weight: 400;
-
   cursor: pointer;
-
-  box-sizing: border-box;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease,
+    background-color 0.15s ease;
 }
 
-.hrms-form-file:hover {
+.hrms-form-file:hover:not(:disabled) {
   border-color: #bfd2e7;
 }
 
-.hrms-form-file:focus {
-  outline: none;
-
+.hrms-form-file:focus,
+.hrms-form-file:focus-visible {
   border-color: #2f80ed;
-
+  outline: none;
   box-shadow: 0 0 0 2px rgba(47, 128, 237, 0.08);
+}
+
+.hrms-form-file:disabled {
+  background: #f8fafc;
+  color: #98a2b3;
+  border-color: #e4ebf3;
+  cursor: not-allowed;
+  opacity: 0.85;
+}
+
+.hrms-form-file::file-selector-button {
+  height: 27px;
+  margin: 0 10px 0 -10px;
+  padding: 0 12px;
+  border: 0;
+  border-right: 1px solid #d5e2f0;
+  background: #f8fbff;
+  color: #344765;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.hrms-form-file::file-selector-button:hover {
+  background: #edf5fc;
+  color: #023e7d;
 }
 
 /* =========================================================
@@ -1367,10 +1095,9 @@ textarea.hrms-form-control {
 .hrms-file-upload-container {
   display: flex;
   align-items: center;
-
   gap: 8px;
-
   width: 100%;
+  min-width: 0;
 }
 
 /* =========================================================
@@ -1380,58 +1107,41 @@ textarea.hrms-form-control {
 .hrms-file-preview {
   width: 150px;
   height: 110px;
-
   display: flex;
   align-items: center;
   justify-content: center;
-
   overflow: hidden;
-
   border: 1px solid #d5e2f0;
-  border-radius: 3px;
-
+  border-radius: 5px;
   background: #ffffff;
-
   box-sizing: border-box;
 }
 
-/* =========================================================
-   FILE PREVIEW IMAGE
-   ========================================================= */
+/* FILE PREVIEW IMAGE */
 
 .hrms-file-preview-image {
   width: 100%;
   height: 100%;
-
   object-fit: contain;
 }
 
-/* =========================================================
-   FILE PREVIEW PLACEHOLDER
-   ========================================================= */
+/* FILE PREVIEW PLACEHOLDER */
 
 .hrms-file-preview-placeholder {
   color: #98a8bb;
-
   font-size: 11px;
 }
 
-/* =========================================================
-   FILE UPLOAD ICON
-   ========================================================= */
+/* FILE UPLOAD ICON */
 
 .hrms-file-upload-icon {
   width: 30px;
   height: 30px;
-
   display: inline-flex;
   align-items: center;
   justify-content: center;
-
   color: #2f80ed;
-
   cursor: pointer;
-
   transition:
     color 0.15s ease,
     background-color 0.15s ease;
@@ -1452,29 +1162,19 @@ textarea.hrms-form-control {
 .hrms-form-button {
   min-width: 90px;
   height: 38px;
-
   padding: 0 16px;
-
   display: inline-flex;
   align-items: center;
   justify-content: center;
-
   gap: 6px;
-
   border: 1px solid transparent;
   border-radius: 3px;
-
   font-family: inherit;
-
   font-size: 12px;
   font-weight: 600;
-
   line-height: 1;
-
   cursor: pointer;
-
   outline: none;
-
   transition:
     background-color 0.15s ease,
     border-color 0.15s ease,
@@ -1483,39 +1183,27 @@ textarea.hrms-form-control {
     transform 0.15s ease;
 }
 
-/* =========================================================
-   BUTTON DISABLED
-   ========================================================= */
+/* BUTTON DISABLED */
 
 .hrms-form-button:disabled {
   opacity: 0.5;
-
   cursor: not-allowed;
-
   box-shadow: none;
 }
 
-/* =========================================================
-   PRIMARY BUTTON
-   ========================================================= */
+/* PRIMARY BUTTON */
 
 .hrms-form-button-primary {
   /* min-width: 120px; */
-
   color: #ffffff;
-
   background: #1677ed;
-
   border-color: #1677ed;
-
   box-shadow: 0 2px 5px rgba(22, 119, 237, 0.18);
 }
 
 .hrms-form-button-primary:hover:not(:disabled) {
   background: #0868d8;
-
   border-color: #0868d8;
-
   box-shadow: 0 3px 7px rgba(22, 119, 237, 0.22);
 }
 
@@ -1523,23 +1211,17 @@ textarea.hrms-form-control {
   transform: translateY(1px);
 }
 
-/* =========================================================
-   SECONDARY BUTTON
-   ========================================================= */
+/* SECONDARY BUTTON */
 
 .hrms-form-button-secondary {
   color: #667991;
-
   background: #ffffff;
-
   border-color: #cbd9e8;
 }
 
 .hrms-form-button-secondary:hover:not(:disabled) {
   color: #455b75;
-
   background: #f8fbff;
-
   border-color: #b8cadf;
 }
 
@@ -1547,104 +1229,75 @@ textarea.hrms-form-control {
   transform: translateY(1px);
 }
 
-/* =========================================================
-   LIGHT / TERTIARY BUTTON
-   ========================================================= */
+/* LIGHT / TERTIARY BUTTON */
 
 .hrms-form-button-light {
   color: #667991;
-
   background: #f8fbff;
-
   border-color: #e3ebf4;
 }
 
 .hrms-form-button-light:hover:not(:disabled) {
   background: #f1f6fc;
-
   border-color: #d6e1ed;
 }
 
-/* =========================================================
-   BUTTON ICON
-   ========================================================= */
+/* BUTTON ICON */
 
 .hrms-form-button-icon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-
   line-height: 1;
-
   font-size: 14px;
 }
 
-/* =========================================================
-   FORM FOOTER
-   ========================================================= */
+/* FORM FOOTER */
 
 .hrms-form-footer {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-
   gap: 13px;
-
   width: 100%;
-
   /* margin-top: 31px; */
   padding-top: 17px;
-
   border-top: 1px solid #e5edf6;
 }
 
-/* =========================================================
-   FOOTER INSIDE SECTION CARD
-   ========================================================= */
+/* FOOTER INSIDE SECTION CARD */
 
 .hrms-form-section-body .hrms-form-footer {
   margin-top: 31px;
 }
 
-/* =========================================================
-   FOOTER LEFT / RIGHT
-   ========================================================= */
+/* FOOTER LEFT / RIGHT */
 
 .hrms-form-footer-left {
   display: flex;
   align-items: center;
-
   gap: 8px;
-
   margin-right: auto;
 }
 
 .hrms-form-footer-right {
   display: flex;
   align-items: center;
-
   gap: 13px;
-
   margin-left: auto;
 }
 
-/* =========================================================
-   FORM ACTION ROW
-   ========================================================= */
+/* FORM ACTION ROW */
 
 .hrms-form-actions {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-
   gap: 13px;
-
   width: 100%;
 }
 
-/* =========================================================
-   ACCESSIBILITY
-   ========================================================= */
+/* ACCESSIBILITY */
 
 .hrms-form-control:focus-visible {
   outline: none;
@@ -1652,68 +1305,50 @@ textarea.hrms-form-control {
 
 .hrms-form-button:focus-visible {
   outline: none;
-
   box-shadow:
     0 0 0 2px #ffffff,
     0 0 0 4px rgba(47, 128, 237, 0.25);
 }
 
-/* =========================================================
-   AUTOFILL
-   ========================================================= */
+/* AUTOFILL */
 
 .hrms-form-control:-webkit-autofill,
 .hrms-form-control:-webkit-autofill:hover,
 .hrms-form-control:-webkit-autofill:focus {
   -webkit-text-fill-color: #344765;
-
   -webkit-box-shadow: 0 0 0 1000px #ffffff inset;
-
   transition: background-color 5000s ease-in-out 0s;
 }
 
-/* =========================================================
-   INPUT SELECTION
-   ========================================================= */
+/* INPUT SELECTION */
 
 .hrms-form-control::selection {
   background: #dcecff;
-
   color: #24344d;
 }
 
-/* =========================================================
-   UTILITY - HORIZONTAL DIVIDER
-   ========================================================= */
+/* UTILITY - HORIZONTAL DIVIDER */
 
 .hrms-form-divider {
   width: 100%;
   height: 1px;
-
   margin: 18px 0;
-
   background: #e5edf6;
 }
 
-/* =========================================================
-   UTILITY - FULL WIDTH
-   ========================================================= */
+/* UTILITY - FULL WIDTH */
 
 .hrms-field-full {
   grid-column: 1 / -1;
 }
 
-/* =========================================================
-   UTILITY - NO MARGIN
-   ========================================================= */
+/* UTILITY - NO MARGIN */
 
 .hrms-no-margin {
   margin-bottom: 0 !important;
 }
 
-/* =========================================================
-   UTILITY - HIDDEN
-   ========================================================= */
+/* UTILITY - HIDDEN */
 
 .hrms-form-hidden {
   display: none !important;
@@ -1756,25 +1391,19 @@ textarea.hrms-form-control {
   .hrms-form-row-3,
   .hrms-form-row-4 {
     grid-template-columns: 1fr;
-
     column-gap: 0;
-
     row-gap: 12px;
   }
 
   .hrms-form-section-card {
     border-radius: 7px;
-
     margin-bottom: 14px;
   }
 
   .hrms-form-section-header {
     gap: 11px;
-
     min-height: 64px;
-
     padding: 11px 13px;
-
     border-radius: 7px 7px 0 0;
   }
 
@@ -1792,11 +1421,13 @@ textarea.hrms-form-control {
   .hrms-form-section-description {
     font-size: 11px;
   }
+
   .hrms-section-heading-group {
     align-items: flex-start;
     gap: 9px;
   }
-   .employee-information {
+
+  .employee-information {
     font-size: 11px;
     align-items: flex-start;
   }
@@ -1804,15 +1435,15 @@ textarea.hrms-form-control {
   .hrms-form-section-body {
     padding: 15px 13px 18px;
   }
+
   .hrms-form-section-footer {
     justify-content: flex-end;
   }
+
   .hrms-form-control {
     height: 35px;
-
     padding-left: 11px;
     padding-right: 11px;
-
     font-size: 12px;
   }
 
@@ -1822,7 +1453,6 @@ textarea.hrms-form-control {
 
   .hrms-custom-select {
     height: 35px;
-
     font-size: 12px;
   }
 
@@ -1836,17 +1466,13 @@ textarea.hrms-form-control {
 
   .hrms-form-footer {
     margin-top: 24px;
-
     padding-top: 14px;
-
     flex-wrap: wrap;
-
     gap: 9px;
   }
 
   .hrms-form-button {
     height: 35px;
-
     font-size: 12px;
   }
 
@@ -1863,12 +1489,15 @@ textarea.hrms-form-control {
   .hrms-form-section-header {
     padding: 10px 12px;
   }
-.hrms-section-heading-group {
+
+  .hrms-section-heading-group {
     gap: 8px;
   }
+
   .employee-information {
     font-size: 10px;
   }
+
   .hrms-form-section-body {
     padding: 14px 12px 16px;
   }
@@ -1890,7 +1519,6 @@ textarea.hrms-form-control {
 
   .hrms-form-button {
     min-width: 82px;
-
     padding: 0 13px;
   }
 
@@ -1922,7 +1550,6 @@ textarea.hrms-form-control {
 
   .hrms-form-footer {
     flex-direction: column-reverse;
-
     align-items: stretch;
   }
 
@@ -1941,9 +1568,7 @@ textarea.hrms-form-control {
    above neighboring fields.
 */
 
-/* =========================================================
-   ACTIVE DROPDOWN SECTION
-   ========================================================= */
+/* ACTIVE DROPDOWN SECTION */
 
 .hrms-form-section-card {
   position: relative;
@@ -1955,10 +1580,7 @@ textarea.hrms-form-control {
   overflow: visible;
 }
 
-/* =========================================================
-   IMPORTANT:
-   DO NOT CLIP CUSTOM DROPDOWN
-   ========================================================= */
+/* IMPORTANT: DO NOT CLIP CUSTOM DROPDOWN */
 
 .hrms-form-section-card,
 .hrms-form-section-body {
@@ -1976,9 +1598,7 @@ textarea.hrms-form-control {
 
   .hrms-form-section-card {
     border: 1px solid #d9d9d9;
-
     box-shadow: none;
-
     overflow: hidden;
   }
 
@@ -1990,7 +1610,6 @@ textarea.hrms-form-control {
   .hrms-form-control,
   .hrms-custom-select {
     border-color: #cfcfcf;
-
     box-shadow: none;
   }
 
@@ -1998,6 +1617,10 @@ textarea.hrms-form-control {
     display: none;
   }
 }
+
+/* =========================================================
+   INPUT WRAPPER
+   ========================================================= */
 
 .hrms-input-wrapper {
   position: relative;
@@ -2014,14 +1637,11 @@ textarea.hrms-form-control {
   top: 50%;
   right: 13px;
   transform: translateY(-50%);
-
   display: flex;
   align-items: center;
   justify-content: center;
-
   width: 22px;
   height: 22px;
-
   color: #333;
   pointer-events: none;
 }
@@ -2032,6 +1652,11 @@ textarea.hrms-form-control {
   stroke-width: 2;
 }
 
+/* =========================================================
+   CUSTOM FILE INPUT ROW
+   Updated to match common form controls
+   ========================================================= */
+
 .hrms-file-input-row {
   display: flex;
   align-items: stretch;
@@ -2040,8 +1665,22 @@ textarea.hrms-form-control {
   height: 35px;
   overflow: hidden;
   background: #ffffff;
-  border: 1px solid #dfe4eb;
+  border: 1px solid #d5e2f0;
   border-radius: 5px;
+  box-sizing: border-box;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.hrms-file-input-row:hover {
+  border-color: #bfd2e7;
+}
+
+.hrms-file-input-row:focus-within {
+  border-color: #2f80ed;
+  box-shadow: 0 0 0 2px rgba(47, 128, 237, 0.08);
 }
 
 .hrms-native-file-input {
@@ -2050,30 +1689,38 @@ textarea.hrms-form-control {
 
 .hrms-file-choose {
   flex: 0 0 auto;
-  padding: 0 18px;
-  color: #354052;
-  background: #f8f9fb;
+  height: 100%;
+  padding: 0 14px;
+  color: #344765;
+  background: #f8fbff;
   border: 0;
-  border-right: 1px solid #e1e5eb;
+  border-right: 1px solid #d5e2f0;
   font-family: inherit;
   font-size: 12px;
+  font-weight: 500;
   cursor: pointer;
   white-space: nowrap;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
 }
 
 .hrms-file-choose:hover {
-  background: #eef3fa;
+  background: #edf5fc;
+  color: #023e7d;
 }
 
 .hrms-file-name {
   display: flex;
   align-items: center;
-  flex: 1;
+  flex: 1 1 auto;
   min-width: 0;
-  padding: 0 14px;
+  padding: 0 12px;
   overflow: hidden;
-  color: #424b5a;
+  color: #667991;
+  font-family: inherit;
   font-size: 12px;
+  font-weight: 400;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -2082,28 +1729,45 @@ textarea.hrms-form-control {
   display: flex;
   align-items: center;
   justify-content: center;
-  flex: 0 0 46px;
-  color: #657284;
-  background: #ffffff;
+  flex: 0 0 35px;
+  height: 100%;
+  padding: 0;
+  color: #667991;
+  background-color: #ffffff;
   border: 0;
-  border-left: 1px solid #e1e5eb;
   cursor: pointer;
+  transition:
+    color 0.15s ease,
+    background-color 0.15s ease;
 }
 
+.hrms-file-preview-button svg {
+  width: 17px;
+  height: 17px;
+}
 .hrms-file-preview-button:hover:not(:disabled) {
-  color: #416fc4;
-  background: #f5f8fd;
+  color: #2f80ed;
+  background: #fff;
+}
+
+.hrms-file-preview-button:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px rgba(47, 128, 237, 0.15);
 }
 
 .hrms-file-preview-button:disabled {
-  opacity: 0.55;
+  opacity: 0.5;
   cursor: not-allowed;
+  background: #ffffff;
 }
 
 .hrms-file-saved {
-  margin-top: 10px;
+  margin-top: 6px;
   color: #399779;
-  font-size: 12px;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 1.4;
 }
 
 .hrms-file-saved strong {
@@ -2111,7 +1775,9 @@ textarea.hrms-form-control {
   font-weight: 600;
 }
 
-/* Preview popup */
+/* =========================================================
+   FILE PREVIEW POPUP
+   ========================================================= */
 
 .hrms-file-preview-overlay {
   position: fixed;
@@ -2130,7 +1796,7 @@ textarea.hrms-form-control {
   overflow: hidden;
   background: #ffffff;
   border: 1px solid #e1e7ef;
-  border-radius: 3px;
+  border-radius: 5px;
   box-shadow: 0 15px 45px rgba(20, 40, 70, 0.18);
 }
 
@@ -2172,13 +1838,15 @@ textarea.hrms-form-control {
   object-fit: contain;
 }
 
+/* FILE INPUT MOBILE */
+
 @media (max-width: 600px) {
   .hrms-file-choose {
     padding: 0 10px;
   }
 
   .hrms-file-preview-button {
-    flex-basis: 40px;
+    flex-basis: 36px;
   }
 
   .hrms-file-name {
@@ -2186,9 +1854,9 @@ textarea.hrms-form-control {
   }
 }
 
-/* =========================================
+/* =========================================================
    SEARCHABLE SELECT DROPDOWN
-========================================= */
+   ========================================================= */
 
 .hrms-select-search-wrapper {
   position: sticky;
@@ -2260,27 +1928,26 @@ textarea.hrms-form-control {
   text-align: center;
 }
 
-/* Password input wrapper */
+/* =========================================================
+   PASSWORD INPUT
+   ========================================================= */
+
 .hrms-password-input-wrapper {
   position: relative;
   width: 100%;
 }
 
-/* Reserve space for the eye icon */
 .hrms-password-input-wrapper .hrms-form-control {
   padding-right: 45px;
 }
 
-/* Position the eye icon relative to the input */
 .hrms-password-toggle-btn {
   position: absolute;
   right: 7px;
   top: 40px;
   transform: translateY(-50%);
-
   width: 20px;
   height: 20px;
-
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2292,7 +1959,6 @@ textarea.hrms-form-control {
   z-index: 10;
 }
 
-/* Input without a label */
 .hrms-password-input-wrapper.no-label .hrms-password-toggle-btn {
   top: 17.5px;
 }
@@ -2311,10 +1977,9 @@ textarea.hrms-form-control {
   opacity: 0.5;
 }
 
-
 /* =========================================================
    COMPACT HRMS TIME PICKER
-========================================================= */
+   ========================================================= */
 
 .hrms-time-picker-wrapper {
   position: relative;
@@ -2345,30 +2010,22 @@ textarea.hrms-form-control {
   box-shadow: 0 0 0 2px rgba(47, 128, 237, 0.08);
 }
 
-/* =========================================================
-   TIME PICKER ICON
-========================================================= */
+/* TIME PICKER ICON */
 
 .hrms-time-picker-icon {
   position: absolute;
   top: 50%;
   right: 10px;
-
   width: 19px;
   height: 19px;
-
   padding: 0;
-
   display: inline-flex;
   align-items: center;
   justify-content: center;
-
   transform: translateY(-50%);
-
   border: 0;
   background: transparent;
   color: #667085;
-
   cursor: pointer;
 }
 
@@ -2386,26 +2043,19 @@ textarea.hrms-form-control {
   opacity: 0.5;
 }
 
-/* =========================================================
-   POPUP
-========================================================= */
+/* TIME PICKER POPUP */
 
 .hrms-time-picker-popup {
   position: fixed;
   z-index: 1205;
-
   width: 170px;
   padding: 5px;
-
   background: #ffffff;
-
   border: 1px solid #dbe5f0;
   border-radius: 6px;
-
   box-shadow:
     0 8px 24px rgba(53, 88, 122, 0.12),
     0 2px 7px rgba(53, 88, 122, 0.06);
-
   animation: hrmsTimePickerOpen 0.14s ease-out;
 }
 
@@ -2421,9 +2071,7 @@ textarea.hrms-form-control {
   }
 }
 
-/* =========================================================
-   THREE COLUMNS
-========================================================= */
+/* THREE COLUMNS */
 
 .hrms-time-picker-columns {
   display: grid;
@@ -2435,23 +2083,17 @@ textarea.hrms-form-control {
   min-width: 0;
 }
 
-/* =========================================================
-   OPTIONS
-========================================================= */
+/* OPTIONS */
 
 .hrms-time-picker-options {
   display: flex;
   flex-direction: column;
   gap: 1px;
-
   height: 185px;
   padding: 2px;
-
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
-
-  /* Hide scrollbar but keep scrolling enabled */
   scrollbar-width: none;
   -ms-overflow-style: none;
 }
@@ -2462,51 +2104,32 @@ textarea.hrms-form-control {
   height: 0;
 }
 
-/* =========================================================
-   OPTION BUTTON
-========================================================= */
+/* OPTION BUTTON */
 
 .hrms-time-picker-option {
   width: 100%;
-
   min-height: 28px;
   flex: 0 0 28px;
-
   display: flex;
   align-items: center;
   justify-content: center;
-
   padding: 0 3px;
-
   border: 1px solid transparent;
   border-radius: 3px;
-
   background: #ffffff;
   color: #344765;
-
-  font-family:
-    Inter,
-    -apple-system,
-    BlinkMacSystemFont,
-    "Segoe UI",
-    sans-serif;
-
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   font-size: 11px;
   font-weight: 400;
-
   font-variant-numeric: tabular-nums;
-
   cursor: pointer;
-
   transition:
     background-color 0.12s ease,
     border-color 0.12s ease,
     color 0.12s ease;
 }
 
-/* =========================================================
-   HOVER
-========================================================= */
+/* HOVER */
 
 .hrms-time-picker-option:hover:not(:disabled) {
   background: #edf5fc;
@@ -2514,9 +2137,7 @@ textarea.hrms-form-control {
   border-color: #e1edf8;
 }
 
-/* =========================================================
-   SELECTED
-========================================================= */
+/* SELECTED */
 
 .hrms-time-picker-option.is-selected {
   background: #1677ed;
@@ -2531,26 +2152,20 @@ textarea.hrms-form-control {
   color: #ffffff;
 }
 
-/* =========================================================
-   DISABLED
-========================================================= */
+/* DISABLED */
 
 .hrms-time-picker-option:disabled {
   opacity: 0.35;
   cursor: not-allowed;
 }
 
-/* =========================================================
-   AM / PM COLUMN
-========================================================= */
+/* AM / PM COLUMN */
 
 .hrms-time-period-column .hrms-time-picker-option {
   font-weight: 500;
 }
 
-/* =========================================================
-   MOBILE
-========================================================= */
+/* TIME PICKER MOBILE */
 
 @media (max-width: 650px) {
   .hrms-time-picker-popup {
@@ -2572,10 +2187,9 @@ textarea.hrms-form-control {
   }
 }
 
-
-/* =========================================
+/* =========================================================
    COMMON FORM HEADER ACTIONS
-========================================= */
+   ========================================================= */
 
 .hrms-form-header-actions {
   display: flex;
@@ -2584,11 +2198,10 @@ textarea.hrms-form-control {
   flex-shrink: 0;
 }
 
+/* RESPONSIVE */
 
-/* Responsive */
 @media (max-width: 576px) {
   .hrms-form-header-actions {
     gap: 7px;
   }
-
 }
