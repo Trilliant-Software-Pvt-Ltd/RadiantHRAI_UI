@@ -23,8 +23,8 @@ import CTCDetails from "../../../onboarding/components/Form/CTCDetails/CTCDetail
 import AssetsDetails from "../../../onboarding/components/Form/AssetsDetails/AssetsDetails";
 import AttendanceDetails from "../../../onboarding/components/Form/AttendanceDetails/AttendanceDetails";
 import ESSDocument from "../Document/ESSDocument";
-import EmployeeAddress from "../../../onboarding/components/Form/EmployeeAddress/EmployeeAddress";
-import EmployeeBank from "../../../onboarding/components/Form/EmployeeBank/EmployeeBank";
+import Address from "../Address/Address";
+import Bank from "../Bank/Bank";
 import Nominee from "../Nominee/Nominee";
 import Personal from "../Personal/Personal";
 // =====================================================
@@ -389,10 +389,10 @@ const handleTaskClick = (task) => {
         return <Nominee {...commonProps} />;
 
         case "bank":
-        return <EmployeeBank {...commonProps} />;
+        return <Bank {...commonProps} />;
 
         case "address":
-        return <EmployeeAddress {...commonProps} />;
+        return <Address {...commonProps} />;
 
       case "statutory":
         return <StatutoryDetails {...commonProps} />;

@@ -1,0 +1,749 @@
+
+/* =====================================================
+   NOMINEE PAGE
+===================================================== */
+
+.nominee-page {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  color: #344054;
+  font-size: 12px;
+}
+
+/* =====================================================
+   HEADER - ESS DOCUMENT STYLE
+===================================================== */
+
+.nominee-banner {
+  position: relative;
+  min-height: 140px;
+  width: 100%;
+  padding: 12px 28px;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  border: 1px solid #e2e7fb;
+  border-radius: 8px 8px 0 0;
+
+  background-color: #edf0ff;
+  background-image:
+    linear-gradient(
+      90deg,
+      rgba(237, 239, 255, 1) 0%,
+      rgba(239, 242, 255, 0.98) 62%,
+      rgba(239, 243, 255, 0.35) 75%,
+      rgba(239, 243, 255, 0.15) 100%
+    ),
+    url("/images/banner-building.png");
+
+  background-size: 100% 100%, 50% 100%;
+  background-position: center, right center;
+  background-repeat: no-repeat;
+}
+
+.nominee-banner .eod-back-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  background: transparent;
+  color: #3454a4;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 0;
+  margin-bottom: 7px;
+  cursor: pointer;
+}
+
+.nominee-banner .eod-back-button:hover {
+  color: #5140e9;
+}
+
+.nominee-banner h1 {
+  font-size: 22px;
+  font-weight: 700;
+  color: #101b43;
+  margin: 0 0 5px;
+}
+
+.nominee-banner p {
+  font-size: 12px;
+  color: #34436e;
+  margin: 0;
+  max-width: 480px;
+}
+
+.nominee-banner .eod-employee-info {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 10px;
+}
+
+.nominee-banner .eod-employee-info img,
+.nominee-banner .eod-avatar-fallback {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid #fff;
+  background: #e7e5ff;
+}
+
+.nominee-banner .eod-avatar-fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #5541d9;
+  font-size: 17px;
+}
+
+.nominee-banner .eod-employee-info div:last-child {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.nominee-banner .eod-employee-info strong {
+  color: #172554;
+  font-size: 12px;
+}
+
+.nominee-banner .eod-employee-info span {
+  color: #59678b;
+  font-size: 11px;
+}
+
+/* =====================================================
+   MAIN CARD
+===================================================== */
+
+.nominee-main-card {
+  width: 100%;
+  min-width: 0;
+  background: #fff;
+  border: 1px solid #e7e9f5;
+  border-radius: 10px;
+  box-shadow: 0 2px 9px rgba(34, 48, 100, 0.035);
+}
+
+.nominee-section-heading {
+  min-height: 72px;
+  padding: 13px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid #ececf5;
+  background: linear-gradient(100deg, #fafaff, #fff);
+}
+
+.nominee-heading-left {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.nominee-heading-icon {
+  width: 39px;
+  height: 39px;
+  flex: 0 0 39px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: #efedff;
+  color: #6546e8;
+  font-size: 19px;
+}
+
+.nominee-heading-left h2 {
+  margin: 0 0 4px;
+  color: #234a75;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.nominee-heading-left p {
+  margin: 0;
+  color: #8992aa;
+  font-size: 11px;
+}
+
+.nominee-heading-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.nominee-count-badge {
+  padding: 7px 12px;
+  border: 1px solid #ded9ff;
+  border-radius: 20px;
+  background: #f0edff;
+  color: #5140e9;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.nominee-collapse-button {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #e4e5f0;
+  border-radius: 7px;
+  background: #fff;
+  color: #59678b;
+  font-size: 15px;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.nominee-collapse-button:hover {
+  border-color: #c9c0ff;
+  background: #f5f2ff;
+  color: #5140e9;
+}
+
+/* =====================================================
+   FORM BODY
+===================================================== */
+
+.nominee-main-body {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+
+.nominee-item-card {
+  min-width: 0;
+  border: 1px solid #e4e5f1;
+  border-radius: 9px;
+  background: #fff;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.nominee-item-card:hover {
+  border-color: #d8d3fb;
+  box-shadow: 0 3px 12px rgba(92, 67, 245, 0.045);
+}
+
+.nominee-item-header {
+  min-height: 57px;
+  padding: 9px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border-bottom: 1px solid #e9e8f6;
+  background: linear-gradient(100deg, #f2f0ff, #f4f7ff);
+}
+
+.nominee-item-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.nominee-item-avatar {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  background: #fff;
+  color: #6546e8;
+  font-size: 16px;
+  box-shadow: 0 2px 6px rgba(92, 67, 245, 0.07);
+}
+
+.nominee-item-title h3 {
+  margin: 0 0 3px;
+  color: #27345f;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.nominee-item-title p {
+  margin: 0;
+  color: #8992aa;
+  font-size: 10px;
+}
+
+.nominee-item-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.nominee-item-number {
+  color: #a7a2c9;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.nominee-delete-button {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #f3d8dc;
+  border-radius: 7px;
+  background: #fff5f5;
+  color: #d14b5a;
+  font-size: 13px;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.nominee-delete-button:hover {
+  border-color: #e9aeb5;
+  background: #ffe8eb;
+  color: #b42335;
+}
+
+.nominee-fields-wrapper {
+  padding: 15px 15px 5px;
+}
+
+
+
+.nominee-empty-field {
+  min-height: 1px;
+}
+
+/* =====================================================
+   ADD NOMINEE
+===================================================== */
+
+.nominee-add-card {
+  width: 100%;
+  min-height: 65px;
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  border: 1px dashed #c9c0ff;
+  border-radius: 9px;
+  background: #faf9ff;
+  text-align: left;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.nominee-add-card:hover {
+  border-color: #8c7cf1;
+  background: #f3f0ff;
+}
+
+.nominee-add-icon {
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #efedff;
+  color: #6546e8;
+  font-size: 18px;
+}
+
+.nominee-add-text {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.nominee-add-text strong {
+  color: #4032d7;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.nominee-add-text small {
+  color: #8992aa;
+  font-size: 10px;
+}
+
+/* =====================================================
+   PERCENTAGE SUMMARY
+===================================================== */
+
+.nominee-percentage-summary {
+  padding: 14px 15px 11px;
+  border: 1px solid #ded9ff;
+  border-radius: 9px;
+  background: #f8f7ff;
+}
+
+.nominee-percentage-summary.complete {
+  border-color: #ccebdc;
+  background: #effaf5;
+}
+
+.nominee-percentage-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.nominee-percentage-info {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.nominee-percentage-icon {
+  width: 35px;
+  height: 35px;
+  flex: 0 0 35px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #e9e5ff;
+  color: #6546e8;
+  font-size: 17px;
+}
+
+.nominee-percentage-summary.complete .nominee-percentage-icon {
+  background: #d9f5e7;
+  color: #15966e;
+}
+
+.nominee-percentage-info div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.nominee-percentage-info strong {
+  color: #27345f;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.nominee-percentage-info span {
+  color: #8992aa;
+  font-size: 10px;
+}
+
+.nominee-percentage-value {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.nominee-percentage-value strong {
+  color: #5140e9;
+  font-size: 19px;
+  font-weight: 750;
+}
+
+.nominee-percentage-summary.complete .nominee-percentage-value strong {
+  color: #15966e;
+}
+
+.nominee-percentage-value span {
+  color: #8992aa;
+  font-size: 10px;
+}
+
+.nominee-percentage-progress {
+  height: 8px;
+  margin-top: 13px;
+  overflow: hidden;
+  border-radius: 20px;
+  background: #e4e3ef;
+}
+
+.nominee-percentage-progress span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #6945ff, #4b2df1);
+  transition: width 0.25s ease;
+}
+
+.nominee-percentage-summary.complete .nominee-percentage-progress span {
+  background: linear-gradient(90deg, #26b77c, #15966e);
+}
+
+.nominee-percentage-footer {
+  margin-top: 8px;
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  color: #667085;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.nominee-percentage-error {
+  margin: 9px 0 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #b42335;
+  font-size: 10px;
+}
+
+/* =====================================================
+   FORM FOOTER
+===================================================== */
+
+.nominee-form-footer {
+  min-height: 62px;
+  padding: 11px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-top: 1px solid #ececf5;
+  background: #fcfcff;
+}
+
+.nominee-footer-note {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #8992aa;
+  font-size: 10px;
+}
+
+.nominee-footer-note svg {
+  color: #6546e8;
+  font-size: 14px;
+}
+
+.nominee-footer-actions {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+/* =====================================================
+   DELETE MODAL
+===================================================== */
+
+.nominee-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(15, 23, 42, 0.55);
+}
+
+.nominee-delete-modal {
+  width: 100%;
+  max-width: 390px;
+  padding: 25px;
+  border-radius: 13px;
+  background: #fff;
+  text-align: center;
+  box-shadow: 0 15px 45px rgba(15, 23, 42, 0.2);
+  animation: nomineeModalIn 0.2s ease;
+}
+
+@keyframes nomineeModalIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.nominee-delete-modal-icon {
+  width: 49px;
+  height: 49px;
+  margin: 0 auto 13px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #fff0f1;
+  color: #d14b5a;
+  font-size: 21px;
+}
+
+.nominee-delete-modal h3 {
+  margin: 0 0 8px;
+  color: #27345f;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.nominee-delete-modal p {
+  margin: 0 auto;
+  max-width: 300px;
+  color: #8992aa;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.nominee-delete-modal-actions {
+  margin-top: 21px;
+  display: flex;
+  justify-content: center;
+  gap: 9px;
+}
+
+.nominee-modal-cancel,
+.nominee-modal-confirm {
+  min-height: 34px;
+  padding: 0 15px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.nominee-modal-cancel {
+  border: 1px solid #dce3ee;
+  background: #fff;
+  color: #52617e;
+}
+
+.nominee-modal-cancel:hover {
+  background: #f5f8fc;
+}
+
+.nominee-modal-confirm {
+  border: 1px solid #d14b5a;
+  background: #d14b5a;
+  color: #fff;
+}
+
+.nominee-modal-confirm:hover {
+  border-color: #b42335;
+  background: #b42335;
+}
+
+/* =====================================================
+   RESPONSIVE
+===================================================== */
+
+@media (max-width: 900px) {
+  .nominee-fields-wrapper .hrms-form-row-3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 650px) {
+  .nominee-banner {
+    min-height: 140px;
+    padding: 12px 14px;
+    background-size: 100% 100%, cover;
+    background-position: center, right center;
+  }
+
+  .nominee-banner h1 {
+    font-size: 19px;
+  }
+
+  .nominee-section-heading {
+    padding: 11px;
+  }
+
+  .nominee-heading-left {
+    gap: 8px;
+  }
+
+  .nominee-heading-icon {
+    width: 34px;
+    height: 34px;
+    flex-basis: 34px;
+    font-size: 16px;
+  }
+
+  .nominee-heading-left h2 {
+    font-size: 13px;
+  }
+
+  .nominee-heading-left p {
+    font-size: 10px;
+  }
+
+  .nominee-count-badge {
+    padding: 6px 8px;
+    font-size: 9px;
+  }
+
+  .nominee-main-body {
+    padding: 10px;
+    gap: 10px;
+  }
+
+  .nominee-fields-wrapper {
+    padding: 12px 10px 3px;
+  }
+
+  .nominee-fields-wrapper .hrms-form-row-3 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .nominee-form-row {
+    margin-bottom: 9px;
+  }
+
+  .nominee-form-footer {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .nominee-footer-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}
+
+@media (max-width: 420px) {
+  .nominee-heading-right {
+    gap: 5px;
+  }
+
+  .nominee-count-badge {
+    padding: 5px 6px;
+    font-size: 8px;
+  }
+
+  .nominee-item-header {
+    padding: 8px;
+  }
+
+  .nominee-percentage-top {
+    align-items: flex-start;
+  }
+
+  .nominee-percentage-info {
+    gap: 7px;
+  }
+
+  .nominee-percentage-value {
+    flex-direction: column;
+    gap: 0;
+  }
+
+ 
+
+  .nominee-footer-actions {
+    flex-wrap: wrap;
+  }
+}
