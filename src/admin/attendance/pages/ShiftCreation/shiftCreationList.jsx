@@ -639,7 +639,39 @@ const pageLoading = suppliedLoading ?? loading;
 /* =======================================================
    RENDER
 ======================================================= */
+/* =========================================================
+   FILTER CONFIGURATION
+========================================================= */
 
+const ShiftFilters = useMemo(
+    () => [
+        {
+            key: "entity",
+            label: "Entity",
+            options: [
+                ...new Set(
+                    shiftRows
+                        .map((item) => item.entity)
+                        .filter(Boolean)
+                ),
+            ],
+            placeholder: "All Entities",
+        },
+        {
+            key: "ShiftName",
+            label: "Shift Name",
+            options: [
+                ...new Set(
+                    shiftRows
+                        .map((item) => item.shiftName)
+                        .filter(Boolean)
+                ),
+            ],
+            placeholder: "All Shifts",
+        },
+    ],
+    [shiftRows]
+);
 return (
   <>
     {/* PAGE LOADER */}
@@ -707,6 +739,8 @@ return (
             showTitle
             searchable
             searchPlaceholder="Search shifts..."
+            filterable
+            filters={ShiftFilters}
             showAddButton
             addLabel="Add"
             onAdd={handleAdd}

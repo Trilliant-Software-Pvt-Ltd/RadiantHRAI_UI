@@ -7,6 +7,8 @@ import remote_job from "../../../../assets/remote_job.jpg";
 import PageLoader from "../../../../common/components/Loader/PageLoader";
 import { FiCalendar, FiClock, FiInfo, FiSettings, FiBriefcase, FiArrowRight, FiCheck, FiCoffee, FiEye, FiGlobe, FiHome, FiMapPin, FiMonitor, FiMoreVertical, FiRefreshCw, FiSave, FiSearch, FiX, FiMinus, FiPlus, FiAward, FiLogOut, FiCheckCircle, FiList, FiUmbrella, FiTrash2 } from "react-icons/fi";
 
+import GetClientIp from "../../../../auth/services/getClientIP";
+
 import FormInput from "../../../../../src/common/components/Form/FormInput";
 import FormSelect from "../../../../../src/common/components/Form/FormSelect";
 import FormButton from "../../../../../src/common/components/Form/FormButton";
@@ -15,6 +17,7 @@ import FormToggleSwitch from "../../../../common/components/FormToggleSwitch/For
 
 import Toast from "../../../../common/components/Popups/Toast";
 import "./shiftCreation.css";
+
 
 /* =========================================================
    INITIAL SHIFT DATA
