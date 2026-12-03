@@ -10,6 +10,7 @@ import { FiList } from "react-icons/fi";
 import FormInput from "../../../../../src/common/components/Form/FormInput";
 import FormSelect from "../../../../../src/common/components/Form/FormSelect";
 import FormButton from "../../../../common/components/Form/FormButton";
+import PageLoader from "../../../../common/components/Loader/PageLoader";
 import Toast from "../../../../common/components/Popups/Toast";
 
 import {
@@ -50,7 +51,7 @@ const Qualification = ({ onSave }) => {
   });
 
   const [categories, setCategories] = useState([]);
-  const [isLoadingCategories, setIsLoadingCategories] = useState(false);
+  const [isLoadingCategories, setIsLoadingCategories] = useState(true);
   const [errors, setErrors] = useState({});
   const [isSaving, setIsSaving] = useState(false);
   const [toast, setToast] = useState(null);
@@ -310,6 +311,10 @@ const Qualification = ({ onSave }) => {
       setIsSaving(false);
     }
   };
+
+  if (isLoadingCategories) {
+    return <PageLoader message="Loading qualification categories..." />;
+  }
 
   return (
     <>

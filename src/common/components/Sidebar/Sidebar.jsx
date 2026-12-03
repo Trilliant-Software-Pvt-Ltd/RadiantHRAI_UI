@@ -233,14 +233,7 @@ const handleAdminModuleClick = async (moduleId) => {
 const key = `${employeeId}_${moduleId}_Admin`;
 const menuState = useMenuStore.getState();
 
-console.log("Payroll menu check", {
-    moduleId,
-    employeeId,
-    returned: menuData,
-    cached: menuState.moduleMenus[key],
-    loading: menuState.loadingModules[key],
-    error: menuState.errors[key],
-});
+
         if (!Array.isArray(menuData) || menuData.length === 0) {
             console.error(
                 "No submenu data returned for this module."
@@ -322,10 +315,7 @@ console.log("Payroll menu check", {
     try {
       setIsSwitchingPanel(true);
 
-      console.log("Fetching Admin Screen Access Menus:", {
-        EmployeeId: employeeId,
-        Screentype: "Admin",
-      });
+     
 
       const response = await getScreenAccessMenuApi(
         employeeId,
@@ -347,10 +337,7 @@ console.log("Payroll menu check", {
         return;
       }
 
-      console.log(
-        "ADMIN SCREEN ACCESS MENUS:",
-        adminMenuData,
-      );
+  
 
       // Store Admin menus separately.
       setAdminMenus(adminMenuData);

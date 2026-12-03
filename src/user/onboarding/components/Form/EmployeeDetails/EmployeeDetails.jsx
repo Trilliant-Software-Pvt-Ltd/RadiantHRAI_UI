@@ -370,7 +370,7 @@ function EmployeeDetails({ onBackToList }) {
       duration: 3000,
     });
 
-    console.log("Validated Employee Details:", result.data);
+    // console.log("Validated Employee Details:", result.data);
   };
 
   return (

@@ -31,6 +31,7 @@ import FormSelect from "../../../../../src/common/components/Form/FormSelect";
 import FormButton from "../../../../../src/common/components/Form/FormButton";
 
 import SiteLocationMap from "../../../../common/components/SiteMap/SiteLocationMap";
+import PageLoader from "../../../../common/components/Loader/PageLoader";
 import FormToggleButton from "../../../../common/components/FormToggleBtn/FormToggleBtn";
 
 import { siteRegistrationSchema } from "../../validations/siteRegistrationSchema";
@@ -348,10 +349,10 @@ const SiteRegistration = ({
   const [countryOptions, setCountryOptions] = useState([]);
   const [stateOptions, setStateOptions] = useState([]);
 
-  const [loadingOrganizations, setLoadingOrganizations] = useState(false);
-  const [loadingEntities, setLoadingEntities] = useState(false);
-  const [loadingCountries, setLoadingCountries] = useState(false);
-  const [loadingStates, setLoadingStates] = useState(false);
+  const [loadingOrganizations, setLoadingOrganizations] = useState(true);
+  const [loadingEntities, setLoadingEntities] = useState(true);
+  const [loadingCountries, setLoadingCountries] = useState(true);
+  const [loadingStates, setLoadingStates] = useState(true);
 
   /* =======================================================
      UPDATE FORM WHEN EDIT RECORD CHANGES
@@ -923,8 +924,7 @@ const SiteRegistration = ({
         payload.isDeactivated =
           editingSite?.isDeactivated ?? false;
 
-        console.log("Update Encrypted ID:", encryptedId);
-        console.log("Update Request Payload:", payload);
+   
 
         // IMPORTANT: encrypted ID is passed as URL parameter.
         await updateSiteRegistration(
@@ -937,7 +937,7 @@ const SiteRegistration = ({
           "success"
         );
       } else {
-        console.log("Create Site Registration Payload:", payload);
+      
 
         await createSiteRegistration(payload);
 
@@ -1075,6 +1075,15 @@ const SiteRegistration = ({
   /* =======================================================
      RENDER
   ======================================================= */
+
+  if (
+    loadingOrganizations ||
+    loadingEntities ||
+    loadingCountries ||
+    loadingStates
+  ) {
+    return <PageLoader message="Loading site registration data..." />;
+  }
 
   return (
     <>

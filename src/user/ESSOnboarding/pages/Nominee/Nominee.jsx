@@ -280,7 +280,7 @@ function Nominee({ employee, onBackToList, onSave }) {
     if (onSave) {
       onSave({ nominee: nominees });
     } else {
-      console.log("Nominee Details:", nominees);
+      // console.log("Nominee Details:", nominees);
     }
   };
 

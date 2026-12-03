@@ -3,6 +3,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import "./DataTable.css";
 
 import Filter from "../Filter/Filter";
+import PageLoader from "../Loader/PageLoader";
 
 /* =========================================================
    ICONS
@@ -932,6 +933,10 @@ export default function DataTable({
      RENDER
   ======================================================= */
 
+  if (loading) {
+    return <PageLoader message="Loading data..." />;
+  }
+
   return (
     <div
       className={`datatable-directory ${className}`}
@@ -1166,13 +1171,7 @@ export default function DataTable({
             </thead>
 
             <tbody>
-              {loading ? (
-                <tr>
-                  <td colSpan={columns.length + 1} className="data-table-state">
-                    Loading...
-                  </td>
-                </tr>
-              ) : currentRecords.length === 0 ? (
+              {currentRecords.length === 0 ? (
                 <tr>
                   <td colSpan={columns.length + 1} className="data-table-state">
                     {emptyMessage}

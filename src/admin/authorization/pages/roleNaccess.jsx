@@ -11,6 +11,7 @@ import useAuthStore from "../../../auth/store/authStore.js";
 
 import FormSelect from "../../../common/components/Form/FormSelect";
 import FormOffcanvas from "../../../common/components/offcanvas/FormOffcanvas";
+import PageLoader from "../../../common/components/Loader/PageLoader";
 import Toast from "../../../common/components/Popups/Toast";
 import Alert from "../../../common/components/Popups/Alert.jsx";
 
@@ -274,7 +275,7 @@ const RoleAccess = () => {
   // =================================================
 
   const [moduleData, setModuleData] = useState([]);
-  const [modulesLoading, setModulesLoading] = useState(false);
+  const [modulesLoading, setModulesLoading] = useState(true);
   const [modulesError, setModulesError] = useState("");
 
   const [selectedModule, setSelectedModule] = useState(null);
@@ -284,7 +285,7 @@ const RoleAccess = () => {
   // =================================================
 
   const [screens, setScreens] = useState([]);
-  const [screensLoading, setScreensLoading] = useState(false);
+  const [screensLoading, setScreensLoading] = useState(true);
   const [screensError, setScreensError] = useState("");
   const [screenSaving, setScreenSaving] = useState(false);
 
@@ -328,7 +329,7 @@ const [dashboardCounts, setDashboardCounts] = useState({
   totalPermissions: 0,
 });
 
-const [dashboardLoading, setDashboardLoading] = useState(false);
+const [dashboardLoading, setDashboardLoading] = useState(true);
   // =================================================
   // ROLE MODAL STATES
   // =================================================
@@ -1314,6 +1315,15 @@ const totalPermissions = dashboardCounts.totalPermissions;
   // =================================================
   // RENDER
   // =================================================
+
+  if (
+    rolesLoading ||
+    dashboardLoading ||
+    (selectedRoleId && modulesLoading) ||
+    (selectedModule && screensLoading)
+  ) {
+    return <PageLoader message="Loading roles and permissions..." />;
+  }
 
   return (
     <div className="role-access-page">

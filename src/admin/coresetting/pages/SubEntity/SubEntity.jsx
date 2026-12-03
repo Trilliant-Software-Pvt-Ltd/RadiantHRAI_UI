@@ -11,6 +11,7 @@ import FormSelect from "../../../../../src/common/components/Form/FormSelect";
 import FormCheckbox from "../../../../../src/common/components/Form/FormCheckbox";
 import FormButton from "../../../../../src/common/components/Form/FormButton";
 
+import PageLoader from "../../../../common/components/Loader/PageLoader";
 import Toast from "../../../../common/components/Popups/Toast";
 import axiosClientModule from "../../../../api/axiosClientModule";
 import useAuthStore from "../../../../auth/store/authStore";
@@ -183,10 +184,16 @@ const sourceID =
   const [entities, setEntities] = useState([]);
 
   const [loadingOrganizations, setLoadingOrganizations] =
-    useState(false);
+    useState(true);
 
   const [loadingEntities, setLoadingEntities] =
-    useState(false);
+    useState(
+      Boolean(
+        isEditMode &&
+        selectedSubEntity &&
+        mapSubEntityToForm(selectedSubEntity).organizationId
+      )
+    );
 
   const [saving, setSaving] = useState(false);
 
@@ -498,8 +505,6 @@ const sourceID =
       return;
     }
 
-console.log("Employee name:", employeeName);
-console.log("Source ID:", sourceID);
 
   const dto = {
   isDeactivated: false,
@@ -588,6 +593,10 @@ try {
   // ===================================================
   // RENDER
   // ===================================================
+
+  if (loadingOrganizations || loadingEntities) {
+    return <PageLoader message="Loading organization and entity data..." />;
+  }
 
   return (
     <>

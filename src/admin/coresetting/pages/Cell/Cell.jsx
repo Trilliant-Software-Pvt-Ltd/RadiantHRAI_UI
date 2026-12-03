@@ -7,6 +7,7 @@ import FormInput from "../../../../../src/common/components/Form/FormInput";
 import FormSelect from "../../../../../src/common/components/Form/FormSelect";
 import FormCheckbox from "../../../../../src/common/components/Form/FormCheckbox";
 import FormButton from "../../../../common/components/Form/FormButton";
+import PageLoader from "../../../../common/components/Loader/PageLoader";
 import Toast from "../../../../common/components/Popups/Toast";
 import axiosClientModule from "../../../../api/axiosClientModule";
 
@@ -171,7 +172,7 @@ export default function Cell({ onSave }) {
   const [organizations, setOrganizations] = useState([]);
   const [entities, setEntities] = useState([]);
 
-  const [loadingOrganizations, setLoadingOrganizations] = useState(false);
+  const [loadingOrganizations, setLoadingOrganizations] = useState(true);
   const [loadingEntities, setLoadingEntities] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -409,10 +410,7 @@ export default function Cell({ onSave }) {
   };
 
   const handleSubmit = async (event) => {
-    console.log("Update form submitted");
-console.log("Edit mode:", isEditMode);
-console.log("Encrypted ID:", encryptedId);
-console.log("Form data:", formData);
+
     event.preventDefault();
 
     if (saving) return;
@@ -459,30 +457,7 @@ console.log("Form data:", formData);
 
     try {
       let response;
-      console.log("Calling UpdateCell API");
-console.log(
-  "URL:",
-  `/Cell/UpdateCell/${encodeURIComponent(encryptedId)}`
-);
-console.log("DTO:", dto);
-      if (isEditMode) {
-        const result = await axiosClientModule.patch(
-          `/Cell/UpdateCell/${encodeURIComponent(encryptedId)}`,
-          {
-            encryptedId,
-            dto,
-          }
-        );
-
-        response = result.data;
-      } else {
-        const result = await axiosClientModule.post(
-          "/Cell/CreateCell",
-          dto
-        );
-
-        response = result.data;
-      }
+     
 
       showToast(
         response?.message ||
@@ -534,6 +509,10 @@ console.log("DTO:", dto);
       setSaving(false);
     }
   };
+
+  if (loadingOrganizations) {
+    return <PageLoader message="Loading organization data..." />;
+  }
 
   return (
     <>

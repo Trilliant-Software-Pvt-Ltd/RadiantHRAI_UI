@@ -295,11 +295,7 @@ function FormFileUpload({
                 onLoad={(event) => {
                   const img = event.currentTarget;
 
-                  console.log("Preview image loaded:", {
-                    naturalWidth: img.naturalWidth,
-                    naturalHeight: img.naturalHeight,
-                    src: img.currentSrc,
-                  });
+             
                 }}
                 onError={(event) => {
                   console.error(

@@ -6,6 +6,7 @@ import React, {
 } from "react";
 
 import axios from "axios";
+import PageLoader from "../common/components/Loader/PageLoader";
 
 import {
   FiPlus,
@@ -983,6 +984,10 @@ const ScreenConfig = () => {
   /* ------------------------------------------------------------------------ */
   /* JSX                                                                      */
   /* ------------------------------------------------------------------------ */
+
+  if (loading || modulesLoading) {
+    return <PageLoader message="Loading screen configuration..." />;
+  }
 
   return (
     <div className="sc-page">

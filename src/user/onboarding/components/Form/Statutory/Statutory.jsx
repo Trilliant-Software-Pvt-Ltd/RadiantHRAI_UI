@@ -302,7 +302,7 @@ function StatutoryDetails({ onBackToList }) {
           }
 
           // API integration can be added here later.
-          console.log("Statutory Details:", formData);
+          // console.log("Statutory Details:", formData);
         }}
       >
         {/* =====================================================

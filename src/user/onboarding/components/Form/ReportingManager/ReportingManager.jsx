@@ -85,12 +85,10 @@ function ReportingManager({ employee, onBackToList }) {
     event.preventDefault();
 
     // Connect your API here when backend integration is ready.
-    console.log("Reporting manager approvals:", approvals);
+    // console.log("Reporting manager approvals:", approvals);
   };
 
-  const handleCancel = () => {
-    setApprovals(createInitialApprovals());
-  };
+ 
 
   return (
     <div className="hrms-form-container reporting-manager-page">

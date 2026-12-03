@@ -280,10 +280,7 @@ export default function SiteRegistrationList({
     try {
       setDeletingId(encryptedId);
 
-      console.log(
-        "Delete Site Registration Encrypted ID:",
-        encryptedId
-      );
+     
 
       // IMPORTANT:
       // Pass encrypted ID instead of numeric ID.

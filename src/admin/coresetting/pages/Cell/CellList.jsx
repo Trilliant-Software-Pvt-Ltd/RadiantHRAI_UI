@@ -248,20 +248,7 @@ export default function CellList({
         "entitiesList",
       ]);
 
-      console.log("Cell list API records:", cellRecords);
-      console.log("First Cell API record:", cellRecords[0]);
-      console.log(
-        "Encrypted Cell IDs:",
-        cellRecords.map((item) => ({
-          cellName:
-            item?.rdhR0000IIIName ??
-            item?.RDHR0000IIIName ??
-            item?.cellName ??
-            item?.CellName ??
-            "",
-          encryptedId: getEncryptedCellId(item),
-        }))
-      );
+   
 
       setRows(
         cellRecords.map((item, index) =>

@@ -138,23 +138,7 @@ export const searchLocations = async (query, signal) => {
 
   /* Debugging */
 
-  console.log("Search Query:", text);
-
-  console.log(
-    "Autocomplete Results:",
-    autocompleteResults
-  );
-
-  console.log(
-    "Geocoding Results:",
-    geocodingResults
-  );
-
-  console.log(
-    "Total Unique Locations:",
-    combinedResults.length
-  );
-
+ 
   /* Return all results without frontend restriction */
 
   return combinedResults;

@@ -609,7 +609,7 @@ const AttendanceLog = ({
                 type="button"
                 onClick={() => {
                   closePopup();
-                  console.log("Apply On Duty:", selectedActionRecord);
+                  // console.log("Apply On Duty:", selectedActionRecord);
                 }}
               >
                 Apply On Duty
