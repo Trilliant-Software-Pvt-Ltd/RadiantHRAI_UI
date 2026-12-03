@@ -1,11 +1,5 @@
-
 import { useState } from "react";
-import {
-  FiArrowLeft,
-  FiCreditCard,
-  FiSearch,
-  FiShield,
-} from "react-icons/fi";
+import { FiArrowLeft, FiCreditCard, FiSearch, FiShield } from "react-icons/fi";
 
 import FormInput from "../../../../common/components/Form/FormInput";
 import FormButton from "../../../../common/components/Form/FormButton";
@@ -50,8 +44,7 @@ function Bank({ employee, onBackToList, onSave }) {
         const key = issue.path.join(".");
 
         if (
-          (key.startsWith("salaryBank.") ||
-            key.startsWith("personalBank.")) &&
+          (key.startsWith("salaryBank.") || key.startsWith("personalBank.")) &&
           !validationErrors[key]
         ) {
           validationErrors[key] = issue.message;
@@ -137,8 +130,7 @@ function Bank({ employee, onBackToList, onSave }) {
       sameBank,
     };
 
-    const errorSection =
-      section === "salary" ? "salaryBank" : "personalBank";
+    const errorSection = section === "salary" ? "salaryBank" : "personalBank";
 
     validateChangedField(errorSection, name, formData);
 
@@ -254,9 +246,7 @@ function Bank({ employee, onBackToList, onSave }) {
             type="text"
             numbersOnly
             value={data.confirmAccountNo}
-            onChange={(event) =>
-              change("confirmAccountNo", event.target.value)
-            }
+            onChange={(event) => change("confirmAccountNo", event.target.value)}
             required={!isPersonal}
             placeholder="Re-enter Account Number"
             error={errors[`${schemaSection}.confirmAccountNo`]}

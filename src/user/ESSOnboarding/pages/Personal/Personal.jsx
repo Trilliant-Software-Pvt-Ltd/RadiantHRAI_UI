@@ -1,4 +1,3 @@
-
 import { useCallback, useMemo, useState } from "react";
 import {
   FiUser,
@@ -119,12 +118,8 @@ function Personal({
     const completed = requiredGroups.reduce(
       (count, group) =>
         count +
-        (group.some((field) =>
-          String(formData[field] || "").trim()
-        )
-          ? 1
-          : 0),
-      0
+        (group.some((field) => String(formData[field] || "").trim()) ? 1 : 0),
+      0,
     );
 
     return Math.round((completed / requiredGroups.length) * 100);
@@ -169,9 +164,7 @@ function Personal({
         .slice(0, 10);
     }
 
-    if (
-      ["primaryMobileNo", "emergencyNo", "whatsAppNo"].includes(name)
-    ) {
+    if (["primaryMobileNo", "emergencyNo", "whatsAppNo"].includes(name)) {
       nextValue = value.replace(/\D/g, "").slice(0, 10);
     }
 
@@ -347,109 +340,107 @@ function Personal({
   // INPUT WITH JOINED DOCUMENT UPLOAD
   // =====================================================
 
-  
-const renderInputWithUpload = (
-  label,
-  name,
-  placeholder,
-  uploadName,
-  uploadLabel,
-  extra = {}
-) => (
-  <div className="hrms-form-group personal-document-field" key={name}>
-    <div className="personal-document-field-row">
-      <div className="personal-document-input">
-        <FormInput
-          {...extra}
-          label={label}
-          name={name}
-          value={getValue(formData[name])}
-          onChange={handleChange}
-          placeholder={placeholder}
-          error={errors[name]}
+  const renderInputWithUpload = (
+    label,
+    name,
+    placeholder,
+    uploadName,
+    uploadLabel,
+    extra = {},
+  ) => (
+    <div className="hrms-form-group personal-document-field" key={name}>
+      <div className="personal-document-field-row">
+        <div className="personal-document-input">
+          <FormInput
+            {...extra}
+            label={label}
+            name={name}
+            value={getValue(formData[name])}
+            onChange={handleChange}
+            placeholder={placeholder}
+            error={errors[name]}
+          />
+        </div>
+
+        <input
+          id={`upload-${uploadName}`}
+          type="file"
+          name={uploadName}
+          accept="image/png,image/jpeg,image/jpg,application/pdf"
+          className="personal-document-hidden-input"
+          onChange={handleUpload}
         />
+
+        <label
+          htmlFor={`upload-${uploadName}`}
+          className="personal-document-attach-icon"
+          title={`Attach ${uploadLabel}`}
+          aria-label={`Attach ${uploadLabel}`}
+        >
+          <FiUploadCloud />
+        </label>
       </div>
 
-      <input
-        id={`upload-${uploadName}`}
-        type="file"
-        name={uploadName}
-        accept="image/png,image/jpeg,image/jpg,application/pdf"
-        className="personal-document-hidden-input"
-        onChange={handleUpload}
-      />
-
-      <label
-        htmlFor={`upload-${uploadName}`}
-        className="personal-document-attach-icon"
-        title={`Attach ${uploadLabel}`}
-        aria-label={`Attach ${uploadLabel}`}
-      >
-        <FiUploadCloud />
-      </label>
+      {formData[uploadName] && (
+        <div className="personal-document-selected">
+          <FiCheckCircle />
+          <span title={formData[uploadName]?.name}>
+            {formData[uploadName]?.name}
+          </span>
+        </div>
+      )}
     </div>
+  );
 
-    {formData[uploadName] && (
-      <div className="personal-document-selected">
-        <FiCheckCircle />
-        <span title={formData[uploadName]?.name}>
-          {formData[uploadName]?.name}
-        </span>
-      </div>
-    )}
-  </div>
-);
+  const renderSelectWithUpload = (
+    label,
+    name,
+    values,
+    uploadName,
+    uploadLabel,
+  ) => (
+    <div className="hrms-form-group personal-document-field" key={name}>
+      <div className="personal-document-field-row">
+        <div className="personal-document-input">
+          <FormSelect
+            label={label}
+            name={name}
+            value={getValue(formData[name])}
+            onChange={handleChange}
+            options={optionsFrom(values)}
+            error={errors[name]}
+          />
+        </div>
 
-const renderSelectWithUpload = (
-  label,
-  name,
-  values,
-  uploadName,
-  uploadLabel
-) => (
-  <div className="hrms-form-group personal-document-field" key={name}>
-    <div className="personal-document-field-row">
-      <div className="personal-document-input">
-        <FormSelect
-          label={label}
-          name={name}
-          value={getValue(formData[name])}
-          onChange={handleChange}
-          options={optionsFrom(values)}
-          error={errors[name]}
+        <input
+          id={`upload-${uploadName}`}
+          type="file"
+          name={uploadName}
+          accept="image/png,image/jpeg,image/jpg,application/pdf"
+          className="personal-document-hidden-input"
+          onChange={handleUpload}
         />
+
+        <label
+          htmlFor={`upload-${uploadName}`}
+          className="personal-document-attach-icon"
+          title={`Attach ${uploadLabel}`}
+          aria-label={`Attach ${uploadLabel}`}
+        >
+          <FiUploadCloud />
+        </label>
       </div>
 
-      <input
-        id={`upload-${uploadName}`}
-        type="file"
-        name={uploadName}
-        accept="image/png,image/jpeg,image/jpg,application/pdf"
-        className="personal-document-hidden-input"
-        onChange={handleUpload}
-      />
-
-      <label
-        htmlFor={`upload-${uploadName}`}
-        className="personal-document-attach-icon"
-        title={`Attach ${uploadLabel}`}
-        aria-label={`Attach ${uploadLabel}`}
-      >
-        <FiUploadCloud />
-      </label>
+      {formData[uploadName] && (
+        <div className="personal-document-selected">
+          <FiCheckCircle />
+          <span title={formData[uploadName]?.name}>
+            {formData[uploadName]?.name}
+          </span>
+        </div>
+      )}
     </div>
-
-    {formData[uploadName] && (
-      <div className="personal-document-selected">
-        <FiCheckCircle />
-        <span title={formData[uploadName]?.name}>
-          {formData[uploadName]?.name}
-        </span>
-      </div>
-    )}
-  </div>
-);
-
+  );
 
   const profileImage = photoPreview || employeePhoto;
 
@@ -472,11 +463,7 @@ const renderSelectWithUpload = (
       )}
 
       <div className="hrms-form-container personal-page">
-        <form
-          className="personal-form"
-          onSubmit={handleSubmit}
-          noValidate
-        >
+        <form className="personal-form" onSubmit={handleSubmit} noValidate>
           {/* =================================================
               WELCOME / ONBOARDING HEADER
           ================================================= */}
@@ -501,10 +488,7 @@ const renderSelectWithUpload = (
 
             <div className="personal-welcome-avatar">
               {profileImage ? (
-                <img
-                  src={profileImage}
-                  alt={`${employeeName} profile`}
-                />
+                <img src={profileImage} alt={`${employeeName} profile`} />
               ) : (
                 <div className="personal-avatar-placeholder">
                   <img src="/images/user-icon.jpg" alt="User" />
@@ -517,9 +501,7 @@ const renderSelectWithUpload = (
                 aria-label="Edit profile photo"
                 title="Edit profile photo"
                 onClick={() =>
-                  document
-                    .getElementById("personal-photo-upload")
-                    ?.click()
+                  document.getElementById("personal-photo-upload")?.click()
                 }
               >
                 <FiEdit2 />
@@ -539,8 +521,7 @@ const renderSelectWithUpload = (
 
             <div className="personal-welcome-copy">
               <h2>
-                Hello {employeeName}!{" "}
-                <span aria-hidden="true">👋</span>
+                Hello {employeeName}! <span aria-hidden="true">👋</span>
               </h2>
 
               <p>
@@ -585,8 +566,8 @@ const renderSelectWithUpload = (
                   <div>
                     <h3>Personal Information</h3>
                     <p>
-                      Keep your contact, personal and identification details
-                      up to date.
+                      Keep your contact, personal and identification details up
+                      to date.
                     </p>
                   </div>
                 </div>
@@ -596,28 +577,28 @@ const renderSelectWithUpload = (
                     "Personal Email ID",
                     "personalEmailId",
                     "Enter email address",
-                    { type: "email" }
+                    { type: "email" },
                   )}
 
                   {renderInput(
                     "Emergency No.",
                     "emergencyNo",
                     "Enter emergency number",
-                    { type: "tel", required: true }
+                    { type: "tel", required: true },
                   )}
 
                   {renderInput(
                     "WhatsApp No.",
                     "whatsAppNo",
                     "Enter WhatsApp number",
-                    { type: "tel" }
+                    { type: "tel" },
                   )}
 
                   {renderSelect(
                     "Gender",
                     "gender",
                     ["Male", "Female", "Other"],
-                    { required: true }
+                    { required: true },
                   )}
 
                   {renderDate("Birth Date", "birthDate", {
@@ -665,13 +646,13 @@ const renderSelectWithUpload = (
                     "physicalDisability",
                     ["Yes", "No"],
                     "physicalDisabilityCertificate",
-                    "Physical Disability Certificate"
+                    "Physical Disability Certificate",
                   )}
 
                   {renderSelect(
                     "Physical Disability Type",
                     "physicalDisabilityType",
-                    ["Locomotor", "Visual", "Hearing", "Other"]
+                    ["Locomotor", "Visual", "Hearing", "Other"],
                   )}
 
                   {renderInputWithUpload(
@@ -680,23 +661,20 @@ const renderSelectWithUpload = (
                     "Enter passport number",
                     "passportDocument",
                     "Passport",
-                    { required: true }
+                    { required: true },
                   )}
 
-                  {renderDate(
-                    "Passport Expiry Date",
-                    "passportExpiryDate"
-                  )}
+                  {renderDate("Passport Expiry Date", "passportExpiryDate")}
 
                   {renderInput(
                     "Driving Licence No.",
                     "drivingLicenceNo",
-                    "Enter driving licence number"
+                    "Enter driving licence number",
                   )}
 
                   {renderDate(
                     "Driving Licence Expiry Date",
-                    "drivingLicenceExpiryDate"
+                    "drivingLicenceExpiryDate",
                   )}
                 </div>
               </section>
@@ -712,8 +690,8 @@ const renderSelectWithUpload = (
                   <div>
                     <h3>Identity Information</h3>
                     <p>
-                      Enter your identity details exactly as mentioned on
-                      your documents.
+                      Enter your identity details exactly as mentioned on your
+                      documents.
                     </p>
                   </div>
                 </div>
@@ -728,13 +706,13 @@ const renderSelectWithUpload = (
                     {
                       required: true,
                       maxLength: 12,
-                    }
+                    },
                   )}
 
                   {renderInput(
                     "Name As Per Aadhaar",
                     "nameAsPerAadhaar",
-                    "Enter name as per Aadhaar"
+                    "Enter name as per Aadhaar",
                   )}
 
                   <div className="hrms-form-group personal-identity-checkbox d-flex">
@@ -753,7 +731,7 @@ const renderSelectWithUpload = (
                     {
                       type: "tel",
                       required: true,
-                    }
+                    },
                   )}
 
                   {renderInputWithUpload(
@@ -765,7 +743,7 @@ const renderSelectWithUpload = (
                     {
                       required: true,
                       maxLength: 10,
-                    }
+                    },
                   )}
 
                   <div className="hrms-form-group personal-identity-checkbox d-flex">
@@ -780,7 +758,7 @@ const renderSelectWithUpload = (
                   {renderInput(
                     "Name As Per PAN",
                     "nameAsPerPan",
-                    "Enter name as per PAN"
+                    "Enter name as per PAN",
                   )}
                 </div>
               </section>
@@ -819,13 +797,9 @@ const renderSelectWithUpload = (
                         : "Upload Signature"}
                     </strong>
 
-                    <span>
-                      Click to browse your signature image
-                    </span>
+                    <span>Click to browse your signature image</span>
 
-                    <small>
-                      PNG or JPG · Recommended: clear signature
-                    </small>
+                    <small>PNG or JPG · Recommended: clear signature</small>
                   </label>
 
                   <input
@@ -841,8 +815,7 @@ const renderSelectWithUpload = (
                     <div
                       className="personal-upload-selected"
                       title={
-                        formData.signature?.name ||
-                        "Signature already uploaded"
+                        formData.signature?.name || "Signature already uploaded"
                       }
                     >
                       <FiCheckCircle />
@@ -890,9 +863,7 @@ const renderSelectWithUpload = (
 
                       <div>
                         <strong>Accurate Information</strong>
-                        <p>
-                          Keep your employee details correct.
-                        </p>
+                        <p>Keep your employee details correct.</p>
                       </div>
                     </div>
 
@@ -903,9 +874,7 @@ const renderSelectWithUpload = (
 
                       <div>
                         <strong>Easy Updates</strong>
-                        <p>
-                          Make changes whenever you need.
-                        </p>
+                        <p>Make changes whenever you need.</p>
                       </div>
                     </div>
 
@@ -916,18 +885,14 @@ const renderSelectWithUpload = (
 
                       <div>
                         <strong>Complete Profile</strong>
-                        <p>
-                          Build a better employee profile.
-                        </p>
+                        <p>Build a better employee profile.</p>
                       </div>
                     </div>
                   </div>
 
                   <div className="personal-profile-note">
                     <FiShield />
-                    <span>
-                      Your information stays secure with us.
-                    </span>
+                    <span>Your information stays secure with us.</span>
                   </div>
                 </div>
               </section>

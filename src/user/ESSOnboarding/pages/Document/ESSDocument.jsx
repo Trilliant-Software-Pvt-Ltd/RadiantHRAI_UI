@@ -230,7 +230,8 @@ function ESSDocument({ employee, onBackToList }) {
           </div>
 
           {feedback.message && (
-            <div className={`dv-upload-feedback ${feedback.type}`}
+            <div
+              className={`dv-upload-feedback ${feedback.type}`}
               role={feedback.type === "error" ? "alert" : "status"}
             >
               {feedback.type === "success" ? <FiCheckCircle /> : <FiX />}
@@ -316,7 +317,7 @@ function ESSDocument({ employee, onBackToList }) {
                                 handleDownload(doc);
                               }}
                             >
-                              <FiDownload /> 
+                              <FiDownload />
                             </button>
                           </div>
                         </td>
@@ -436,7 +437,7 @@ function ESSDocument({ employee, onBackToList }) {
                 >
                   <FiEye /> View Document
                 </button>
-                
+
                 <button
                   type="button"
                   className="dv-download-button dv-download-full"
