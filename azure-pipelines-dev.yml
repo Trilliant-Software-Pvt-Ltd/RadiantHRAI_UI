@@ -1,0 +1,245 @@
+
+trigger:
+  branches:
+    include:
+      - main
+
+pr: none
+
+variables:
+  siteName: 'RadiantHRAI-UI-Dev'
+  appPoolName: 'RadiantHRAI-UI-Dev'
+  deploymentPath: 'C:\inetpub\wwwroot\RadiantHRAI-UI-Dev'
+  artifactName: 'ui-dev-drop'
+
+stages:
+
+# ==========================================
+# STAGE 1: BUILD REACT APPLICATION
+# ==========================================
+- stage: Build
+  displayName: Build React Dev UI
+
+  jobs:
+  - job: BuildUI
+    displayName: Build and Publish Dev UI
+
+    pool:
+      name: Default
+      demands:
+        - Agent.Name -equals RadiantHRAI-Dev-IIS-Agent
+
+    steps:
+    - checkout: self
+      clean: true
+
+    - task: NodeTool@0
+      displayName: Install Node.js 22
+      inputs:
+        versionSpec: '22.x'
+
+    - script: npm ci
+      displayName: Install Dependencies
+
+    - script: npm run build
+      displayName: Build React Dev Application
+      env:
+        VITE_API_BASE_URL_LOGIN: 'https://aiapi.radianthr.in/api'
+        VITE_API_BASE_URL_MODULES: 'https://aiapi.radianthr.in/api/core-settings'
+        VITE_API_BASE_URL_ONBOARDING: 'https://aiapi.radianthr.in/api/onboarding'
+        VITE_API_BASE_URL: 'https://aiapi.radianthr.in/api/screen-config'
+        VITE_API_BASE_URL_MENU: 'https://aiapi.radianthr.in/api/authorization'
+        VITE_API_BASE_URL_ADMIN_ATTENDANCE: 'https://aiapi.radianthr.in/api/attendance'
+        VITE_API_BASE_URL_PAYROLL: 'https://aiapi.radianthr.in/api/payroll'
+        VITE_CLIENT_ID: 'AI'
+
+    - task: PowerShell@2
+      displayName: Validate React Build
+      inputs:
+        targetType: inline
+        script: |
+          $ErrorActionPreference = "Stop"
+
+          $dist = "$(Build.SourcesDirectory)\dist"
+
+          if (!(Test-Path "$dist\index.html")) {
+              throw "React index.html not found!"
+          }
+
+          if (!(Test-Path "$dist\web.config")) {
+              throw "React web.config not found!"
+          }
+
+          Write-Host "React build validation successful."
+
+    - task: PublishPipelineArtifact@1
+      displayName: Publish React Dev Artifact
+      inputs:
+        targetPath: '$(Build.SourcesDirectory)/dist'
+        artifact: '$(artifactName)'
+        publishLocation: 'pipeline'
+
+
+# ==========================================
+# STAGE 2: DEPLOY DEV UI TO IIS
+# ==========================================
+- stage: Deploy
+  displayName: Deploy React Dev UI to IIS
+  dependsOn: Build
+  condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+
+  jobs:
+  - deployment: DeployUI
+    displayName: Deploy Dev UI to IIS Server
+
+    environment: RadiantHRAI-UI-Dev
+
+    pool:
+      name: Default
+      demands:
+        - Agent.Name -equals RadiantHRAI-Dev-IIS-Agent
+
+    strategy:
+      runOnce:
+        deploy:
+          steps:
+
+          - download: none
+
+          - download: current
+            artifact: $(artifactName)
+
+          - task: PowerShell@2
+            displayName: Deploy React Dev UI to IIS
+            inputs:
+              targetType: inline
+              script: |
+                $ErrorActionPreference = "Stop"
+
+                $siteName = "$(siteName)"
+                $appPool = "$(appPoolName)"
+
+                $source = "$(Pipeline.Workspace)\$(artifactName)"
+                $destination = "$(deploymentPath)"
+
+                $appcmd = "$env:windir\System32\inetsrv\appcmd.exe"
+
+                # Validate AppCmd
+                if (!(Test-Path $appcmd)) {
+                    throw "IIS AppCmd.exe not found!"
+                }
+
+                # Validate build
+                if (!(Test-Path "$source\index.html")) {
+                    throw "React index.html not found!"
+                }
+
+                if (!(Test-Path "$source\web.config")) {
+                    throw "web.config not found!"
+                }
+
+                # Validate destination
+                if (!(Test-Path $destination -PathType Container)) {
+                    throw "Dev deployment directory not found!"
+                }
+
+                # Protect existing Testing environment
+                if ($destination -ne "C:\inetpub\wwwroot\RadiantHRAI-UI-Dev") {
+                    throw "Invalid Dev deployment destination!"
+                }
+
+                # Validate IIS website
+                $site = & $appcmd list site "$siteName" /text:name
+
+                if ($LASTEXITCODE -ne 0 -or $site -ne $siteName) {
+                    throw "Dev IIS website not found!"
+                }
+
+                # Validate application pool
+                $pool = & $appcmd list apppool "$appPool" /text:name
+
+                if ($LASTEXITCODE -ne 0 -or $pool -ne $appPool) {
+                    throw "Dev application pool not found!"
+                }
+
+                # Validate IIS physical path
+                $iisPath = & $appcmd list vdir "$siteName/" /text:physicalPath
+
+                if ($LASTEXITCODE -ne 0 -or $iisPath -ne $destination) {
+                    throw "IIS physical path does not match Dev deployment path!"
+                }
+
+                # Deploy React application
+                Write-Host "Deploying React Dev UI..."
+                Write-Host "Source: $source"
+                Write-Host "Destination: $destination"
+
+                & robocopy $source $destination /MIR /R:3 /W:5
+
+                $copyResult = $LASTEXITCODE
+
+                if ($copyResult -ge 8) {
+                    throw "Robocopy failed with exit code: $copyResult"
+                }
+
+                Write-Host "React Dev files copied successfully."
+
+                # Check application pool
+                $poolState = & $appcmd list apppool "$appPool" /text:state
+
+                if ($LASTEXITCODE -ne 0) {
+                    throw "Unable to read application pool state!"
+                }
+
+                Write-Host "Application Pool State: $poolState"
+
+                if ($poolState -eq "Stopped") {
+                    & $appcmd start apppool "$appPool"
+
+                    if ($LASTEXITCODE -ne 0) {
+                        throw "Failed to start Dev application pool!"
+                    }
+                }
+
+                # Check website
+                $siteState = & $appcmd list site "$siteName" /text:state
+
+                if ($LASTEXITCODE -ne 0) {
+                    throw "Unable to read IIS website state!"
+                }
+
+                Write-Host "Website State: $siteState"
+
+                if ($siteState -eq "Stopped") {
+                    & $appcmd start site "$siteName"
+
+                    if ($LASTEXITCODE -ne 0) {
+                        throw "Failed to start Dev IIS website!"
+                    }
+                }
+
+                Write-Host "Dev deployment completed successfully."
+
+                exit 0
+
+          - task: PowerShell@2
+            displayName: Verify Dev IIS Deployment
+            inputs:
+              targetType: inline
+              script: |
+                $ErrorActionPreference = "Stop"
+
+                $url = "http://localhost:8192/"
+
+                $response = Invoke-WebRequest `
+                    -Uri $url `
+                    -UseBasicParsing `
+                    -TimeoutSec 30
+
+                if ($response.StatusCode -ne 200) {
+                    throw "Dev UI smoke test failed!"
+                }
+
+                Write-Host "HTTP Status: $($response.StatusCode)"
+                Write-Host "Dev UI deployment verified."
+                Write-Host "Public URL: https://aidev.radianthr.in/"
