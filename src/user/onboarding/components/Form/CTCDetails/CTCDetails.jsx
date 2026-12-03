@@ -287,7 +287,7 @@ function CTCDetails({ employee = {}, onBackToList }) {
       netPay,
     };
 
-    console.log("CTC Details:", payload);
+    // console.log("CTC Details:", payload);
     alert("CTC details are ready to save.");
   };
 

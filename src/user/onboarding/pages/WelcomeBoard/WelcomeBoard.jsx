@@ -294,7 +294,7 @@ function WelcomeBoard() {
 
   const [employees, setEmployees] = useState([]);
 
-  const [employeeLoading, setEmployeeLoading] = useState(false);
+  const [employeeLoading, setEmployeeLoading] = useState(true);
   const [employeeError, setEmployeeError] = useState("");
   const [dropdownError, setDropdownError] = useState("");
 
@@ -433,7 +433,7 @@ function WelcomeBoard() {
   ======================================================= */
 
   const handleDeleteEmployee = (employee) => {
-    console.log("Delete employee:", employee);
+    // console.log("Delete employee:", employee);
   };
 
 
@@ -643,7 +643,7 @@ function WelcomeBoard() {
         show={showAddEmployee}
         onClose={() => setShowAddEmployee(false)}
         onSubmit={async (candidate) => {
-          console.log("New candidate:", candidate);
+          // console.log("New candidate:", candidate);
 
           await fetchEmployees();
         }}
