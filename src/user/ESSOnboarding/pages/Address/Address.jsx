@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import {
   FiMapPin,
@@ -156,7 +157,7 @@ function Address({ employee, onBackToList, onSave }) {
           <div className="employee-address-pin-row">
             <div className="flex-grow-1">
               <FormInput
-                label="Pin Code"
+                label="Postal Code"
                 name={`${section}-pinCode`}
                 type="number"
                 value={data.pinCode}
@@ -166,9 +167,10 @@ function Address({ employee, onBackToList, onSave }) {
                 error={errors[`${schemaSection}.pinCode`]}
               />
             </div>
+
             <button
               type="button"
-              className="hrms-icon-button"
+              className="employee-address-search"
               aria-label="Search pin code"
               title="Search pin code"
               onClick={() => {
@@ -229,7 +231,6 @@ function Address({ employee, onBackToList, onSave }) {
 
   return (
     <form className="employee-address-page" onSubmit={handleSave} noValidate>
-      {/* ADDRESS DETAILS */}
       <div className="employee-address-main-card">
         <div className="employee-address-section-heading">
           <div className="employee-address-heading-left">
@@ -241,6 +242,7 @@ function Address({ employee, onBackToList, onSave }) {
               <p>{employeeInformation}</p>
             </div>
           </div>
+
           <div className="hrms-form-header-actions">
             <FormButton
               type="button"
@@ -250,6 +252,7 @@ function Address({ employee, onBackToList, onSave }) {
               <FiArrowLeft />
               Back
             </FormButton>
+
             <FormToggleBtn
               isOpen={isAddressOpen}
               onClick={() => setIsAddressOpen((prev) => !prev)}
@@ -263,7 +266,6 @@ function Address({ employee, onBackToList, onSave }) {
           }`}
         >
           <div className="employee-address-main-body">
-            {/* PERMANENT ADDRESS */}
             <section className="employee-address-item-card">
               <div className="employee-address-item-header">
                 <div className="employee-address-item-title">
@@ -277,12 +279,12 @@ function Address({ employee, onBackToList, onSave }) {
                 </div>
                 <span className="employee-address-tag">Primary address</span>
               </div>
+
               <div className="employee-address-item-body">
                 {renderAddressFields(permanentAddress, "permanent")}
               </div>
             </section>
 
-            {/* PRESENT ADDRESS */}
             <section className="employee-address-item-card">
               <div className="employee-address-item-header employee-address-present-header">
                 <div className="employee-address-item-title">
@@ -294,6 +296,7 @@ function Address({ employee, onBackToList, onSave }) {
                     <p>Where you currently reside</p>
                   </div>
                 </div>
+
                 <button
                   type="button"
                   className={`employee-address-same-button ${
@@ -305,11 +308,12 @@ function Address({ employee, onBackToList, onSave }) {
                   {sameAddress ? "Same as Permanent" : "Same as Above"}
                 </button>
               </div>
+
               <div className="employee-address-item-body">
                 {renderAddressFields(presentAddress, "present", true)}
               </div>
             </section>
-            {/* FOOTER */}
+
             <div className="employee-address-footer">
               <FormButton type="submit" variant="primary">
                 Save & Next

@@ -301,7 +301,6 @@ function ESSDocument({ employee, onBackToList }) {
                               }}
                             >
                               {hasFile ? <FiRefreshCw /> : <FiUploadCloud />}
-                              {hasFile ? "Replace" : "Upload"}
                             </button>
                             <button
                               type="button"
@@ -317,7 +316,7 @@ function ESSDocument({ employee, onBackToList }) {
                                 handleDownload(doc);
                               }}
                             >
-                              <FiDownload /> Download
+                              <FiDownload /> 
                             </button>
                           </div>
                         </td>

@@ -1,3 +1,4 @@
+
 /* =========================================================
    EMPLOYEE ADDRESS - NOMINEE / EMPLOYEE BANK VISUAL STYLE
 ========================================================= */
@@ -10,7 +11,6 @@
   color: #344054;
   font-size: 12px;
 }
-
 
 /* MAIN CARD */
 
@@ -185,31 +185,42 @@
   min-width: 0;
 }
 
+/* POSTAL CODE INPUT + SEARCH BUTTON */
+
 .employee-address-pin-row {
   display: flex;
   align-items: flex-end;
-  gap: 8px;
+  gap: 0;
 }
 
+/* Remove the adjoining right-side input corner */
+.employee-address-pin-row .flex-grow-1 input {
+  border-top-right-radius: 0 !important;
+  border-bottom-right-radius: 0 !important;
+}
+
+/* Search button attached to the input */
 .employee-address-search {
   width: 37px;
-  height: 37px;
-  flex: 0 0 37px;
+  height: 35px;
+  flex: 0 0 35px;
   margin-bottom: 1px;
+  margin-left: -1px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   border: 1px solid #dcd8fb;
-  border-radius: 7px;
-  background: #f5f3ff;
-  color: #6546d8;
+  border-left: 0;
+  border-radius: 0 7px 7px 0;
+  background: #edf5ff;
+  color: #2f80ed;
   cursor: pointer;
   transition: all 0.2s ease;
 }
 
 .employee-address-search:hover {
-  border-color: #6546d8;
-  background: #6546d8;
+  border-color: #2f80ed;
+  background: #2f80ed;
   color: #fff;
 }
 
