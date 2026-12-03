@@ -102,7 +102,7 @@
 
 .rps-card-heading-copy h2 {
   margin: 0;
-  font-size: .98rem;
+  font-size: 13px;
 }
 
 .rps-card-heading-copy p {
@@ -152,7 +152,7 @@
 
 .rps-summary-fields dd {
   margin: 4px 0 0;
-  font-size: .86rem;
+  font-size: 12px;
   font-weight: 400;
   overflow-wrap: anywhere;
 }
