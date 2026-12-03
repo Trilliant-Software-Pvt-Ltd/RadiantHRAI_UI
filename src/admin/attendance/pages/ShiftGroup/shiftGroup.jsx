@@ -19,6 +19,7 @@ import {
 import FormInput from "../../../../../src/common/components/Form/FormInput";
 import FormSelect from "../../../../../src/common/components/Form/FormSelect";
 import FormButton from "../../../../../src/common/components/Form/FormButton";
+import PageLoader from "../../../../common/components/Loader/PageLoader";
 import FormToggleButton from "../../../../common/components/FormToggleBtn/FormToggleBtn";
 import FormToggleSwitch from "../../../../common/components/FormToggleSwitch/FormToggleSwitch";
 import Toast from "../../../../common/components/Popups/Toast";
@@ -796,13 +797,7 @@ const handleOrganizationChange = (value) => {
 
    const payload = mapCreateShiftGroupPayload(form, context);
 
-console.log("SHIFT GROUP FORM DATA:", form);
-console.log("SHIFT GROUP API PAYLOAD:", payload);
 
-console.log(
-  "SHIFT GROUP API PAYLOAD:",
-  JSON.stringify(payload, null, 2)
-);
     setSaving(true);
     try {
      let result;
@@ -958,6 +953,11 @@ onCreateGroup?.(result);
   /* =======================================================
      RENDER
   ======================================================= */
+
+  if (loadingOrganizations || loadingEntities) {
+    return <PageLoader message="Loading organization and entity data..." />;
+  }
+
   return (
     <>
       {toast && (

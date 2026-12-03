@@ -9,14 +9,14 @@ import axiosClientModule from "../../../api/axiosClientModule";
 
 export const createSubEntityApi = async (payload) => {
   try {
-    console.log("Create Sub Entity payload:", payload);
+  
 
     const response = await axiosClientModule.post(
       "/SubEntity/CreateSubEntity",
       payload
     );
 
-    console.log("Create Sub Entity response:", response.data);
+   
 
     return response.data;
   } catch (error) {

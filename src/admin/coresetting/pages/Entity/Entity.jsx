@@ -8,6 +8,7 @@ import FormButton from "../../../../../src/common/components/Form/FormButton";
 import FormFileUpload from "../../../../../src/common/components/Form/FormFileUpload";
 import FormSelect from "../../../../common/components/Form/FormSelect.jsx";
 import ImageCropModal from "../../../../common/components/ImageCropModal/ImageCropModal.jsx";
+import PageLoader from "../../../../common/components/Loader/PageLoader";
 import Toast from "../../../../common/components/Popups/Toast";
 
 import {
@@ -128,7 +129,9 @@ const Entity = ({ onSave }) => {
   const [organizations, setOrganizations] = useState([]);
   const [organizationsLoading, setOrganizationsLoading] = useState(true);
 
-  const [isLoadingEntity, setIsLoadingEntity] = useState(false);
+  const [isLoadingEntity, setIsLoadingEntity] = useState(
+    Boolean(isEditMode && encryptedId)
+  );
   const [isSaving, setIsSaving] = useState(false);
 
   const previewUrlsRef = useRef(new Set());
@@ -743,16 +746,7 @@ const handleSubmit = async (event) => {
     );
 
     // Log backend validation details
-    console.log(
-      "DTO validation errors:",
-      errorData?.errors?.Dto
-    );
-
-    console.log(
-      "EncryptedId validation errors:",
-      errorData?.errors?.EncryptedId
-    );
-
+ 
     // Extract the most useful error message
     const validationMessages = errorData?.errors
       ? Object.values(errorData.errors)
@@ -794,6 +788,10 @@ const handleSubmit = async (event) => {
   // =====================================================
   // RENDER
   // =====================================================
+
+  if (organizationsLoading || (isEditMode && isLoadingEntity)) {
+    return <PageLoader message="Loading entity data..." />;
+  }
 
   return (
     <>

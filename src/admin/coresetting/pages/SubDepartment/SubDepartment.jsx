@@ -10,6 +10,7 @@ import { FiLayers } from "react-icons/fi";
 import FormInput from "../../../../../src/common/components/Form/FormInput";
 import FormSelect from "../../../../common/components/Form/FormSelect.jsx";
 import FormButton from "../../../../common/components/Form/FormButton";
+import PageLoader from "../../../../common/components/Loader/PageLoader";
 import Toast from "../../../../common/components/Popups/Toast";
 
 import {
@@ -426,12 +427,7 @@ const SubDepartment = ({ onSave }) => {
         rdhR0000XIId: Number(formData.rdhR0000XIId),
       };
 
-      console.log(
-        isEdit
-          ? "Subdepartment update payload:"
-          : "Subdepartment create payload:",
-        payload
-      );
+    
 
       const response = isEdit
         ? await updateSubDepartmentApi(
@@ -496,6 +492,10 @@ const SubDepartment = ({ onSave }) => {
   // =====================================================
   // RENDER
   // =====================================================
+
+  if (isLoadingDepartments) {
+    return <PageLoader message="Loading department data..." />;
+  }
 
   return (
     <>

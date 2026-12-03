@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 
+import PageLoader from "./common/components/Loader/PageLoader";
 import AppRoutes from "./routes/AppRoutes";
 import useAuthStore from "./auth/store/authStore";
 
@@ -17,7 +18,12 @@ function App() {
     }, [initializeAuth]);
 
     if (!isInitialized) {
-        return null;
+        return (
+            <PageLoader
+                message="Initializing your session..."
+                fullScreen
+            />
+        );
     }
 
     return <AppRoutes />;

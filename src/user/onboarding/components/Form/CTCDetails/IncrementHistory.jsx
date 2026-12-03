@@ -571,10 +571,10 @@ function IncrementHistory({ employee = {}, onBack }) {
   ========================================================= */
 
   const handleSaveDraft = () => {
-    console.log("Increment draft:", {
-      ...formData,
-      hikeMethod,
-    });
+    // console.log("Increment draft:", {
+    //   ...formData,
+    //   hikeMethod,
+    // });
   };
 
   /* =========================================================

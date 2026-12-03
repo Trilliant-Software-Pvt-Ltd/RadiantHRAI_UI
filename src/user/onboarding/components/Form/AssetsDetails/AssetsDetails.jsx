@@ -177,7 +177,7 @@ function AssetsDetails({ employee, onBackToList, onSave }) {
     if (onSave) {
       onSave(formData);
     } else {
-      console.log("Assets Details:", formData);
+      // console.log("Assets Details:", formData);
     }
   };
 

@@ -288,20 +288,7 @@ export default function SubDepartmentList({
         }
       );
 
-      console.log(
-        "Subdepartment API response:",
-        subDepartmentResponse
-      );
-
-      console.log(
-        "Department lookup:",
-        Array.from(departmentMap.entries())
-      );
-
-      console.log(
-        "Mapped subdepartment rows:",
-        mappedRows
-      );
+  
 
       setSubDepartmentRows(mappedRows);
     } catch (err) {

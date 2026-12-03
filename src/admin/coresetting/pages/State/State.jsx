@@ -7,6 +7,7 @@ import FormInput from "../../../../../src/common/components/Form/FormInput";
 import FormSelect from "../../../../../src/common/components/Form/FormSelect";
 import FormCheckbox from "../../../../../src/common/components/Form/FormCheckbox";
 import FormButton from "../../../../common/components/Form/FormButton";
+import PageLoader from "../../../../common/components/Loader/PageLoader";
 import Toast from "../../../../common/components/Popups/Toast";
 
 import {
@@ -80,7 +81,7 @@ const State = ({
   const [errors, setErrors] = useState({});
   const [toast, setToast] = useState(null);
   const [isSaving, setIsSaving] = useState(false);
-  const [isLoadingCountries, setIsLoadingCountries] = useState(false);
+  const [isLoadingCountries, setIsLoadingCountries] = useState(true);
 
   const showToast = useCallback(
     (message, type = "info", duration = 3000) => {
@@ -281,6 +282,10 @@ const State = ({
       setIsSaving(false);
     }
   };
+
+  if (isLoadingCountries) {
+    return <PageLoader message="Loading country data..." />;
+  }
 
   return (
     <>

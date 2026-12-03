@@ -242,12 +242,7 @@ const Department = ({ onSave }) => {
 
       const payload = mapDepartmentToApi(departmentData);
 
-      console.log(
-        isEdit
-          ? "Department update payload:"
-          : "Department create payload:",
-        payload
-      );
+   
 
       let response;
 
