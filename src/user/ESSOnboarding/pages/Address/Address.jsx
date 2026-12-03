@@ -3,7 +3,6 @@ import {
   FiMapPin,
   FiSearch,
   FiArrowLeft,
-  FiUser,
   FiHome,
   FiMap,
   FiCheckCircle,

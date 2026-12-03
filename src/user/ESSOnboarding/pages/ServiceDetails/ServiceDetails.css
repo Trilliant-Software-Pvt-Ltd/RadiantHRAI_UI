@@ -1,0 +1,824 @@
+/* =========================================================
+   SERVICE DETAILS PAGE - NOMINEE / BANK VISUAL STYLE
+========================================================= */
+
+.service-details-page {
+  --service-primary: #234a75;
+  --service-accent: #6546e8;
+  --service-text: #344054;
+  --service-muted: #8992aa;
+  --service-border: #e7e9f5;
+  --service-soft: #f5f5ff;
+
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  color: var(--service-text);
+  font-size: 12px;
+}
+
+/* =========================================================
+   PAGE HEADING
+========================================================= */
+
+.service-details-page-heading {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin-bottom: 2px;
+  padding: 2px 3px;
+}
+
+.service-details-page-heading-icon {
+  width: 39px;
+  height: 39px;
+  flex: 0 0 39px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #e5e4f5;
+  border-radius: 10px;
+  background: #efedff;
+  color: #6546e8;
+  font-size: 19px;
+}
+
+.service-details-page-heading-content h2 {
+  margin: 0 0 4px;
+  color: #234a75;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.service-details-page-heading-content p {
+  margin: 0;
+  color: #8992aa;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.service-details-employee-header {
+  min-width: 0;
+  margin-left: auto;
+  padding: 7px 12px;
+  border: 1px solid #e7e9f5;
+  border-radius: 8px;
+  background: #fcfcff;
+  text-align: right;
+}
+
+.service-details-employee-header-name {
+  color: #27345f;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.service-details-employee-header-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 3px 10px;
+  margin-top: 3px;
+  color: #8992aa;
+  font-size: 9px;
+  line-height: 1.4;
+}
+
+.service-details-employee-header-meta strong {
+  color: #6546e8;
+  font-weight: 700;
+}
+
+/* =========================================================
+   MAIN LAYOUT
+========================================================= */
+
+.service-details-layout {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1.85fr) minmax(270px, 0.95fr);
+  align-items: start;
+  gap: 13px;
+}
+
+.service-details-left,
+.service-details-right {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+
+/* =========================================================
+   COMMON CARD
+========================================================= */
+
+.service-details-card {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #e4e5f1;
+  border-radius: 9px;
+  background: #fff;
+  box-shadow: 0 2px 9px rgba(34, 48, 100, 0.035);
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.service-details-card-heading {
+  min-height: 58px;
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 1px solid #e9e8f6;
+  background: linear-gradient(100deg, #f6f5ff, #fff);
+}
+
+.service-details-card-heading-icon {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  background: #efedff;
+  color: #6546e8;
+  font-size: 16px;
+}
+
+.service-details-card-heading h3 {
+  margin: 0 0 3px;
+  color: #27345f;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.service-details-card-heading p {
+  margin: 0;
+  color: #8992aa;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+/* =========================================================
+   SECURITY QUESTION CARD
+========================================================= */
+
+.service-security-card {
+  padding-bottom: 13px;
+}
+
+.service-security-content {
+  display: grid;
+  grid-template-columns: minmax(125px, 0.65fr) minmax(0, 1.5fr);
+  align-items: center;
+  gap: 15px;
+  padding: 13px 15px 5px;
+}
+
+.service-security-illustration {
+  min-width: 0;
+  height: 135px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-right: 13px;
+  border-right: 1px solid #e9e8f1;
+}
+
+.service-security-illustration img {
+  width: 100%;
+  max-width: 155px;
+  height: 125px;
+  object-fit: contain;
+}
+
+.service-security-fields {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.service-security-fields .hrms-form-group {
+  min-width: 0;
+  margin-bottom: 0;
+}
+
+/* =========================================================
+   RESET PASSWORD LINK
+========================================================= */
+
+.service-reset-link-row {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 10px 15px 0;
+}
+
+.service-reset-link-button {
+  min-height: 35px;
+  flex: 0 0 auto;
+  padding: 7px 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 1px solid #ded9ff;
+  border-radius: 7px;
+  background: #f5f3ff;
+  color: #5940d8;
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.service-reset-link-button svg {
+  font-size: 14px;
+}
+
+.service-reset-link-button:hover {
+  border-color: #bdb2ff;
+  background: #efedff;
+  color: #4032d7;
+}
+
+.service-reset-link-info {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #8992aa;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.service-reset-link-info svg {
+  flex: 0 0 auto;
+  color: #7d86a0;
+  font-size: 13px;
+}
+
+/* =========================================================
+   TWO FACTOR AUTHENTICATION
+========================================================= */
+
+.service-two-factor-card {
+  padding-bottom: 12px;
+}
+
+.service-two-factor-content {
+  display: grid;
+  grid-template-columns: minmax(125px, 0.65fr) minmax(0, 1.5fr);
+  align-items: center;
+  gap: 15px;
+  padding: 10px 15px 3px;
+}
+.service-two-factor-label {
+  color: #344054;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.service-two-factor-illustration {
+  min-width: 0;
+  height: 120px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-right: 13px;
+  border-right: 1px solid #e9e8f1;
+}
+
+.service-two-factor-illustration img {
+  width: 100%;
+  max-width: 155px;
+  height: 115px;
+  object-fit: contain;
+}
+
+.service-two-factor-settings {
+  min-width: 0;
+  padding: 5px 0;
+}
+
+/* TOGGLE - FormToggleSwitch component */
+
+.service-two-factor-switch-wrapper {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  gap: 9px;
+  cursor: pointer;
+  user-select: none;
+  color: #344054;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.service-two-factor-switch-wrapper label {
+  margin: 0;
+  color: #344054;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.service-two-factor-switch-wrapper input {
+  cursor: pointer;
+}
+
+.service-two-factor-settings > p {
+  margin: 9px 0 0 45px;
+  color: #8992aa;
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.service-two-factor-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0 0 45px;
+  color: #8992aa;
+  font-size: 10px;
+}
+
+.service-status-dot {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 7px;
+  display: inline-block;
+  border-radius: 50%;
+}
+
+.service-status-dot.enabled {
+  background: #22a477;
+}
+
+.service-status-dot.disabled {
+  background: #a6afbd;
+}
+
+/* =========================================================
+   EMPLOYEE PROFILE CARD
+========================================================= */
+
+.service-employee-profile {
+  position: relative;
+  min-height: 143px;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  padding: 13px 14px;
+  border: 1px solid #e4e5f1;
+  border-radius: 9px;
+  background: linear-gradient(110deg, #f5f4ff, #fafaff);
+  box-shadow: 0 2px 9px rgba(34, 48, 100, 0.035);
+}
+
+.service-employee-profile-info {
+  position: relative;
+  z-index: 2;
+  width: 65%;
+  min-width: 0;
+}
+
+.service-employee-profile-info h3 {
+  margin: 0 0 5px;
+  color: #27345f;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.service-employee-id {
+  display: inline-block;
+  margin-bottom: 5px;
+  color: #6546e8;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.service-employee-profile-info p {
+  max-width: 190px;
+  margin: 0;
+  color: #8992aa;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.service-employee-profile-image {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 47%;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.service-employee-profile-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: bottom center;
+}
+
+/* =========================================================
+   ACCOUNT OVERVIEW
+========================================================= */
+
+.service-account-card {
+  padding-bottom: 5px;
+}
+
+.service-sidebar-card-heading {
+  min-height: 46px;
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  border-bottom: 1px solid #ececf5;
+  background: linear-gradient(100deg, #fafaff, #fff);
+}
+
+.service-sidebar-card-heading > svg {
+  color: #6546e8;
+  font-size: 16px;
+}
+
+.service-sidebar-card-heading h3 {
+  margin: 0;
+  color: #27345f;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.service-account-list {
+  padding: 3px 13px;
+}
+
+.service-account-row {
+  min-height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 7px;
+  border-bottom: 1px solid #f0f0f6;
+}
+
+.service-account-row:last-child {
+  border-bottom: none;
+}
+
+.service-account-label {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #59657a;
+  font-size: 10px;
+}
+
+.service-account-icon {
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
+  display: grid;
+  place-items: center;
+  color: #6546e8;
+  font-size: 13px;
+}
+
+.service-account-user {
+  color: #269b77;
+}
+
+.service-account-value {
+  color: #526078;
+  font-size: 10px;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.service-active-badge {
+  padding: 4px 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid #d8efdf;
+  border-radius: 20px;
+  background: #effaf4;
+  color: #15966e;
+  font-size: 9px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.service-active-badge svg {
+  font-size: 11px;
+}
+
+/* =========================================================
+   NEED HELP CARD
+========================================================= */
+
+.service-need-help-card {
+  position: relative;
+  min-height: 112px;
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  overflow: hidden;
+  padding: 14px;
+  border: 1px solid #e4e5f1;
+  border-radius: 9px;
+  background: linear-gradient(110deg, #f5f4ff, #fafaff);
+}
+
+.service-need-help-icon {
+  width: 29px;
+  height: 29px;
+  flex: 0 0 29px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  background: #efedff;
+  color: #6546e8;
+  font-size: 14px;
+}
+
+.service-need-help-content {
+  position: relative;
+  z-index: 2;
+  max-width: 76%;
+}
+
+.service-need-help-content h3 {
+  margin: 2px 0 5px;
+  color: #27345f;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.service-need-help-content p {
+  margin: 0;
+  color: #8992aa;
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.service-need-help-image {
+  position: absolute;
+  right: 3px;
+  bottom: 2px;
+  width: 75px;
+  height: 80px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.9;
+}
+
+.service-need-help-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* =========================================================
+   FOOTER
+========================================================= */
+
+.service-details-footer {
+  min-height: 55px;
+  padding: 9px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border: 1px solid #e7e9f5;
+  border-radius: 9px;
+  background: #fcfcff;
+}
+
+.service-details-security-note {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #8992aa;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.service-details-security-note-icon {
+  width: 27px;
+  height: 27px;
+  flex: 0 0 27px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  background: #efedff;
+  color: #6546e8;
+  font-size: 13px;
+}
+
+.service-details-footer-actions {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+
+/* =========================================================
+   RESPONSIVE - TABLET
+========================================================= */
+
+@media (max-width: 900px) {
+  .service-details-layout {
+    grid-template-columns: minmax(0, 1.5fr) minmax(240px, 0.9fr);
+    gap: 10px;
+  }
+
+  .service-details-left,
+  .service-details-right {
+    gap: 10px;
+  }
+
+  .service-security-content,
+  .service-two-factor-content {
+    grid-template-columns: minmax(100px, 0.55fr) minmax(0, 1.5fr);
+    gap: 10px;
+    padding-left: 11px;
+    padding-right: 11px;
+  }
+
+  .service-security-illustration,
+  .service-two-factor-illustration {
+    padding-right: 9px;
+  }
+
+  .service-reset-link-row {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .service-reset-link-info {
+    padding-left: 0;
+  }
+
+  .service-employee-profile {
+    min-height: 130px;
+    padding: 11px;
+  }
+}
+
+/* =========================================================
+   RESPONSIVE - MOBILE
+========================================================= */
+
+@media (max-width: 650px) {
+  .service-details-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .service-details-left,
+  .service-details-right {
+    gap: 10px;
+  }
+
+  .service-details-page-heading {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .service-details-employee-header {
+    width: 100%;
+    margin-left: 0;
+    text-align: left;
+  }
+
+  .service-details-employee-header-meta {
+    justify-content: flex-start;
+  }
+
+  .service-details-page-heading-icon {
+    width: 34px;
+    height: 34px;
+    flex-basis: 34px;
+    font-size: 16px;
+  }
+
+  .service-details-page-heading-content h2 {
+    font-size: 13px;
+  }
+
+  .service-details-page-heading-content p {
+    font-size: 10px;
+  }
+
+  .service-details-card-heading {
+    padding: 10px;
+  }
+
+  .service-security-content,
+  .service-two-factor-content {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    padding: 10px 12px 3px;
+  }
+
+  .service-security-illustration,
+  .service-two-factor-illustration {
+    height: 105px;
+    padding: 0 0 8px;
+    border-right: none;
+    border-bottom: 1px solid #e9e8f1;
+  }
+
+  .service-security-illustration img,
+  .service-two-factor-illustration img {
+    max-width: 130px;
+    height: 100px;
+  }
+
+  .service-reset-link-row {
+    padding: 10px 12px 0;
+  }
+
+  .service-reset-link-button {
+    width: 100%;
+  }
+
+  .service-two-factor-settings > p,
+  .service-two-factor-status {
+    margin-left: 0;
+  }
+
+  .service-employee-profile {
+    min-height: 130px;
+  }
+
+  .service-details-footer {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .service-details-footer-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+
+  
+}
+
+/* =========================================================
+   RESPONSIVE - SMALL MOBILE
+========================================================= */
+
+@media (max-width: 420px) {
+  .service-details-card-heading {
+    align-items: flex-start;
+  }
+
+  .service-employee-profile-info {
+    width: 65%;
+  }
+
+  .service-employee-profile-image {
+    width: 43%;
+  }
+
+  .service-employee-profile-info h3 {
+    font-size: 12px;
+  }
+
+  .service-account-row {
+    gap: 5px;
+  }
+
+  .service-account-label {
+    gap: 5px;
+  }
+
+  .service-need-help-content {
+    max-width: 78%;
+  }
+
+  .service-need-help-image {
+    width: 65px;
+  }
+
+  .service-details-security-note {
+    align-items: flex-start;
+  }
+}

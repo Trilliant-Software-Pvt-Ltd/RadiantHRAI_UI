@@ -27,6 +27,7 @@ import Address from "../Address/Address";
 import Bank from "../Bank/Bank";
 import Nominee from "../Nominee/Nominee";
 import Personal from "../Personal/Personal";
+import ServiceDetails from "../ServiceDetails/ServiceDetails";
 // =====================================================
 // GET LOGGED-IN EMPLOYEE
 // =====================================================
@@ -195,7 +196,7 @@ const journeyTasksByStep = {
       description: "View your service details",
       action: "Start",
       completed: false,
-      section: "Service Details",
+      route: "/ess-onboarding/service-details",
     },
     {
       id: 2,
@@ -341,6 +342,8 @@ const handleTaskClick = (task) => {
     setActiveForm("address");
   } else if (task.route === "/ess-onboarding/bank") {
     setActiveForm("bank");
+    } else if (task.route === "/ess-onboarding/service-details") {
+    setActiveForm("service-details");
   } else {
     console.info(
       "Onboarding section will be available soon:",
@@ -393,6 +396,9 @@ const handleTaskClick = (task) => {
 
         case "address":
         return <Address {...commonProps} />;
+
+      case "service-details":
+        return <ServiceDetails {...commonProps} />;
 
       case "statutory":
         return <StatutoryDetails {...commonProps} />;
