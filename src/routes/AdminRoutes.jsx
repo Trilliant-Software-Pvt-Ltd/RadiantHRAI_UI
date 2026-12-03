@@ -69,7 +69,7 @@ import WFH from "../admin/attendance/pages/WFH/wfh.jsx";
 import Outdoor from "../admin/attendance/pages/Outdoor/outdoor.jsx";
 import PunchMissing from "../admin/attendance/pages/PunchMissing/punchMissing.jsx";
 
-import AttendancePolicy from "../admin/attendance/pages/AttendancePolicy/attendancePolicy.jsx";
+import AttendancePolicy from "../admin/attendance/pages/AttendancePolicy/AttendancePolicy.jsx";
 import AttendancePolicyList from "../admin/attendance/pages/AttendancePolicy/attendancePolicyList.jsx";
 
 import SiteRegistration from "../admin/attendance/pages/SiteRegistration/SiteRegistration.jsx";
@@ -387,7 +387,7 @@ const AdminRoutes = (
       element={<SubDepartmentList />}
     />
     <Route
-      path="/admin/coresettings/subdepartment/add"
+      path="/admin/coresettings/sub-department/add"
       element={<SubDepartment />}
     />
 

@@ -358,7 +358,7 @@ export default function SubDepartmentList({
       return;
     }
 
-    navigate("/admin/coresettings/subdepartment/add", {
+    navigate("/admin/coresettings/sub-department/add", {
       state: {
         mode: "add",
         subDepartment: null,
