@@ -95,11 +95,22 @@
   color: #a96318;
 }
 
-.rps-card-heading h2 {
+.rps-card-heading-copy {
   flex: 1;
-  min-width: 140px;
+  min-width: min(100%, 140px);
+}
+
+.rps-card-heading-copy h2 {
   margin: 0;
   font-size: .98rem;
+}
+
+.rps-card-heading-copy p {
+  margin: 3px 0 0;
+  color: #64748a;
+  font-size: .75rem;
+  font-weight: 400;
+  line-height: 1.4;
 }
 
 .rps-card-body {
@@ -136,12 +147,13 @@
 .rps-summary-fields dt {
   color: #64748a;
   font-size: .75rem;
+  font-weight: 400;
 }
 
 .rps-summary-fields dd {
   margin: 4px 0 0;
   font-size: .86rem;
-  font-weight: 650;
+  font-weight: 400;
   overflow-wrap: anywhere;
 }
 
@@ -208,7 +220,7 @@
 
 .rps-tax-preview > div { flex: 1; }
 .rps-tax-preview p { margin: 3px 0 0; color: #64748a; }
-.rps-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.rps-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .rps-table-card h3 { margin: 0; }
 
 .rps-art {
@@ -301,17 +313,8 @@
   border-top: 1px solid #d8e2ec;
 }
 
-.rps-savebar {
-  padding: 12px 14px;
-  border: 1px solid var(--rps-border);
-  border-radius: 10px;
-  background: #fff;
-}
 
-.rps-savebar span {
-  color: #64748a;
-  font-size: .85rem;
-}
+
 
 .rps-panel {
   --rps-form-ink: #23354d;
@@ -487,4 +490,30 @@
   .rps-grid { grid-template-columns: minmax(0, 1fr); }
   .rps-overview { grid-template-columns: minmax(0, 1fr); }
   .rps-overview .rps-art { display: none; }
+}
+
+.rps-card-heading > .rps-india-flag {
+  width: 34px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid var(--rps-border);
+  border-radius: 5px;
+  background: #fff;
+}
+
+.rps-overview .rps-summary-fields dt {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.rps-overview .rps-metric-icon {
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+  color: var(--rps-blue);
+}
+
+.rps-panel .rps-mapping-grid {
+  grid-template-columns: minmax(0, 1fr);
 }
