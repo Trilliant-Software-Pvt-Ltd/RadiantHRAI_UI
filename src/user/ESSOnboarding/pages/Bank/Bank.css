@@ -17,7 +17,7 @@
   width: 100%;
   min-width: 0;
   overflow: hidden;
-  border: 1px solid #e7e9f5;
+  border: 1px solid #edf5ff;
   border-radius: 10px;
   background: #fff;
   box-shadow: 0 2px 9px rgba(34, 48, 100, 0.035);
@@ -48,8 +48,8 @@
   display: grid;
   place-items: center;
   border-radius: 10px;
-  background: #efedff;
-  color: #6546e8;
+  background: #edf5ff;
+  color: #2f80ed;
   font-size: 19px;
 }
 
@@ -99,7 +99,7 @@
   justify-content: space-between;
   gap: 12px;
   border-bottom: 1px solid #e9e8f6;
-  background: linear-gradient(100deg, #f2f0ff, #f4f7ff);
+  background: linear-gradient(100deg, #edf5ff, #f4f7ff);
 }
 
 .employee-bank-item-title {
@@ -117,7 +117,7 @@
   place-items: center;
   border-radius: 9px;
   background: #fff;
-  color: #6546e8;
+  color: #2f80ed;
   font-size: 16px;
   box-shadow: 0 2px 6px rgba(92, 67, 245, 0.07);
 }
@@ -140,7 +140,7 @@
   border: 1px solid #ded9ff;
   border-radius: 20px;
   background: #f0edff;
-  color: #5140e9;
+  color: #2f80ed;
   font-size: 10px;
   font-weight: 700;
   white-space: nowrap;
@@ -152,42 +152,60 @@
 
 .employee-bank-fields {
   margin-bottom: 0;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
 .employee-bank-fields .hrms-form-group {
   min-width: 0;
 }
 
+/* IFSC INPUT + ATTACHED SEARCH BUTTON */
+
 .employee-bank-ifsc-row {
   display: flex;
   align-items: flex-end;
-  gap: 8px;
+  gap: 0;
 }
 
 .employee-bank-ifsc-row.has-error {
-  align-items: center;
+  align-items: flex-end;
 }
 
+.employee-bank-ifsc-row .flex-grow-1 {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+/* Connect the input's right edge to the search button */
+.employee-bank-ifsc-row .flex-grow-1 input {
+  border-top-right-radius: 0 !important;
+  border-bottom-right-radius: 0 !important;
+}
+
+/* Search button */
 .employee-bank-search-button {
-  width: 38px;
-  height: 38px;
-  flex: 0 0 38px;
+  width: 35px;
+  height: 35px;
+  flex: 0 0 35px;
   margin-bottom: 1px;
-  display: grid;
-  place-items: center;
+  margin-left: -1px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   border: 1px solid #ded9ff;
-  border-radius: 7px;
-  background: #f7f5ff;
-  color: #5940d8;
+  border-left: 0;
+  border-radius: 0 7px 7px 0;
+  background: #edf5ff;
+  color: #2f80ed;
   font-size: 16px;
   cursor: pointer;
   transition: 0.2s ease;
 }
 
 .employee-bank-search-button:hover {
-  border-color: #bdb2ff;
+  border-color: #2f80ed;
   background: #efedff;
-  color: #4032d7;
+  color: #2f80ed;
 }
 
 .employee-bank-same-button {

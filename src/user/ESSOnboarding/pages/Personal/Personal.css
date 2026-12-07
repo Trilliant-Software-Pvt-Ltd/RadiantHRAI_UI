@@ -1,5 +1,6 @@
-
-/* RADIANTHR - PERSONAL INFORMATION */
+/* =====================================================
+   RADIANTHR - PERSONAL INFORMATION
+===================================================== */
 
 .personal-page {
   width: 100%;
@@ -45,9 +46,11 @@
   background-size:
     100% 100%,
     50% 100%;
+
   background-position:
     center,
     right center;
+
   background-repeat: no-repeat;
 }
 
@@ -241,127 +244,6 @@
   transition: width 0.25s ease;
 }
 
-.personal-overall-progress > b {
-  min-width: 34px;
-  flex: 0 0 auto;
-  color: #17213e;
-  font-size: 11px;
-  font-weight: 600;
-  text-align: right;
-}
-
-/* =====================================================
-   RESPONSIVE WELCOME BANNER
-===================================================== */
-
-@media (max-width: 768px) {
-  .personal-welcome-banner {
-    min-height: 150px;
-    padding: 14px 18px;
-    gap: 16px;
-    background-size:
-      100% 100%,
-      55% 100%;
-  }
-
-  .personal-back-button {
-    top: 9px;
-    left: 10px;
-    padding: 5px 10px;
-    font-size: 11px;
-  }
-
-  .personal-welcome-copy {
-    padding-top: 23px;
-  }
-
-  .personal-welcome-avatar {
-    flex: 0 0 105px;
-    width: 105px;
-    height: 105px;
-  }
-
-  .personal-avatar-placeholder {
-    font-size: 42px;
-  }
-
-  .personal-avatar-edit {
-    width: 32px;
-    height: 32px;
-    font-size: 13px;
-  }
-
-  .personal-welcome-copy h2 {
-    font-size: 23px;
-  }
-
-  .personal-welcome-copy > p {
-    font-size: 11px;
-  }
-
-  .personal-overall-progress {
-    gap: 8px;
-    padding: 6px 10px;
-  }
-}
-
-@media (max-width: 480px) {
-  .personal-welcome-banner {
-    align-items: flex-start;
-    min-height: auto;
-    padding: 16px;
-    gap: 12px;
-    background-size:
-      100% 100%,
-      65% 100%;
-  }
-
-  .personal-back-button {
-    top: 8px;
-    left: 9px;
-    padding: 5px 9px;
-    font-size: 10px;
-  }
-
-  .personal-welcome-avatar {
-    flex: 0 0 75px;
-    width: 75px;
-    height: 75px;
-  }
-
-  .personal-avatar-placeholder {
-    font-size: 32px;
-  }
-
-  .personal-avatar-edit {
-    width: 27px;
-    height: 27px;
-    font-size: 11px;
-  }
-
-  .personal-welcome-copy {
-    padding-top: 22px;
-  }
-
-  .personal-welcome-copy h2 {
-    font-size: 20px;
-  }
-
-  .personal-welcome-eyebrow {
-    font-size: 8px;
-  }
-
-  .personal-welcome-copy > p {
-    font-size: 10px;
-  }
-
-  .personal-overall-progress {
-    flex-wrap: wrap;
-    width: 100%;
-    margin-top: 9px;
-  }
-}
-
 /* =====================================================
    MAIN TWO-COLUMN LAYOUT
 ===================================================== */
@@ -437,7 +319,17 @@
   line-height: 1.4;
 }
 
-/* Identity section */
+/* =====================================================
+   PERSONAL DETAILS
+===================================================== */
+
+.personal-details-layout {
+  min-width: 0;
+}
+
+/* =====================================================
+   IDENTITY INFORMATION
+===================================================== */
 
 .personal-identity-grid {
   display: grid;
@@ -466,6 +358,120 @@
   gap: 13px 15px;
   align-items: end;
   min-width: 0;
+}
+
+/* =====================================================
+   DOCUMENT ATTACHMENT ICON INSIDE FORM FIELD
+===================================================== */
+
+.personal-document-field {
+  width: 100%;
+  min-width: 0;
+}
+
+.personal-document-field-row {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  width: 100%;
+  min-width: 0;
+}
+
+.personal-document-input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.personal-document-input .hrms-form-group {
+  margin-bottom: 0;
+}
+
+.personal-document-input > * {
+  width: 100%;
+  min-width: 0;
+}
+
+/* Hidden file input */
+
+.personal-document-hidden-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  clip-path: inset(50%);
+  border: 0;
+}
+
+/* Attachment icon */
+
+.personal-document-attach-icon {
+  position: relative;
+  z-index: 2;
+
+  flex: 0 0 38px;
+  width: 38px;
+  height: 37px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  margin-left: -39px;
+  margin-bottom: 1px;
+
+  color: #5680b9;
+  background: transparent;
+  border: none;
+  border-radius: 0 6px 6px 0;
+
+  cursor: pointer;
+  transition:
+    color 0.2s ease,
+    background 0.2s ease;
+}
+
+.personal-document-attach-icon svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 2;
+}
+
+.personal-document-attach-icon:hover {
+  color: #023e7d;
+  background: #f1f6ff;
+}
+
+.personal-document-hidden-input:focus-visible + .personal-document-attach-icon {
+  outline: 2px solid #3976c8;
+  outline-offset: 1px;
+  border-radius: 5px;
+}
+
+/* Selected document */
+
+.personal-document-selected {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin: 6px 2px 0;
+  color: #398266;
+  font-size: 9px;
+  line-height: 1.4;
+}
+
+.personal-document-selected svg {
+  flex: 0 0 auto;
+  font-size: 12px;
+}
+
+.personal-document-selected span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* =====================================================
@@ -828,164 +834,8 @@
 }
 
 /* =====================================================
-   RESPONSIVE CONTENT
-===================================================== */
-
-@media (max-width: 1250px) {
-  .personal-content-layout {
-    grid-template-columns: minmax(0, 1fr) 285px;
-  }
-
-  .personal-identity-grid,
-  .personal-fields-grid {
-    column-gap: 11px;
-  }
-}
-
-@media (max-width: 1050px) {
-  .personal-content-layout {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .personal-sidebar {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: start;
-  }
-
-  .personal-help-card {
-    grid-column: 1 / -1;
-  }
-
-  .personal-welcome-banner {
-    background-position:
-      center,
-      right center,
-      center;
-  }
-}
-
-@media (max-width: 767px) {
-  .personal-welcome-banner {
-    gap: 17px;
-    min-height: 160px;
-    padding: 18px;
-    background:
-      linear-gradient(
-        90deg,
-        rgba(239, 241, 255, 0.98),
-        rgba(239, 243, 255, 0.88)
-      ),
-      var(--personal-banner-image, none),
-      linear-gradient(115deg, #eff1ff 0%, #e9f2ff 100%);
-    background-position:
-      center,
-      right center,
-      center;
-    background-size:
-      cover,
-      auto 100%,
-      cover;
-  }
-
-  .personal-welcome-avatar {
-    flex-basis: 96px;
-    width: 96px;
-    height: 96px;
-  }
-
-  .personal-avatar-placeholder {
-    font-size: 34px;
-  }
-
-  .personal-welcome-copy {
-    width: auto;
-    flex: 1;
-    padding-top: 23px;
-  }
-
-  .personal-welcome-copy h2 {
-    font-size: 24px;
-  }
-
-  .personal-welcome-copy > p {
-    font-size: 11px;
-  }
-
-  .personal-overall-progress {
-    gap: 8px;
-    padding: 8px 10px;
-  }
-
-  .personal-card {
-    padding: 13px;
-  }
-
-  .personal-upload-column {
-    display: flex;
-  }
-}
-
-@media (max-width: 575px) {
-  .personal-welcome-banner {
-    align-items: flex-start;
-    gap: 12px;
-    padding: 15px 12px;
-  }
-
-  .personal-welcome-avatar {
-    flex-basis: 66px;
-    width: 66px;
-    height: 66px;
-    border-width: 3px;
-  }
-
-  .personal-avatar-edit {
-    width: 26px;
-    height: 26px;
-    font-size: 11px;
-  }
-
-  .personal-welcome-copy {
-    padding-top: 22px;
-  }
-
-  .personal-welcome-copy h2 {
-    font-size: 20px;
-  }
-
-  .personal-welcome-copy > p {
-    margin-bottom: 9px;
-    font-size: 10px;
-  }
-
-  .personal-welcome-eyebrow {
-    font-size: 8px;
-  }
-
-  .personal-overall-progress {
-    flex-wrap: wrap;
-    border-radius: 10px;
-  }
-
-  .personal-overall-progress > strong {
-    width: 100%;
-  }
-
-  .personal-upload-column {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .personal-sidebar {
-    display: flex;
-  }
-}
-
-/* =========================================================
    PROFILE GUIDANCE CARD
-   Modern profile benefits layout
-========================================================= */
+===================================================== */
 
 .personal-illustration-card {
   width: 100%;
@@ -1043,7 +893,6 @@
   background: #3986e8;
   box-shadow: 0 0 0 4px #eaf2ff;
 }
-
 
 /* Profile benefits */
 
@@ -1115,9 +964,98 @@
   font-size: 14px;
 }
 
-/* Responsive profile guidance */
+/* =====================================================
+   RESPONSIVE WELCOME BANNER
+===================================================== */
+
+@media (max-width: 768px) {
+  .personal-welcome-banner {
+    min-height: 150px;
+    padding: 14px 18px;
+    gap: 16px;
+    background-size:
+      100% 100%,
+      55% 100%;
+  }
+
+  .personal-back-button {
+    top: 9px;
+    left: 10px;
+    padding: 5px 10px;
+    font-size: 11px;
+  }
+
+  .personal-welcome-copy {
+    padding-top: 23px;
+  }
+
+  .personal-welcome-avatar {
+    flex: 0 0 105px;
+    width: 105px;
+    height: 105px;
+  }
+
+  .personal-avatar-placeholder {
+    font-size: 42px;
+  }
+
+  .personal-avatar-edit {
+    width: 32px;
+    height: 32px;
+    font-size: 13px;
+  }
+
+  .personal-welcome-copy h2 {
+    font-size: 23px;
+  }
+
+  .personal-welcome-copy > p {
+    font-size: 11px;
+  }
+
+  .personal-overall-progress {
+    gap: 8px;
+    padding: 6px 10px;
+  }
+}
+
+/* =====================================================
+   RESPONSIVE CONTENT
+===================================================== */
+
+@media (max-width: 1250px) {
+  .personal-content-layout {
+    grid-template-columns: minmax(0, 1fr) 285px;
+  }
+
+  .personal-identity-grid,
+  .personal-fields-grid {
+    column-gap: 11px;
+  }
+}
 
 @media (max-width: 1050px) {
+  .personal-content-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .personal-sidebar {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+
+  .personal-help-card {
+    grid-column: 1 / -1;
+  }
+
+  .personal-welcome-banner {
+    background-position:
+      center,
+      right center,
+      center;
+  }
+
   .personal-illustration-card {
     max-width: 360px;
     justify-self: start;
@@ -1136,7 +1074,136 @@
   }
 }
 
+@media (max-width: 767px) {
+  .personal-welcome-banner {
+    gap: 17px;
+    min-height: 160px;
+    padding: 18px;
+
+    background:
+      linear-gradient(
+        90deg,
+        rgba(239, 241, 255, 0.98),
+        rgba(239, 243, 255, 0.88)
+      ),
+      var(--personal-banner-image, none),
+      linear-gradient(115deg, #eff1ff 0%, #e9f2ff 100%);
+
+    background-position:
+      center,
+      right center,
+      center;
+
+    background-size:
+      cover,
+      auto 100%,
+      cover;
+  }
+
+  .personal-welcome-avatar {
+    flex-basis: 96px;
+    width: 96px;
+    height: 96px;
+  }
+
+  .personal-avatar-placeholder {
+    font-size: 34px;
+  }
+
+  .personal-welcome-copy {
+    width: auto;
+    flex: 1;
+    padding-top: 23px;
+  }
+
+  .personal-welcome-copy h2 {
+    font-size: 24px;
+  }
+
+  .personal-welcome-copy > p {
+    font-size: 11px;
+  }
+
+  .personal-overall-progress {
+    gap: 8px;
+    padding: 8px 10px;
+  }
+
+  .personal-card {
+    padding: 13px;
+  }
+
+  .personal-upload-column {
+    display: flex;
+  }
+}
+
+/* =====================================================
+   SMALL MOBILE
+===================================================== */
+
 @media (max-width: 575px) {
+  .personal-welcome-banner {
+    align-items: flex-start;
+    gap: 12px;
+    padding: 15px 12px;
+  }
+
+  .personal-back-button {
+    top: 8px;
+    left: 9px;
+    padding: 5px 9px;
+    font-size: 10px;
+  }
+
+  .personal-welcome-avatar {
+    flex-basis: 66px;
+    width: 66px;
+    height: 66px;
+    border-width: 3px;
+  }
+
+  .personal-avatar-edit {
+    width: 26px;
+    height: 26px;
+    font-size: 11px;
+  }
+
+  .personal-welcome-copy {
+    padding-top: 22px;
+  }
+
+  .personal-welcome-copy h2 {
+    font-size: 20px;
+  }
+
+  .personal-welcome-copy > p {
+    margin-bottom: 9px;
+    font-size: 10px;
+  }
+
+  .personal-welcome-eyebrow {
+    font-size: 8px;
+  }
+
+  .personal-overall-progress {
+    flex-wrap: wrap;
+    border-radius: 10px;
+  }
+
+  .personal-overall-progress > strong {
+    width: 100%;
+  }
+
+  .personal-upload-column {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .personal-sidebar {
+    display: flex;
+  }
+
   .personal-illustration-card {
     width: 100%;
     max-width: 100%;
@@ -1154,8 +1221,6 @@
     padding: 15px 16px 17px;
   }
 
- 
-
   .personal-profile-benefits {
     gap: 13px;
   }
@@ -1163,5 +1228,20 @@
   .personal-profile-note {
     margin-top: 17px;
   }
+
+  .personal-document-field-row {
+    gap: 5px;
+  }
 }
 
+@media (max-width: 380px) {
+  .personal-document-field-row {
+    gap: 4px;
+  }
+
+  .personal-document-attach-icon {
+    flex-basis: 34px;
+    width: 34px;
+    margin-left: -35px;
+  }
+}
