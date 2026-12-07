@@ -289,17 +289,7 @@ function Nominee({ employee, onBackToList, onSave }) {
       {/* HEADER */}
       <section className="eod-banner nominee-banner">
         <div className="eod-banner-content">
-          <button
-            type="button"
-            className="eod-back-button"
-            onClick={onBackToList}
-          >
-            <FiArrowLeft />
-            Back to Dashboard
-          </button>
-
           <h1>Nominee Details</h1>
-
           <p>
             Add and manage your nominee information for employee benefits
             and records.
@@ -322,6 +312,14 @@ function Nominee({ employee, onBackToList, onSave }) {
             </div>
           </div>
         </div>
+        <button
+            type="button"
+            className="personal-back-button"
+            onClick={onBackToList}
+          >
+            <FiArrowLeft />
+            Back to Dashboard
+          </button>
       </section>
 
       {/* NOMINEE FORM */}

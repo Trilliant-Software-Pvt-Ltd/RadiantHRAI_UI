@@ -1,11 +1,12 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useMemo } from "react";
 import { FiList } from "react-icons/fi";
 import { useNavigate } from "react-router-dom";
 
 import DataTable from "../../../../common/components/DataTable/DataTable";
 import PageLoader from "../../../../common/components/Loader/PageLoader";
 
-const ADD_POLICY_ROUTE = "/admin/attendance/attendance-policy/add";
+import { getAttendancePolicyList } from "../../services/AttendancePolicyApi";
+
 const EMPTY_POLICIES = [];
 
 const columns = [
@@ -13,29 +14,26 @@ const columns = [
   { header: "Entity", key: "entity", accessor: "entity" },
   { header: "Policy Name", key: "policyName", accessor: "policyName" },
   { header: "Backdated Days", key: "backdatedDays", accessor: "backdatedDays" },
-  { header: "Future Date", key: "futureDate", accessor: "futureDate" },
-  { header: "Auto Approval", key: "autoApproval", accessor: "autoApproval" },
+  { header: "Future Days", key: "futureDays", accessor: "futureDays" },
+  {
+    header: "Auto Approval Days",
+    key: "autoApprovalDays",
+    accessor: "autoApprovalDays",
+  },
 ];
 
 function toTableRow(policy) {
   return {
     id: policy.id,
-    organization: policy.organizationName || String(policy.organizationId ?? "—"),
+    organization:policy.organizationName || String(policy.organizationId ?? "—"),
     entity: policy.entityName || String(policy.entityId ?? "—"),
-    policyName: policy.policyName,
+    policyName: policy.policyName || "—",
     backdatedDays: policy.backdatedDays ?? "—",
-    futureDate: policy.futureDate?.slice(0, 10) || "—",
-    autoApproval: policy.autoApproval == null ? "—" : policy.autoApproval ? "On" : "Off",
+    futureDays: policy.futureDays ?? "—",
+    autoApprovalDays: policy.autoApprovalDays ?? "—",
   };
 }
 
-/**
- * Pass policies directly or provide a stable loadPolicies function that
- * resolves to an array. Map the policy API response to this shape:
- * { id, organizationName, organizationId, entityName, entityId, policyName,
- *   backdatedDays, futureDate, autoApproval }
- * Use a stable unique policy ID, an ISO date string and a boolean.
- */
 export default function AttendancePolicyList({
   policies,
   loadPolicies,
@@ -44,10 +42,13 @@ export default function AttendancePolicyList({
 }) {
   const navigate = useNavigate();
   const [loadedPolicies, setLoadedPolicies] = useState(EMPTY_POLICIES);
-  const [loading, setLoading] = useState(Boolean(loadPolicies && policies === undefined));
+  const [loading, setLoading] = useState(
+    Boolean(loadPolicies && policies === undefined),
+  );
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
-  const shouldLoad = policies === undefined && typeof loadPolicies === "function";
+  const shouldLoad =
+    policies === undefined && typeof loadPolicies === "function";
 
   useEffect(() => {
     if (!shouldLoad) return;
@@ -65,7 +66,9 @@ export default function AttendancePolicyList({
         if (active) setLoadedPolicies(rows);
       } catch (requestError) {
         if (active) {
-          setError(requestError?.message || "Unable to load attendance policies.");
+          setError(
+            requestError?.message || "Unable to load attendance policies.",
+          );
         }
       } finally {
         if (active) setLoading(false);
@@ -79,14 +82,15 @@ export default function AttendancePolicyList({
     };
   }, [shouldLoad, loadPolicies, attempt]);
 
-  function handleAdd() {
-    if (onAdd) {
+  const handleAdd = () => {
+    if (typeof onAdd === "function") {
       onAdd();
       return;
     }
-
-    navigate(ADD_POLICY_ROUTE);
-  }
+    navigate("/admin/attendance/attendance-policy/add", {
+      state: { mode: "create" },
+    });
+  };
 
   const pageLoading = suppliedLoading || (shouldLoad && loading);
 
@@ -94,14 +98,72 @@ export default function AttendancePolicyList({
     return <PageLoader message="Loading attendance policies..." />;
   }
 
-  const data = (policies ?? (shouldLoad ? loadedPolicies : EMPTY_POLICIES)).map(toTableRow);
+  const data = (policies ?? (shouldLoad ? loadedPolicies : EMPTY_POLICIES)).map(
+    toTableRow,
+  );
+  const organization = useMemo(
+    () => [
+      {
+        key: "RDHR0000IID",
+        label: "Organization",
+        options: [
+          ...new Set(data.map((item) => item.RDHR0000IName).filter(Boolean)),
+        ],
+        placeholder: "All Organization",
+      },
+    ],
+    [data],
+  );
+
+
+
+
+
+
+
+
+
+
+// Store attendance policy records
+const [listPolicies, setListPolicies] = useState([]);
+
+// Fetch API records
+const fetchAttendancePolicy = async () => {
+  try {
+    setLoading(true);
+
+    const response = await getAttendancePolicyList();
+
+    // Display API records in console
+    console.log("Attendance Policy List Records:", response);
+
+    // Display records in table format in console
+    console.table(response);
+
+    setListPolicies(response);
+  } catch (error) {
+    console.error("Attendance Policy API Error:", error);
+  } finally {
+    setLoading(false);
+  }
+};
+
+// Call API when component loads
+useEffect(() => {
+  fetchAttendancePolicy();
+}, []);
+
+
+
+
+
 
   return (
     <div className="hrms-form-container organization-entity-list-page">
       {shouldLoad && error && (
         <div className="org-entity-error" role="alert">
           <span>{error}</span>
-          <button type="button" onClick={() => setAttempt(previous => previous + 1)}>
+          <button type="button" onClick={() => setAttempt((previous) => previous + 1)}>
             Retry
           </button>
         </div>
@@ -116,6 +178,8 @@ export default function AttendancePolicyList({
         showTitle
         searchable
         searchPlaceholder="Search attendance policies..."
+        filterable
+        filters={organization}
         showAddButton
         addLabel="Add"
         onAdd={handleAdd}
@@ -128,7 +192,11 @@ export default function AttendancePolicyList({
         enablePdf
         enablePrint
         fileName="attendance-policies"
-        emptyMessage={shouldLoad && error ? "Policies could not be loaded." : "No attendance policies found."}
+        emptyMessage={
+          shouldLoad && error
+            ? "Policies could not be loaded."
+            : "No attendance policies found."
+        }
         className="organization-entity-table"
       />
     </div>

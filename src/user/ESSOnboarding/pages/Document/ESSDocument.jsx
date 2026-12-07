@@ -183,13 +183,6 @@ function ESSDocument({ employee, onBackToList }) {
 
       <section className="eod-banner dv-document-banner">
         <div className="eod-banner-content">
-          <button
-            type="button"
-            className="eod-back-button"
-            onClick={onBackToList}
-          >
-            <FiArrowLeft /> Back to Dashboard
-          </button>
           <h1>Documents</h1>
           <p>Upload and manage your employment documents in one place.</p>
           <div className="eod-employee-info">
@@ -208,6 +201,13 @@ function ESSDocument({ employee, onBackToList }) {
             </div>
           </div>
         </div>
+        <button
+            type="button"
+            className="personal-back-button"
+            onClick={onBackToList}
+          >
+            <FiArrowLeft /> Back to Dashboard
+          </button>
       </section>
 
       <div className="dv-main-layout">
@@ -230,7 +230,8 @@ function ESSDocument({ employee, onBackToList }) {
           </div>
 
           {feedback.message && (
-            <div className={`dv-upload-feedback ${feedback.type}`}
+            <div
+              className={`dv-upload-feedback ${feedback.type}`}
               role={feedback.type === "error" ? "alert" : "status"}
             >
               {feedback.type === "success" ? <FiCheckCircle /> : <FiX />}
@@ -301,7 +302,6 @@ function ESSDocument({ employee, onBackToList }) {
                               }}
                             >
                               {hasFile ? <FiRefreshCw /> : <FiUploadCloud />}
-                              {hasFile ? "Replace" : "Upload"}
                             </button>
                             <button
                               type="button"
@@ -317,7 +317,7 @@ function ESSDocument({ employee, onBackToList }) {
                                 handleDownload(doc);
                               }}
                             >
-                              <FiDownload /> Download
+                              <FiDownload />
                             </button>
                           </div>
                         </td>
@@ -437,7 +437,7 @@ function ESSDocument({ employee, onBackToList }) {
                 >
                   <FiEye /> View Document
                 </button>
-                
+
                 <button
                   type="button"
                   className="dv-download-button dv-download-full"

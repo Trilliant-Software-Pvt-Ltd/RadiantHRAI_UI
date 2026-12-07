@@ -1,5 +1,6 @@
-import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
+
+import React, { useState, useEffect, useRef } from "react";
+import { useNavigate, useLocation } from "react-router-dom";
 import {
   FiUser,
   FiBriefcase,
@@ -22,11 +23,14 @@ import StatutoryDetails from "../../../onboarding/components/Form/Statutory/Stat
 import CTCDetails from "../../../onboarding/components/Form/CTCDetails/CTCDetails";
 import AssetsDetails from "../../../onboarding/components/Form/AssetsDetails/AssetsDetails";
 import AttendanceDetails from "../../../onboarding/components/Form/AttendanceDetails/AttendanceDetails";
+
 import ESSDocument from "../Document/ESSDocument";
 import Address from "../Address/Address";
 import Bank from "../Bank/Bank";
 import Nominee from "../Nominee/Nominee";
 import Personal from "../Personal/Personal";
+import ServiceDetails from "../ServiceDetails/ServiceDetails";
+
 // =====================================================
 // GET LOGGED-IN EMPLOYEE
 // =====================================================
@@ -42,7 +46,6 @@ const getLoggedInEmployee = () => {
     console.error("Unable to read logged-in employee details:", error);
   }
 
-  // Support user data stored inside auth as well.
   const user = Object.keys(storedUser).length
     ? storedUser
     : authData?.user || {};
@@ -64,17 +67,14 @@ const getLoggedInEmployee = () => {
   return {
     ...user,
 
-    // Common employee ID properties used by existing forms.
     id: user?.id || employeeId,
     empId: employeeId,
     employeeId: employeeId,
     EmployeeID: employeeId,
 
-    // Common employee name properties.
     name: employeeName,
     EmployeeName: employeeName,
 
-    // Preserve source information where available.
     sourceID:
       user?.sourceID ||
       user?.SourceID ||
@@ -160,6 +160,7 @@ const journeyTasksByStep = {
       route: "/ess-onboarding/preferences",
     },
   ],
+
   2: [
     {
       id: 1,
@@ -186,8 +187,9 @@ const journeyTasksByStep = {
       route: "/ess-onboarding/bank",
     },
   ],
-  // The ID Card tab is intentionally kept ready for its UI in the next phase.
+
   3: [],
+
   4: [
     {
       id: 1,
@@ -195,7 +197,7 @@ const journeyTasksByStep = {
       description: "View your service details",
       action: "Start",
       completed: false,
-      section: "Service Details",
+      route: "/ess-onboarding/service-details",
     },
     {
       id: 2,
@@ -206,6 +208,7 @@ const journeyTasksByStep = {
       section: "IT Provisioning",
     },
   ],
+
   5: [
     {
       id: 1,
@@ -224,6 +227,7 @@ const journeyTasksByStep = {
       section: "Employment",
     },
   ],
+
   6: [],
 };
 
@@ -312,43 +316,118 @@ const quickAccessItems = [
 function ESSOnboardingDashboard() {
   const [isProfileImageLoaded, setIsProfileImageLoaded] = useState(true);
 
+  // Profile photo.
+  const [profileImage, setProfileImage] = useState("/images/user.jpg");
+  const profileImageInputRef = useRef(null);
+
   // Currently selected onboarding tab.
   const [activeStep, setActiveStep] = useState(1);
 
-  // Currently selected Quick Access form.
+  // Currently selected form.
   const [activeForm, setActiveForm] = useState(null);
 
-  // Get the currently logged-in employee.
+  // Get logged-in employee.
   const [loggedInEmployee] = useState(getLoggedInEmployee);
 
   const navigate = useNavigate();
+  const location = useLocation();
 
   const employeeName = loggedInEmployee?.name || "Employee";
+
+  // ===================================================
+  // PROFILE PHOTO HANDLERS
+  // ===================================================
+
+  const handleProfileImageClick = () => {
+    profileImageInputRef.current?.click();
+  };
+
+  const handleProfileImageChange = (event) => {
+    const file = event.target.files?.[0];
+
+    if (!file) return;
+
+    if (!file.type.startsWith("image/")) {
+      event.target.value = "";
+      return;
+    }
+
+    const imageUrl = URL.createObjectURL(file);
+
+    setProfileImage((previousImage) => {
+      if (previousImage.startsWith("blob:")) {
+        URL.revokeObjectURL(previousImage);
+      }
+
+      return imageUrl;
+    });
+
+    setIsProfileImageLoaded(true);
+
+    // Allows selecting the same file again.
+    event.target.value = "";
+  };
+
+  // ===================================================
+  // CLEANUP PROFILE IMAGE URL
+  // ===================================================
+
+  useEffect(() => {
+    return () => {
+      if (profileImage.startsWith("blob:")) {
+        URL.revokeObjectURL(profileImage);
+      }
+    };
+  }, [profileImage]);
+
+  // ===================================================
+  // HANDLE NAVIGATION STATE
+  // ===================================================
+
+  useEffect(() => {
+    const requestedForm = location.state?.activeForm;
+
+    if (requestedForm) {
+      setActiveForm(requestedForm);
+
+      navigate(
+        {
+          pathname: location.pathname,
+          search: location.search,
+          hash: location.hash,
+        },
+        {
+          replace: true,
+          state: null,
+        }
+      );
+    }
+  }, [location, navigate]);
 
   // ===================================================
   // JOURNEY TASK CLICK
   // ===================================================
 
- 
-const handleTaskClick = (task) => {
-  if (task.route === "/ess-onboarding/personal") {
-    setActiveForm("personal");
-  } else if (task.route === "/ess-onboarding/documents") {
-    setActiveForm("documents");
+  const handleTaskClick = (task) => {
+    if (task.route === "/ess-onboarding/personal") {
+      setActiveForm("personal");
+    } else if (task.route === "/ess-onboarding/documents") {
+      setActiveForm("documents");
     } else if (task.route === "/ess-onboarding/nominee") {
-    setActiveForm("nominee");
-  } else if (task.route === "/ess-onboarding/address") {
-    setActiveForm("address");
-  } else if (task.route === "/ess-onboarding/bank") {
-    setActiveForm("bank");
-  } else {
-    console.info(
-      "Onboarding section will be available soon:",
-      task.section || task.route,
-    );
-  }
-};
-
+      setActiveForm("nominee");
+    } else if (task.route === "/ess-onboarding/address") {
+      setActiveForm("address");
+    } else if (task.route === "/ess-onboarding/bank") {
+      setActiveForm("bank");
+    } else if (task.route === "/ess-onboarding/service-details") {
+      setActiveForm("service-details");
+    } else {
+      console.info(
+        "Onboarding section will be available soon:",
+        task.section || task.route
+      );
+    }
+  };
 
   const activeJourneyTasks = journeyTasksByStep[activeStep] || [];
 
@@ -388,11 +467,14 @@ const handleTaskClick = (task) => {
       case "nominee":
         return <Nominee {...commonProps} />;
 
-        case "bank":
+      case "bank":
         return <Bank {...commonProps} />;
 
-        case "address":
+      case "address":
         return <Address {...commonProps} />;
+
+      case "service-details":
+        return <ServiceDetails {...commonProps} />;
 
       case "statutory":
         return <StatutoryDetails {...commonProps} />;
@@ -419,7 +501,11 @@ const handleTaskClick = (task) => {
   // ===================================================
 
   if (activeForm) {
-    return <div className="ess-onboarding-page">{renderActiveForm()}</div>;
+    return (
+      <div className="ess-onboarding-page">
+        {renderActiveForm()}
+      </div>
+    );
   }
 
   // ===================================================
@@ -435,7 +521,7 @@ const handleTaskClick = (task) => {
           <div className="ess-profile-image-wrap">
             {isProfileImageLoaded ? (
               <img
-                src="/images/user.jpg"
+                src={profileImage}
                 alt="Employee profile"
                 onError={() => setIsProfileImageLoaded(false)}
               />
@@ -445,11 +531,22 @@ const handleTaskClick = (task) => {
               </div>
             )}
 
+            {/* Hidden profile photo input */}
+            <input
+              type="file"
+              ref={profileImageInputRef}
+              accept="image/*"
+              hidden
+              onChange={handleProfileImageChange}
+            />
+
+            {/* Edit profile photo */}
             <button
               type="button"
               className="ess-profile-edit"
-              aria-label="Edit profile"
-              onClick={() => navigate("/ess-onboarding/employee-information")}
+              aria-label="Edit profile photo"
+              title="Change profile photo"
+              onClick={handleProfileImageClick}
             >
               <FiEdit2 />
             </button>
@@ -486,10 +583,15 @@ const handleTaskClick = (task) => {
 
       {/* ONBOARDING STEP TRACKER */}
 
-      <section className="ess-step-tracker" aria-label="Onboarding progress">
+      <section
+        className="ess-step-tracker"
+        aria-label="Onboarding progress"
+      >
         {onboardingSteps.map((step) => (
           <div
-            className={`ess-step-item ${activeStep === step.id ? "active" : "upcoming"}`}
+            className={`ess-step-item ${
+              activeStep === step.id ? "active" : "upcoming"
+            }`}
             key={step.id}
             role="tab"
             tabIndex={0}
@@ -526,10 +628,14 @@ const handleTaskClick = (task) => {
 
               <div className="ess-journey-heading-text">
                 <h2>Your Onboarding Journey</h2>
-                <p>Complete the following tasks to move to the next step.</p>
+                <p>
+                  Complete the following tasks to move to the next step.
+                </p>
               </div>
 
-              <span className="ess-step-count">Step {activeStep} of 6</span>
+              <span className="ess-step-count">
+                Step {activeStep} of 6
+              </span>
             </div>
 
             <div className="ess-journey-body">
@@ -580,8 +686,11 @@ const handleTaskClick = (task) => {
                   <div className="ess-task-row">
                     <div className="ess-task-info">
                       <strong>
-                        {activeStep === 3 ? "ID Card" : "You're All Set!"}
+                        {activeStep === 3
+                          ? "ID Card"
+                          : "You're All Set!"}
                       </strong>
+
                       <span>
                         {activeStep === 3
                           ? "This section will be available soon."
@@ -610,7 +719,9 @@ const handleTaskClick = (task) => {
                   key={item.id}
                   onClick={() => handleQuickAccessClick(item.formId)}
                 >
-                  <div className="ess-quick-icon">{item.icon}</div>
+                  <div className="ess-quick-icon">
+                    {item.icon}
+                  </div>
 
                   <div className="ess-quick-info">
                     <strong>

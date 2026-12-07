@@ -1,3 +1,4 @@
+
 import { useState, useEffect, useRef } from "react";
 import {
   FiBell,
@@ -6,6 +7,7 @@ import {
   FiLogOut,
   FiUser,
   FiChevronDown,
+  FiLock,
 } from "react-icons/fi";
 
 import { useNavigate } from "react-router-dom";
@@ -24,11 +26,44 @@ function Header({ setMobileOpen }) {
   const [profileOpen, setProfileOpen] = useState(false);
   const profileRef = useRef(null);
 
-  const displayName = user?.EmployeeName || user?.name || "Admin User";
+  const displayName =
+    user?.EmployeeName || user?.name || "Admin User";
+
+  // =====================================================
+  // EMPLOYEE INFO - OPEN ESS DASHBOARD
+  // =====================================================
 
   const handleEmployeeInfo = () => {
+    setProfileOpen(false);
+
     navigate("/ess-onboarding");
   };
+
+  // =====================================================
+  // PROFILE NAME / AVATAR - OPEN ESS DASHBOARD
+  // =====================================================
+
+  const handleProfileClick = () => {
+    setProfileOpen(false);
+
+    navigate("/ess-onboarding");
+  };
+
+  // =====================================================
+  // RESET PASSWORD - OPEN SERVICE DETAILS FORM
+  // =====================================================
+
+  const handleResetPassword = () => {
+  setProfileOpen(false);
+
+  navigate("/ess-onboarding", {
+    state: { activeForm: "service-details" },
+  });
+};
+
+  // =====================================================
+  // LOGOUT
+  // =====================================================
 
   const handleLogout = async () => {
     logout();
@@ -44,10 +79,16 @@ function Header({ setMobileOpen }) {
     navigate("/login", { replace: true });
   };
 
-  // Close dropdown when clicking outside
+  // =====================================================
+  // CLOSE DROPDOWN WHEN CLICKING OUTSIDE
+  // =====================================================
+
   useEffect(() => {
     const handleClickOutside = (event) => {
-      if (profileRef.current && !profileRef.current.contains(event.target)) {
+      if (
+        profileRef.current &&
+        !profileRef.current.contains(event.target)
+      ) {
         setProfileOpen(false);
       }
     };
@@ -59,8 +100,15 @@ function Header({ setMobileOpen }) {
     };
   }, []);
 
+  // =====================================================
+  // RENDER
+  // =====================================================
+
   return (
     <header className="hrms-header">
+
+      {/* LEFT SECTION */}
+
       <div className="header-left">
         <div className="company-brand">
           <div className="company-logo-wrapper">
@@ -76,8 +124,12 @@ function Header({ setMobileOpen }) {
         </div>
       </div>
 
+      {/* RIGHT SECTION */}
+
       <div className="header-right">
-        {/* Mobile menu */}
+
+        {/* MOBILE MENU */}
+
         <button
           type="button"
           className="mobile-header-menu"
@@ -88,7 +140,8 @@ function Header({ setMobileOpen }) {
           <FiMenu size={21} />
         </button>
 
-        {/* Employee info */}
+        {/* EMPLOYEE INFO */}
+
         <button
           type="button"
           className="header-icon-button"
@@ -99,7 +152,8 @@ function Header({ setMobileOpen }) {
           <FiInfo size={20} />
         </button>
 
-        {/* Notifications */}
+        {/* NOTIFICATIONS */}
+
         <button
           type="button"
           className="header-icon-button"
@@ -110,12 +164,18 @@ function Header({ setMobileOpen }) {
           <span className="notification-indicator" />
         </button>
 
-        {/* Profile dropdown */}
-        <div className="header-profile-container" ref={profileRef}>
+        {/* PROFILE DROPDOWN */}
+
+        <div
+          className="header-profile-container"
+          ref={profileRef}
+        >
           <button
             type="button"
             className="header-profile-button"
-            onClick={() => setProfileOpen((previous) => !previous)}
+            onClick={() =>
+              setProfileOpen((previous) => !previous)
+            }
             aria-label="Open profile menu"
             aria-expanded={profileOpen}
             title={displayName}
@@ -136,21 +196,44 @@ function Header({ setMobileOpen }) {
 
           {profileOpen && (
             <div className="header-profile-dropdown">
-              <div className="profile-dropdown-user">
+
+              {/* CLICKABLE PROFILE DETAILS */}
+
+              <button
+                type="button"
+                className="profile-dropdown-user profile-dropdown-user-button"
+                onClick={handleProfileClick}
+                title="Open ESS Onboarding"
+              >
                 <div className="profile-dropdown-avatar">
                   <FiUser size={19} />
                 </div>
 
                 <div className="profile-dropdown-details">
-                  <span className="profile-dropdown-name">{displayName}</span>
+                  <span className="profile-dropdown-name">
+                    {displayName}
+                  </span>
 
                   <span className="profile-dropdown-role">
                     {user?.role || "User"}
                   </span>
                 </div>
-              </div>
+              </button>
 
               <div className="profile-dropdown-divider" />
+
+              {/* RESET PASSWORD */}
+
+              <button
+                type="button"
+                className="profile-dropdown-reset"
+                onClick={handleResetPassword}
+              >
+                <FiLock size={17} />
+                <span>Reset Password</span>
+              </button>
+
+              {/* LOGOUT */}
 
               <button
                 type="button"
@@ -160,6 +243,7 @@ function Header({ setMobileOpen }) {
                 <FiLogOut size={17} />
                 <span>Logout</span>
               </button>
+
             </div>
           )}
         </div>
