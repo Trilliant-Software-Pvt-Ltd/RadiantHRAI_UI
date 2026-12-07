@@ -13,11 +13,13 @@ import {
 import { useNavigate } from "react-router-dom";
 
 import useAuthStore from "../../../auth/store/authStore";
+import { msalInstance } from "../../../auth/msal/msalConfig";
 import "./Header.css";
 
 function Header({ setMobileOpen }) {
   const user = useAuthStore((state) => state.user);
   const logout = useAuthStore((state) => state.logout);
+  const authMethod = useAuthStore((state) => state.authMethod);
 
   const navigate = useNavigate();
 
@@ -63,10 +65,16 @@ function Header({ setMobileOpen }) {
   // LOGOUT
   // =====================================================
 
-  const handleLogout = () => {
-    setProfileOpen(false);
-
+  const handleLogout = async () => {
     logout();
+
+    if (authMethod === "microsoft") {
+      const accounts = msalInstance.getAllAccounts();
+      await msalInstance.logoutRedirect({
+        account: accounts[0],
+      });
+      return;
+    }
 
     navigate("/login", { replace: true });
   };
