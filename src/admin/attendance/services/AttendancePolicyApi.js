@@ -1,103 +1,184 @@
+// AttendancePolicyApi.js
 
 import coreSettingsClient from "../../../api/axiosClientModule";
 
-// IMPORT PAYLOAD MAPPERS
 import {
-  mapPunchMissingPayload,
-  mapWorkFromHomePayload,
-  mapOutDoorPayload,
+  mapAttendancePolicyPayload,
 } from "../mapper/AttendancePolicyMapper";
 
-// ERROR MESSAGE
-export const getErrorMessage = (error) =>
-  error?.response?.data?.message ||
-  error?.response?.data?.Message ||
-  error?.response?.data?.title ||
-  error?.message ||
-  "Something went wrong. Please try again.";
+// API base path
+const API = "/settings/AttendancePolicy";
 
-// Alias for existing component import
-export const getApiErrorMessage = getErrorMessage;
-
-// CREATE PUNCH MISSING
-export const createPunchMissingApi = async (formData) => {
-  const payload = mapPunchMissingPayload(formData);
-
-  const response = await coreSettingsClient.post(
-    "/settings/PunchMissing/CreatePunchMissing",
-    payload,
-    { module: "attendance" }
+// Common error message
+export const getApiErrorMessage = (error) => {
+  return (
+    error?.response?.data?.message ||
+    error?.response?.data?.Message ||
+    error?.response?.data?.title ||
+    error?.message ||
+    "Something went wrong. Please try again."
   );
-
-  return response.data;
 };
 
-// CREATE WORK FROM HOME
-export const createWorkFromHomeApi = async (formData) => {
-  const payload = mapWorkFromHomePayload(formData);
-
-  const response = await coreSettingsClient.post(
-    "/settings/WorkFromHome/CreateWorkFromHome",
-    payload,
-    { module: "attendance" }
-  );
-
-  return response.data;
+// Extract API response
+const unwrap = (response) => {
+  return response?.data ?? response;
 };
 
-// CREATE OUTDOOR
-export const createOutDoorApi = async (formData) => {
-  const payload = mapOutDoorPayload(formData);
-
-  const response = await coreSettingsClient.post(
-    "/settings/OutDoor/CreateOutDoor",
-    payload,
-    { module: "attendance" }
-  );
-
-  return response.data;
-};
-
-// SAVE ALL THREE POLICIES
-export const createAttendancePolicyApi = async (formData) => {
-  const punchMissing = await createPunchMissingApi(formData);
-
-  const workFromHome = await createWorkFromHomeApi(formData);
-
-  const outDoor = await createOutDoorApi(formData);
-
-  return {
-    success: true,
-    punchMissing,
-    workFromHome,
-    outDoor,
-  };
-};
-
+// =====================================================
+// GET ALL ATTENDANCE POLICIES
+// =====================================================
 
 export const getAttendancePolicyList = async () => {
-  return await coreSettingsClient.get(
-    // "/settings/Attendance/GetOrganisationList",
-     "/Organization/GetOrganisationList",
-    { module: "coreSettings" }
+  const response = await coreSettingsClient.get(
+    `${API}/GetAllAttendancePolicy`,
+    {
+      module: "attendance",
+    }
   );
+
+  const data = unwrap(response);
+
+  if (Array.isArray(data)) return data;
+
+  if (Array.isArray(data?.data)) return data.data;
+
+  if (Array.isArray(data?.Data)) return data.Data;
+
+  if (Array.isArray(data?.result)) return data.result;
+
+  if (Array.isArray(data?.Result)) return data.Result;
+
+  return [];
 };
 
+// =====================================================
+// GET ATTENDANCE POLICY BY ENCRYPTED ID
+// =====================================================
 
-// ORGANIZATION LIST
+export const getAttendancePolicyById = async (
+  encryptedId
+) => {
+  if (!encryptedId) {
+    throw new Error("Encrypted policy ID is missing.");
+  }
+
+  const response = await coreSettingsClient.get(
+    `${API}/GetAttendancePolicyByID/${encodeURIComponent(
+      encryptedId
+    )}`,
+    {
+      module: "attendance",
+    }
+  );
+
+  return unwrap(response);
+};
+
+// =====================================================
+// CREATE ATTENDANCE POLICY
+// =====================================================
+
+export const createAttendancePolicy = async (
+  form
+) => {
+  const payload = mapAttendancePolicyPayload(form);
+
+  const response = await coreSettingsClient.post(
+    `${API}/CreateAttendancePolicy`,
+    payload,
+    {
+      module: "attendance",
+    }
+  );
+
+  return unwrap(response);
+};
+
+// =====================================================
+// UPDATE ATTENDANCE POLICY
+// =====================================================
+
+export const updateAttendancePolicy = async (
+  encryptedId,
+  form
+) => {
+  if (!encryptedId) {
+    throw new Error("Encrypted policy ID is missing.");
+  }
+
+  // Convert form data into API DTO
+  const dto = mapAttendancePolicyPayload(form);
+
+  // API expects EncryptedId and Dto
+  const requestBody = {
+    EncryptedId: encryptedId,
+    Dto: dto,
+  };
+
+  const response = await coreSettingsClient.patch(
+    `${API}/UpdateAttendancePolicy/${encodeURIComponent(
+      encryptedId
+    )}`,
+    requestBody,
+    {
+      module: "attendance",
+    }
+  );
+
+  return unwrap(response);
+};
+
+// =====================================================
+// DELETE ATTENDANCE POLICY
+// =====================================================
+
+export const deleteAttendancePolicy = async (
+  encryptedId
+) => {
+  if (!encryptedId) {
+    throw new Error("Encrypted policy ID is missing.");
+  }
+
+  const response = await coreSettingsClient.patch(
+    `${API}/DeleteAttendancePolicy/${encodeURIComponent(
+      encryptedId
+    )}`,
+    {},
+    {
+      module: "attendance",
+    }
+  );
+
+  return unwrap(response);
+};
+
+// =====================================================
+// ORGANIZATION DROPDOWN API
+// =====================================================
+
 export const getOrganisationList = async () => {
   const response = await coreSettingsClient.get(
-    "/Organization/GetOrganisationList"
+    "/Organization/GetOrganisationList",
+    {
+      module: "coreSettings",
+    }
   );
 
-  return response.data;
+  return unwrap(response);
 };
 
-// ENTITY LIST
+// =====================================================
+// ENTITY DROPDOWN API
+// =====================================================
+
 export const getEntityList = async () => {
   const response = await coreSettingsClient.get(
-    "/Entity/GetEntityList"
+    "/Entity/GetEntityList",
+    {
+      module: "coreSettings",
+    }
   );
 
-  return response.data;
+  return unwrap(response);
 };

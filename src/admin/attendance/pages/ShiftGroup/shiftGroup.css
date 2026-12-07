@@ -910,23 +910,7 @@
    17. FOOTER
 ========================================================== */
 
-.shift-group-page .sg-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: 10px;
-  padding: 10px 0 2px;
-  border-top: 1px solid #e3eaf4;
-}
 
-.shift-group-page .sg-footer-actions {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  flex-wrap: wrap;
-  gap: 9px;
-}
 
 /* Shared FormButton */
 
@@ -1032,14 +1016,7 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .shift-group-page .sg-footer {
-    align-items: stretch;
-    flex-direction: column;
-  }
-
-  .shift-group-page .sg-footer-actions {
-    justify-content: flex-end;
-  }
+  
 
   .shift-group-page .sg-tabs {
     padding: 0 6px;

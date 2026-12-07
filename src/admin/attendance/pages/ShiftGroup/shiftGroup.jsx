@@ -32,7 +32,12 @@ import {
 
 import "./shiftGroup.css";
 import { shiftGroupSchema } from "../../validations/shiftGroupSchema";
-import { createShiftGroup, updateShiftGroup, getShiftsByGroupType} from "../../services/ShiftGroupApi";
+import {
+  createShiftGroup,
+  updateShiftGroup,
+  getShiftsByGroupType,
+   getShiftGroupById,
+} from "../../services/ShiftGroupApi";
 import {
   getOrganisationList,
   getEntityList,
@@ -66,13 +71,13 @@ const months = [
 const emptyWeek = () => Object.fromEntries(weekDays.map((day) => [day, ""]));
 const emptyRange = () => ({ fromDate: "", toDate: "", shiftId: "" });
 const initialGroup = {
-  groupName: "Global Hybrid Team",
-  groupCode: "GSH-001",
-  description: "Flexible shift group for global team with hybrid work model.",
-  groupType: "Hybrid Group",
+  groupName: "",
+  groupCode: "",
+  description: "",
+  groupType: "",
   secondDayShiftApplicable: false,
 
-  selectedShiftIds: [1, 2, 3, 4, 5],
+  selectedShiftIds: [],
 
   rotationPattern: "Weekly Rotation",
   weeklyRotation: [emptyWeek()],
@@ -101,67 +106,16 @@ const initialGroup = {
 };
 
 /* =========================================================
-   AVAILABLE SHIFTS
-========================================================= */
-
-const availableShifts = [
-  {
-    id: 1,
-    name: "Day Shift",
-    type: "Regular",
-    time: "09:00 AM – 05:30 PM",
-    days: "Mon – Fri",
-    zone: "IST",
-    color: "blue",
-  },
-  {
-    id: 2,
-    name: "Evening Shift",
-    type: "Regular",
-    time: "01:00 PM – 09:30 PM",
-    days: "Mon – Fri",
-    zone: "IST",
-    color: "blue",
-  },
-  {
-    id: 3,
-    name: "Night Shift",
-    type: "Regular",
-    time: "09:00 PM – 05:30 AM",
-    days: "Mon – Fri",
-    zone: "IST",
-    color: "green",
-  },
-  {
-    id: 4,
-    name: "Weekend Shift",
-    type: "Custom",
-    time: "10:00 AM – 06:00 PM",
-    days: "Sat – Sun",
-    zone: "IST",
-    color: "orange",
-  },
-  {
-    id: 5,
-    name: "Flexi Shift",
-    type: "Flexible",
-    time: "08:00 AM – 12:00 PM",
-    days: "Mon – Fri",
-    zone: "IST",
-    color: "teal",
-  },
-];
-
-/* =========================================================
    DROPDOWN OPTIONS
 ======================================================== */
 
 const groupTypeOptions = [
-  { label: "Hybrid Group", value: "Hybrid Group" },
-  { label: "Regular Group", value: "Regular Group" },
-  { label: "Rotational Group", value: "Rotational" },
-  { label: "Flexible Group", value: "Flexible Group" },
+  { label: "Flexible Shift", value: "Flexible Shift" },
+  { label: "Fixed Shift", value: "Fixed Shift" },
+  { label: "Rotational Shift", value: "Rotational Shift" },
+  { label: "Night Shift", value: "Night Shift" },
 ];
+
 const countryOptions = [
   { label: "All Countries", value: "All Countries" },
   { label: "India", value: "India" },
@@ -175,6 +129,7 @@ const workModeOptions = [
   { label: "Flexible", value: "Flexible" },
 ];
 
+
 const configTabs = ["Schedule Rules", "Work Mode", "Rotation Pattern"];
 const rotationTabs = ["Weekly", "Monthly", "Custom"];
 
@@ -186,7 +141,6 @@ const assignOptions = ["All Employees", "By Organization", "By Entity"];
    CREATE API PAYLOAD
 ========================================================= */
 
-
 const toApiDateTime = (value) => {
   if (!value) return null;
 
@@ -194,7 +148,7 @@ const toApiDateTime = (value) => {
   return `${value}T00:00:00`;
 };
 
-const mapCreateShiftGroupPayload = (form, context) => ({
+const mapCreateShiftGroupPayload = (form, context,selectedShifts) => ({
   IsDeactivated: false,
   CreatedByUser: context.employeeName || "",
   SourceID: context.sourceID || "WEB",
@@ -209,9 +163,7 @@ const mapCreateShiftGroupPayload = (form, context) => ({
   RotationPattren: form.rotationPattern || "",
   EffectiveFrom: toApiDateTime(form.effectiveFrom),
 
-  SecondDayShiftApplicable: Boolean(
-    form.secondDayShiftApplicable
-  ),
+  SecondDayShiftApplicable: Boolean(form.secondDayShiftApplicable),
 
   // Correct property name
   RDHR0000XCIXType: form.groupType || "",
@@ -224,68 +176,171 @@ const mapCreateShiftGroupPayload = (form, context) => ({
 
   NotifyEmployee: Boolean(form.notifyEmployees),
   AssignTo: form.assignTo || "All Employees",
+  // Selected shift IDs
+  ShiftList: selectedShifts.map((shift) => ({
+    checkbox: "checked",
+    RDHR0000LXXXIID: Number(shift.id),
+    ShiftName: shift.ShiftName,
+    WorkMode: shift.WorkMode,
+    Time: shift.Time,
+    ShiftType: shift.ShiftType,
+    TimeZone: shift.TimeZone,
+  })),
 });
 
+// Supports common GetByID response shapes: ShiftList, shifts, or comma-separated shiftIds.
+const extractSelectedShiftIds = (data) => {
+  const record = data?.Dto ?? data?.data ?? data ?? {};
 
-const mapEditDataToForm = (data) => ({
+  const rawShiftList =
+    record.ShiftList ??
+    record.shiftList ??
+    record.Shifts ??
+    record.shifts ??
+    [];
+
+  let ids = [];
+
+  if (Array.isArray(rawShiftList)) {
+    ids = rawShiftList
+      .filter((item) => {
+        // If checkbox is provided, include ONLY checked shifts.
+        // If absent, retain compatibility with APIs returning selected rows only.
+        if (
+          item &&
+          typeof item === "object" &&
+          Object.prototype.hasOwnProperty.call(item, "checkbox")
+        ) {
+          return String(item.checkbox).trim().toLowerCase() === "checked";
+        }
+
+        return true;
+      })
+      .map((item) =>
+        item?.RDHR0000LXXXIID ??
+        item?.ShiftId ??
+        item?.shiftId ??
+        item?.id ??
+        item
+      )
+      .filter(
+        (id) =>
+          id !== null &&
+          id !== undefined &&
+          String(id).trim() !== ""
+      );
+  } else if (typeof rawShiftList === "string") {
+    ids = rawShiftList.split(",");
+  }
+
+  const commaSeparatedIds =
+    record.shiftIds ??
+    record.ShiftIds ??
+    record.shiftID ??
+    record.ShiftID;
+
+  const hasShiftList =
+    Array.isArray(rawShiftList) || typeof rawShiftList === "string";
+
+  // Use shiftIds only when the response does not contain ShiftList.
+  // An existing ShiftList with all rows unchecked means zero selected shifts.
+  if (!hasShiftList && typeof commaSeparatedIds === "string") {
+    ids = commaSeparatedIds.split(",");
+  } else if (!hasShiftList && Array.isArray(commaSeparatedIds)) {
+    ids = commaSeparatedIds;
+  }
+
+  return [
+    ...new Set(
+      ids
+        .map((id) => String(id).trim())
+        .filter(Boolean)
+    ),
+  ];
+};
+
+const mapEditDataToForm = (data) => {
+  const record = data?.Dto ?? data?.data ?? data ?? {};
+
+  return ({
   ...initialGroup,
 
-  groupName: data?.RDHR0000XCIXFName ?? "",
+  groupName: record?.RDHR0000XCIXFName ?? "",
 
-  groupCode: data?.RDHR0000XCIXSName ?? "",
+  groupCode: record?.RDHR0000XCIXSName ?? "",
 
-  description: data?.RDHR0000XCIXDescription ?? "",
+  description: record?.RDHR0000XCIXDescription ?? "",
 
-  groupType: normalizeGroupType(
-    data?.RDHR0000XCIXType
-  ),
+  groupType: normalizeGroupType(record?.RDHR0000XCIXType),
 
-  rotationPattern: normalizeRotationPattern(
-    data?.RotationPattren
-  ) || "Weekly Rotation",
+  rotationPattern:
+    normalizeRotationPattern(record?.RotationPattren) || "Weekly Rotation",
 
-  organizationId: String(
-    data?.RDHR0000IID ?? ""
-  ),
+  organizationId: String(record?.RDHR0000IID ?? ""),
 
-  entityId: String(
-    data?.RDHR0000IIID ?? ""
-  ),
+  entityId: String(record?.RDHR0000IIID ?? ""),
 
-  effectiveFrom: data?.EffectiveFrom
-    ? String(data.EffectiveFrom).split("T")[0]
+  effectiveFrom: record?.EffectiveFrom
+    ? String(record.EffectiveFrom).split("T")[0]
     : "",
 
-  effectiveTo: data?.EffectiveTill
-    ? String(data.EffectiveTill).split("T")[0]
+  effectiveTo: record?.EffectiveTill
+    ? String(record.EffectiveTill).split("T")[0]
     : "",
 
-  secondDayShiftApplicable: Boolean(
-    data?.SecondDayShiftApplicable
-  ),
+  secondDayShiftApplicable: Boolean(record?.SecondDayShiftApplicable),
 
-  applyOn: normalizeApplyOn(
-    data?.ApplyOn
-  ),
+  applyOn: normalizeApplyOn(record?.ApplyOn),
 
-  notifyEmployees: Boolean(
-    data?.NotifyEmployee
-  ),
+  notifyEmployees: Boolean(record?.NotifyEmployee),
 
-  assignTo: data?.AssignTo || "All Employees",
+  assignTo: record?.AssignTo || "All Employees",
 
-  selectedShiftIds: [],
+  selectedShiftIds: extractSelectedShiftIds(record),
 
   weeklyRotation: [emptyWeek()],
   monthlyRotation: {},
   customRotation: [emptyRange()],
-});
+  });
+};
 
+
+
+// UPDATE API SERVICE WRAPS THIS OBJECT AS { EncryptedId, Dto }.
+// Therefore this mapper must return ONLY the inner Dto object.
+const mapUpdateShiftGroupPayload = (form, context) => ({
+  IsDeactivated: false,
+  CreatedByUser: context.employeeName || "",
+  SourceID: context.sourceID || "WEB",
+  RDHR0000IID: Number(context.organizationId),
+  RDHR0000IIID: Number(context.entityId),
+  RDHR0000XCIXFName: form.groupName?.trim() || "",
+  RDHR0000XCIXSName: form.groupCode?.trim() || "",
+  RDHR0000XCIXDescription: form.description || "",
+  RotationPattren: form.rotationPattern || "",
+  EffectiveFrom: toApiDateTime(form.effectiveFrom),
+  SecondDayShiftApplicable: Boolean(form.secondDayShiftApplicable),
+  RDHR0000XCIXType: form.groupType || "",
+  RDHR0000XID: 0,
+  ApplyOn: form.applyOn || "",
+  EffectiveTill: toApiDateTime(form.effectiveTo),
+  NotifyEmployee: Boolean(form.notifyEmployees),
+  AssignTo: form.assignTo || "All Employees",
+
+  // IMPORTANT: API expects selected shift IDs in this exact property.
+  // Example: "12,15,18"
+  shiftIds: [...new Set(
+  (form.selectedShiftIds || [])
+    .map((id) => String(id).trim())
+    .filter(Boolean)
+)].join(","),
+});
 /* =========================================================
    COMPONENT
 ========================================================= */
 
 export default function ShiftGroup({
+  listPath = "/admin/attendance/shiftGroup",
   onSaveDraft,
   onCreateGroup,
   onBrowseGroups,
@@ -300,17 +355,19 @@ export default function ShiftGroup({
      FORM STATE
   ======================================================= */
   const navigate = useNavigate();
-const location = useLocation();
+  const location = useLocation();
 
-const isEditMode =
-  location.state?.isEdit === true ||
-  location.state?.mode === "edit";
+  const isEditMode =
+    location.state?.isEdit === true || location.state?.mode === "edit";
 
-const editData = location.state?.shiftGroup ?? null;
+  const editData = location.state?.shiftGroup ?? null;
 
-const encryptedId = location.state?.encryptedId ?? null;
+  const encryptedId = location.state?.encryptedId ?? null;
   const handleCreateNewShift = () => {
     navigate("/admin/attendance/shiftcreation/add");
+  };
+  const handleList = () => {
+    if (!saving) navigate(listPath);
   };
   const [form, setForm] = useState(() => ({
     ...initialGroup,
@@ -323,14 +380,14 @@ const encryptedId = location.state?.encryptedId ?? null;
     selectedShiftIds: [...initialGroup.selectedShiftIds],
     selectedSites: [...initialGroup.selectedSites],
   }));
-useEffect(() => {
-  if (!isEditMode || !editData) return;
+  useEffect(() => {
+    if (!isEditMode || !editData) return;
 
-  setForm((current) => ({
-    ...current,
-    ...mapEditDataToForm(editData),
-  }));
-}, [isEditMode, editData]);
+    setForm((current) => ({
+      ...current,
+      ...mapEditDataToForm(editData),
+    }));
+  }, [isEditMode, editData]);
   const [configTab, setConfigTab] = useState("Schedule Rules");
   const [assignTab, setAssignTab] = useState("Assign to");
 
@@ -342,119 +399,220 @@ useEffect(() => {
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState(null);
 
- /* =========================================================
+  // API shift records
+  const [availableShifts, setAvailableShifts] = useState([]);
+
+  // API loading state
+  const [loadingShifts, setLoadingShifts] = useState(false);
+
+  // API error state
+  const [shiftApiError, setShiftApiError] = useState("");
+
+  /* =========================================================
    ORGANIZATION AND ENTITY MASTER DATA
 ========================================================= */
 
-const [masters, setMasters] = useState({
-  organizations: organizationOptions,
-  entities: [],
-});
+  const [masters, setMasters] = useState({
+    organizations: organizationOptions,
+    entities: [],
+  });
 
-const [loadingOrganizations, setLoadingOrganizations] = useState(true);
-const [loadingEntities, setLoadingEntities] = useState(false);
-const [masterError, setMasterError] = useState("");
+  const [loadingOrganizations, setLoadingOrganizations] = useState(true);
+  const [loadingEntities, setLoadingEntities] = useState(false);
+  const [masterError, setMasterError] = useState("");
 
-/* LOAD ORGANIZATIONS */
+  /* LOAD ORGANIZATIONS */
 
-useEffect(() => {
-  let active = true;
+  useEffect(() => {
+    let active = true;
 
-  const loadOrganizations = async () => {
-    try {
-      setLoadingOrganizations(true);
-      setMasterError("");
+    const loadOrganizations = async () => {
+      try {
+        setLoadingOrganizations(true);
+        setMasterError("");
 
-      const response = await getOrganisationList();
+        const response = await getOrganisationList();
 
-      if (!active) return;
+        if (!active) return;
 
-      const organizations = mapOptions(
-        response,
-        "RDHR0000IID",
-        "RDHR0000IName",
-      );
-
-      setMasters((current) => ({
-        ...current,
-        organizations,
-      }));
-    } catch (error) {
-      if (active) {
-        setMasterError(
-          error?.response?.data?.message ||
-            error?.message ||
-            "Unable to load organizations.",
+        const organizations = mapOptions(
+          response,
+          "RDHR0000IID",
+          "RDHR0000IName",
         );
+
+        setMasters((current) => ({
+          ...current,
+          organizations,
+        }));
+      } catch (error) {
+        if (active) {
+          setMasterError(
+            error?.response?.data?.message ||
+              error?.message ||
+              "Unable to load organizations.",
+          );
+        }
+      } finally {
+        if (active) setLoadingOrganizations(false);
       }
-    } finally {
-      if (active) setLoadingOrganizations(false);
-    }
-  };
+    };
 
-  loadOrganizations();
+    loadOrganizations();
 
-  return () => {
-    active = false;
-  };
-}, []);
+    return () => {
+      active = false;
+    };
+  }, []);
 
-/* LOAD ENTITIES WHEN ORGANIZATION CHANGES */
+  /* LOAD ENTITIES WHEN ORGANIZATION CHANGES */
 
-useEffect(() => {
-  let active = true;
+  useEffect(() => {
+    let active = true;
 
-  const loadEntities = async () => {
-    if (!form.organizationId) {
-      setMasters((current) => ({
-        ...current,
-        entities: [],
-      }));
-      return;
-    }
-
-    try {
-      setLoadingEntities(true);
-      setMasterError("");
-
-      const response = await getEntityList(form.organizationId);
-
-      if (!active) return;
-
-      const entities = mapOptions(
-        response,
-        "RDHR0000IIID",
-        "RDHR0000IIName",
-      );
-
-      setMasters((current) => ({
-        ...current,
-        entities,
-      }));
-    } catch (error) {
-      if (active) {
+    const loadEntities = async () => {
+      if (!form.organizationId) {
         setMasters((current) => ({
           ...current,
           entities: [],
         }));
-
-        setMasterError(
-          error?.response?.data?.message ||
-            error?.message ||
-            "Unable to load entities.",
-        );
+        return;
       }
+
+      try {
+        setLoadingEntities(true);
+        setMasterError("");
+
+        const response = await getEntityList(form.organizationId);
+
+        if (!active) return;
+
+        const entities = mapOptions(response, "RDHR0000IIID", "RDHR0000IIName");
+
+        setMasters((current) => ({
+          ...current,
+          entities,
+        }));
+      } catch (error) {
+        if (active) {
+          setMasters((current) => ({
+            ...current,
+            entities: [],
+          }));
+
+          setMasterError(
+            error?.response?.data?.message ||
+              error?.message ||
+              "Unable to load entities.",
+          );
+        }
+      } finally {
+        if (active) setLoadingEntities(false);
+      }
+    };
+
+    loadEntities();
+
+    return () => {
+      active = false;
+    };
+  }, [form.organizationId]);
+
+  /* LOAD SHIFTS WHEN GROUP TYPE CHANGES */
+
+ useEffect(() => {
+  let isCurrent = true;
+
+  const loadShifts = async () => {
+    if (!form.groupType) {
+      setAvailableShifts([]);
+      setLoadingShifts(false);
+      setShiftApiError("");
+      return;
+    }
+
+    try {
+      setLoadingShifts(true);
+      setShiftApiError("");
+
+      const response = await getShiftsByGroupType(form.groupType);
+
+      if (!isCurrent) return;
+
+      const result = response?.data ?? response;
+
+      const shiftList = Array.isArray(result)
+        ? result
+        : result?.data ??
+          result?.Data ??
+          result?.result ??
+          result?.Result ??
+          result?.items ??
+          result?.Items ??
+          [];
+
+      const mappedShifts = (Array.isArray(shiftList) ? shiftList : [])
+        .map((item) => {
+          const id =
+            item?.RDHR0000LXXXIID ??
+            item?.ShiftId ??
+            item?.shiftId ??
+            item?.id;
+
+          const shiftName =
+            item?.ShiftName ??
+            item?.RDHR0000LXXXIName ??
+            item?.Name ??
+            item?.name ??
+            "";
+
+          const shiftType = item?.ShiftType ?? item?.Type ?? item?.type ?? "";
+          const time = item?.Time ?? item?.ShiftTime ?? item?.time ?? "";
+          const workMode = item?.WorkMode ?? item?.workMode ?? "";
+          const timeZone =
+            item?.TimeZone ?? item?.ShiftTimeZone ?? item?.timeZone ?? "";
+
+          return {
+            ...item,
+            id,
+            ShiftName: shiftName,
+            name: shiftName,
+            ShiftType: shiftType,
+            type: shiftType,
+            Time: time,
+            WorkMode: workMode,
+            TimeZone: timeZone,
+            days: item?.Days ?? item?.days ?? item?.WorkDays ?? "",
+            color: "blue",
+          };
+        })
+        .filter((shift) => shift.id !== null && shift.id !== undefined);
+
+      setAvailableShifts(mappedShifts);
+    } catch (error) {
+      if (!isCurrent) return;
+
+      console.error("Shift API Error:", error);
+      setAvailableShifts([]);
+
+      setShiftApiError(
+        error?.response?.data?.message ||
+          error?.message ||
+          "Unable to load shifts."
+      );
     } finally {
-      if (active) setLoadingEntities(false);
+      if (isCurrent) {
+        setLoadingShifts(false);
+      }
     }
   };
 
-  loadEntities();
+  loadShifts();
 
   return () => {
-    active = false;
+    isCurrent = false;
   };
-}, [form.organizationId]);
+}, [form.groupType]);
 
   /* =======================================================
      UPDATE FORM FIELD
@@ -464,6 +622,9 @@ useEffect(() => {
     setForm((current) => ({
       ...current,
       [key]: value,
+      ...(key === "groupType" && current.groupType !== value
+        ? { selectedShiftIds: [] }
+        : {}),
     }));
   };
 
@@ -500,45 +661,47 @@ useEffect(() => {
   ======================================================= */
 
   const selectedShifts = availableShifts.filter((shift) =>
-    form.selectedShiftIds.includes(shift.id),
+    form.selectedShiftIds.some((id) => String(id) === String(shift.id)),
   );
 
   const filteredShifts = useMemo(
     () =>
       availableShifts.filter((shift) =>
-        `${shift.name} ${shift.type} ${shift.days}`
+        `${shift.ShiftName} ${shift.ShiftType} ${shift.WorkMode} ${shift.Time} ${shift.TimeZone}`
           .toLowerCase()
           .includes(shiftSearch.toLowerCase()),
       ),
-    [shiftSearch],
+    [availableShifts, shiftSearch],
   );
 
   const selectedShiftCount = selectedShifts.length;
+
   const rotationShiftOptions = [
     { label: "Select shift", value: "" },
     ...selectedShifts.map((shift) => ({
-      label: shift.name,
+      label: shift.ShiftName,
       value: String(shift.id),
     })),
   ];
+
   const readValue = (value) =>
-  String(value?.target?.value ?? value?.value ?? value ?? "");
+    String(value?.target?.value ?? value?.value ?? value ?? "");
 
-const handleOrganizationChange = (value) => {
-  const selectedOrganizationId = readValue(value);
+  const handleOrganizationChange = (value) => {
+    const selectedOrganizationId = readValue(value);
 
-  setForm((current) => ({
-    ...current,
-    organizationId: selectedOrganizationId,
-    entityId: "",
-  }));
+    setForm((current) => ({
+      ...current,
+      organizationId: selectedOrganizationId,
+      entityId: "",
+    }));
 
-  // Clear previous organization's entities immediately
-  setMasters((current) => ({
-    ...current,
-    entities: [],
-  }));
-};
+    // Clear previous organization's entities immediately
+    setMasters((current) => ({
+      ...current,
+      entities: [],
+    }));
+  };
   const updateWeek = (index, day, value) =>
     setForm((current) => ({
       ...current,
@@ -579,31 +742,58 @@ const handleOrganizationChange = (value) => {
 
   const allFilteredSelected =
     filteredShifts.length > 0 &&
-    filteredShifts.every((shift) => form.selectedShiftIds.includes(shift.id));
+    filteredShifts.every((shift) =>
+      form.selectedShiftIds.some((id) => String(id) === String(shift.id)),
+    );
 
   /* =======================================================
      SHIFT SELECTION
   ======================================================= */
 
   const toggleShift = (id) => {
-    setForm((current) => ({
+  setForm((current) => {
+    const isSelected = current.selectedShiftIds.some(
+      (item) => String(item) === String(id)
+    );
+
+    return {
       ...current,
-      selectedShiftIds: current.selectedShiftIds.includes(id)
-        ? current.selectedShiftIds.filter((item) => item !== id)
+      selectedShiftIds: isSelected
+        ? current.selectedShiftIds.filter(
+            (item) => String(item) !== String(id)
+          )
         : [...current.selectedShiftIds, id],
-    }));
-  };
+    };
+  });
+};
 
-  const handleSelectAllShifts = (checked) => {
-    const ids = filteredShifts.map((shift) => shift.id);
+ const handleSelectAllShifts = (checked) => {
+  const filteredIds = filteredShifts.map((shift) => shift.id);
 
-    setForm((current) => ({
-      ...current,
-      selectedShiftIds: checked
-        ? Array.from(new Set([...current.selectedShiftIds, ...ids]))
-        : current.selectedShiftIds.filter((id) => !ids.includes(id)),
-    }));
-  };
+  setForm((prev) => {
+    if (checked) {
+      const idsByString = new Map(
+        prev.selectedShiftIds.map((id) => [String(id), id]),
+      );
+
+      filteredIds.forEach((id) => idsByString.set(String(id), id));
+
+      return {
+        ...prev,
+        selectedShiftIds: [...idsByString.values()],
+      };
+    }
+
+    return {
+      ...prev,
+      selectedShiftIds: prev.selectedShiftIds.filter(
+        (id) => !filteredIds.some(
+          (filteredId) => String(filteredId) === String(id),
+        ),
+      ),
+    };
+  });
+};
 
   /* =======================================================
      RESET FORM
@@ -662,11 +852,15 @@ const handleOrganizationChange = (value) => {
   const handleCreate = async () => {
     if (saving) return;
     if (loadingOrganizations || loadingEntities) {
-  showToast("Please wait while organization and entity details are loading.");
-  return;
-}
+      showToast(
+        "Please wait while organization and entity details are loading.",
+      );
+      return;
+    }
     if (masterError) {
-      showToast("Unable to load organization and entity details. Please retry.");
+      showToast(
+        "Unable to load organization and entity details. Please retry.",
+      );
       return;
     }
     if (form.assignTo !== "All Employees" && !form.organizationId) {
@@ -678,14 +872,14 @@ const handleOrganizationChange = (value) => {
       return;
     }
     if (
-  form.entityId &&
-  !masters.entities.some(
-    (item) => String(item.value) === String(form.entityId),
-  )
-) {
-  showToast("Select an entity belonging to the selected organization.");
-  return;
-}
+      form.entityId &&
+      !masters.entities.some(
+        (item) => String(item.value) === String(form.entityId),
+      )
+    ) {
+      showToast("Select an entity belonging to the selected organization.");
+      return;
+    }
     const validShift = (id) =>
       form.selectedShiftIds.some((selected) => String(selected) === String(id));
     const activeIds =
@@ -795,35 +989,41 @@ const handleOrganizationChange = (value) => {
       return;
     }
 
-   const payload = mapCreateShiftGroupPayload(form, context);
-
+    const payload = isEditMode
+  ? mapUpdateShiftGroupPayload(form, context)
+  : mapCreateShiftGroupPayload(form, context, selectedShifts);
 
     setSaving(true);
     try {
-     let result;
+      let result;
 
-if (isEditMode) {
-  if (!encryptedId) {
-    showToast("Encrypted Shift Group ID is missing.");
-    return;
-  }
+      if (isEditMode) {
+        if (!encryptedId) {
+          showToast("Encrypted Shift Group ID is missing.");
+          return;
+        }
 
-  result = await updateShiftGroup(encryptedId, payload);
+        if (!payload.shiftIds) {
+          showToast("Select at least one shift before updating.");
+          return;
+        }
 
-  showToast("Shift group updated successfully.", "success");
-} else {
-  result = await createShiftGroup(payload);
+        result = await updateShiftGroup(encryptedId, payload);
 
-  showToast("Shift group created successfully.", "success");
-}
+        showToast("Shift group updated successfully.", "success");
+      } else {
+        result = await createShiftGroup(payload);
 
-onCreateGroup?.(result);
+        showToast("Shift group created successfully.", "success");
+      }
+
+      onCreateGroup?.(result);
     } catch (error) {
       showToast(
         error?.response?.data?.message ||
           error?.response?.data?.title ||
           error?.message ||
-          "Unable to create shift group.",
+          "Unable to save shift group.",
       );
     } finally {
       setSaving(false);
@@ -860,6 +1060,7 @@ onCreateGroup?.(result);
 
   const renderSelect = (label, name, options, extraProps = {}) => (
     <div className="hrms-form-group sg-field">
+      
       <FormSelect
         label={label}
         name={name}
@@ -1028,6 +1229,7 @@ onCreateGroup?.(result);
               {renderSelect("Group Type", "groupType", groupTypeOptions, {
                 required: true,
               })}
+              
             </div>
           )}
         </section>
@@ -1046,6 +1248,7 @@ onCreateGroup?.(result);
               `Select Shifts (${selectedShiftCount})`,
               "shifts",
               <div className="sg-header-actions">
+                
                 <FormButton
                   type="button"
                   variant="secondary"
@@ -1094,108 +1297,123 @@ onCreateGroup?.(result);
 
                 <div className="sg-table-wrap">
                   <table className="sg-shift-table">
-                    <thead>
-                      <tr>
-                        <th className="sg-check-col">
-                          <input
-                            type="checkbox"
-                            aria-label="Select all shifts"
-                            checked={allFilteredSelected}
-                            onChange={(event) =>
-                              handleSelectAllShifts(event.target.checked)
-                            }
-                          />
-                        </th>
+  <thead>
+    <tr>
+      <th className="sg-check-col">
+        <input
+          type="checkbox"
+          aria-label="Select all shifts"
+          checked={allFilteredSelected}
+          onChange={(event) =>
+            handleSelectAllShifts(event.target.checked)
+          }
+        />
+      </th>
 
-                        <th>Shift Name</th>
-                        <th>Type</th>
-                        <th>Time</th>
-                        <th>Work Days</th>
-                        <th>Time Zone</th>
-                        <th>Action</th>
-                      </tr>
-                    </thead>
+      <th>Shift Name</th>
+      <th>Type</th>
+      <th>Time</th>
+      <th>Work Mode</th>
+      <th>Time Zone</th>
+      <th>Action</th>
+    </tr>
+  </thead>
 
-                    <tbody>
-                      {filteredShifts.map((shift) => (
-                        <React.Fragment key={shift.id}>
-                          <tr>
-                            <td>
-                              <input
-                                type="checkbox"
-                                checked={form.selectedShiftIds.includes(
-                                  shift.id,
-                                )}
-                                onChange={() => toggleShift(shift.id)}
-                                aria-label={`Select ${shift.name}`}
-                              />
-                            </td>
+  <tbody>
+    {loadingShifts ? (
+      <tr>
+        <td colSpan="7" className="sg-empty">
+          Loading shifts...
+        </td>
+      </tr>
+    ) : shiftApiError ? (
+      <tr>
+        <td colSpan="7" className="sg-empty">
+          {shiftApiError}
+        </td>
+      </tr>
+    ) : filteredShifts.length > 0 ? (
+      filteredShifts.map((shift) => (
+        <React.Fragment key={shift.id}>
+          <tr>
+            <td>
+              <input
+                type="checkbox"
+                checked={form.selectedShiftIds.some(
+                  (id) => String(id) === String(shift.id)
+                )}
+                onChange={() => toggleShift(shift.id)}
+                aria-label={`Select ${shift.ShiftName}`}
+              />
+            </td>
 
-                            <td className="sg-shift-name">{shift.name}</td>
+            <td className="sg-shift-name">
+              {shift.ShiftName}
+            </td>
 
-                            <td>
-                              <span className={`sg-type-pill ${shift.color}`}>
-                                {shift.type}
-                              </span>
-                            </td>
+            <td>
+              <span className={`sg-type-pill ${shift.color}`}>
+                {shift.ShiftType}
+              </span>
+            </td>
 
-                            <td>{shift.time}</td>
-                            <td>{shift.days}</td>
-                            <td>{shift.zone}</td>
+            <td>{shift.Time}</td>
 
-                            <td>
-                              <button
-                                type="button"
-                                className="sg-view-btn"
-                                onClick={() =>
-                                  setDetailsOpen((current) => ({
-                                    ...current,
-                                    [shift.id]: !current[shift.id],
-                                  }))
-                                }
-                              >
-                                View Details
-                                <FiChevronDown
-                                  className={
-                                    detailsOpen[shift.id] ? "rotated" : ""
-                                  }
-                                />
-                              </button>
-                            </td>
-                          </tr>
+            <td>{shift.WorkMode}</td>
 
-                          {detailsOpen[shift.id] && (
-                            <tr className="sg-detail-row">
-                              <td />
+            <td>{shift.TimeZone}</td>
 
-                              <td colSpan="6">
-                                <div>
-                                  <strong>{shift.name}</strong>
-                                  {" · "}
-                                  {shift.type} schedule
-                                  {" · "}
-                                  {shift.days}
-                                  {" · "}
-                                  {shift.time}
-                                  {" ("}
-                                  {shift.zone}
-                                  {")"}
-                                </div>
-                              </td>
-                            </tr>
-                          )}
-                        </React.Fragment>
-                      ))}
+            <td>
+              <button
+                type="button"
+                className="sg-view-btn"
+                onClick={() =>
+                  setDetailsOpen((current) => ({
+                    ...current,
+                    [shift.id]: !current[shift.id],
+                  }))
+                }
+              >
+                View Details
+                <FiChevronDown
+                  className={detailsOpen[shift.id] ? "rotated" : ""}
+                />
+              </button>
+            </td>
+          </tr>
 
-                      {!filteredShifts.length && (
-                        <tr>
-                          <td colSpan="7" className="sg-empty">
-                            No shifts match your search.
-                          </td>
-                        </tr>
-                      )}
-                    </tbody>
-                  </table>
+          {detailsOpen[shift.id] && (
+            <tr className="sg-detail-row">
+              <td />
+              <td colSpan="6">
+                <div>
+                  <strong>{shift.ShiftName}</strong>
+                  {" · "}
+                  {shift.ShiftType}
+                  {" · "}
+                  {shift.WorkMode}
+                  {" · "}
+                  {shift.Time}
+                  {" ("}
+                  {shift.TimeZone}
+                  {")"}
+                </div>
+              </td>
+            </tr>
+          )}
+        </React.Fragment>
+      ))
+    ) : (
+      <tr>
+        <td colSpan="7" className="sg-empty">
+          {form.groupType
+            ? "No shifts available for this group type."
+            : "Please select a group type."}
+        </td>
+      </tr>
+    )}
+  </tbody>
+</table>
                 </div>
               </div>
             )}
@@ -1231,9 +1449,9 @@ onCreateGroup?.(result);
                     <li key={shift.id}>
                       <span className={`sg-dot ${shift.color}`} />
 
-                      <span className="sg-included-name">{shift.name}</span>
+                      <span className="sg-included-name">{shift.ShiftName}</span>
 
-                      <small>({shift.days})</small>
+                      <small>({shift.days || shift.Time || "Shift"})</small>
                     </li>
                   ))}
 
@@ -1538,36 +1756,31 @@ onCreateGroup?.(result);
                   <div className="sg-assign-content hrms-form-section-body">
                     <div className="sg-custom-grid sg-assignment-grid">
                       {renderSelect(
-  "Organization",
-  "organizationId",
-  masters.organizations,
-  {
-    disabled: loadingOrganizations,
-    placeholder: loadingOrganizations
-      ? "Loading organizations..."
-      : "Select Organization",
-    onChange: handleOrganizationChange,
-  },
-)}
+                        "Organization",
+                        "organizationId",
+                        masters.organizations,
+                        {
+                          disabled: loadingOrganizations,
+                          // placeholder: loadingOrganizations
+                          //   ? "Loading organizations..."
+                          //   : "Select Organization",
+                          onChange: handleOrganizationChange,
+                        },
+                      )}
 
-                      {renderSelect(
-  "Entity",
-  "entityId",
-  masters.entities,
-  {
-    disabled:
-      !form.organizationId ||
-      loadingEntities ||
-      masters.entities.length === 0,
-    placeholder: !form.organizationId
-      ? "Select Organization First"
-      : loadingEntities
-        ? "Loading entities..."
-        : masters.entities.length === 0
-          ? "No entities available"
-          : "Select Entity",
-  },
-)}
+                      {renderSelect("Entity", "entityId", masters.entities, {
+                        disabled:
+                          !form.organizationId ||
+                          loadingEntities ||
+                          masters.entities.length === 0,
+                        // placeholder: !form.organizationId
+                        //   ? "Select Organization First"
+                        //   : loadingEntities
+                        //     ? "Loading entities..."
+                        //     : masters.entities.length === 0
+                        //       ? "No entities available"
+                        //       : "Select Entity",
+                      })}
                     </div>
 
                     {masterError && (
@@ -1621,28 +1834,11 @@ onCreateGroup?.(result);
             FOOTER ACTIONS
         ================================================= */}
 
-        <div className="sg-footer hrms-form-footer">
-          {/* 
-          <FormButton
-            type="button"
-            variant="secondary"
-            onClick={handleReset}
-            disabled={saving}
-          >
-            <FiRefreshCw />
-            Reset
-          </FormButton> */}
-
-          <div className="sg-footer-actions">
-            {/* <FormButton
-              type="button"
-              variant="secondary"
-              onClick={handleSaveDraft}
-              disabled={saving}
-            >
-              <FiSave />
-              {saving ? "Please wait..." : "Save as Draft"}
-            </FormButton> */}
+        <div className="hrms-form-section-footer">
+          <FormButton type="button" variant="secondary" onClick={handleList}>
+            <FiList />
+            List
+          </FormButton>
 
             <FormButton
               type="button"
@@ -1651,15 +1847,16 @@ onCreateGroup?.(result);
               disabled={saving}
             >
               {saving
-  ? isEditMode
-    ? "Updating..."
-    : "Creating..."
-  : isEditMode
-    ? "Update Shift Group"
-    : "Create Shift Group"}
+                ? isEditMode
+                  ? "Updating..."
+                  : "Creating..."
+                : isEditMode
+                  ? "Update Shift Group"
+                  : "Create Shift Group"}
               <FiArrowRight />
             </FormButton>
-          </div>
+
+          
         </div>
       </div>
     </>

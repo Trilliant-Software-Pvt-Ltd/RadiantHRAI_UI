@@ -1,204 +1,561 @@
-import React, { useEffect, useState, useMemo } from "react";
+
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
+
 import { FiList } from "react-icons/fi";
 import { useNavigate } from "react-router-dom";
 
-import DataTable from "../../../../common/components/DataTable/DataTable";
 import PageLoader from "../../../../common/components/Loader/PageLoader";
 
-import { getAttendancePolicyList } from "../../services/AttendancePolicyApi";
+import {
+  EditIcon,
+  DeleteIcon,
+} from "../../../../common/components/Icons/Icons.jsx";
 
-const EMPTY_POLICIES = [];
+import Toast from "../../../../common/components/Popups/Toast";
+import ConfirmPopup from "../../../../common/components/Popups/Alert.jsx";
 
-const columns = [
-  { header: "Organization", key: "organization", accessor: "organization" },
-  { header: "Entity", key: "entity", accessor: "entity" },
-  { header: "Policy Name", key: "policyName", accessor: "policyName" },
-  { header: "Backdated Days", key: "backdatedDays", accessor: "backdatedDays" },
-  { header: "Future Days", key: "futureDays", accessor: "futureDays" },
-  {
-    header: "Auto Approval Days",
-    key: "autoApprovalDays",
-    accessor: "autoApprovalDays",
-  },
-];
+import DataTable from "../../../../common/components/DataTable/DataTable";
 
-function toTableRow(policy) {
-  return {
-    id: policy.id,
-    organization:policy.organizationName || String(policy.organizationId ?? "—"),
-    entity: policy.entityName || String(policy.entityId ?? "—"),
-    policyName: policy.policyName || "—",
-    backdatedDays: policy.backdatedDays ?? "—",
-    futureDays: policy.futureDays ?? "—",
-    autoApprovalDays: policy.autoApprovalDays ?? "—",
-  };
-}
+import {
+  getAttendancePolicyList,
+  getAttendancePolicyById,
+  deleteAttendancePolicy,
+} from "../../services/AttendancePolicyApi";
 
-export default function AttendancePolicyList({
-  policies,
-  loadPolicies,
-  loading: suppliedLoading,
-  onAdd,
-}) {
-  const navigate = useNavigate();
-  const [loadedPolicies, setLoadedPolicies] = useState(EMPTY_POLICIES);
-  const [loading, setLoading] = useState(
-    Boolean(loadPolicies && policies === undefined),
-  );
-  const [error, setError] = useState("");
-  const [attempt, setAttempt] = useState(0);
-  const shouldLoad =
-    policies === undefined && typeof loadPolicies === "function";
+import {
+  getAttendancePolicyEncryptedId,
+} from "../../mapper/AttendancePolicyMapper";
 
-  useEffect(() => {
-    if (!shouldLoad) return;
+// =====================================================
+// ROUTE
+// =====================================================
 
-    let active = true;
-    setLoading(true);
-    setError("");
+const ATTENDANCE_POLICY_ROUTE =
+  "/admin/attendance/attendance-policy/add";
 
-    async function fetchPolicies() {
-      try {
-        const rows = await loadPolicies();
-        if (!Array.isArray(rows)) {
-          throw new Error("The policy loader must return an array.");
-        }
-        if (active) setLoadedPolicies(rows);
-      } catch (requestError) {
-        if (active) {
-          setError(
-            requestError?.message || "Unable to load attendance policies.",
-          );
-        }
-      } finally {
-        if (active) setLoading(false);
-      }
-    }
+// =====================================================
+// RESPONSE HELPER
+// =====================================================
 
-    fetchPolicies();
+const extractPolicyById = (response) => {
+  let data = response?.data ?? response?.Data ?? response;
 
-    return () => {
-      active = false;
-    };
-  }, [shouldLoad, loadPolicies, attempt]);
+  data = data?.data ?? data?.Data ?? data?.result ?? data?.Result ?? data;
 
-  const handleAdd = () => {
-    if (typeof onAdd === "function") {
-      onAdd();
-      return;
-    }
-    navigate("/admin/attendance/attendance-policy/add", {
-      state: { mode: "create" },
-    });
-  };
-
-  const pageLoading = suppliedLoading || (shouldLoad && loading);
-
-  if (pageLoading) {
-    return <PageLoader message="Loading attendance policies..." />;
-  }
-
-  const data = (policies ?? (shouldLoad ? loadedPolicies : EMPTY_POLICIES)).map(
-    toTableRow,
-  );
-  const organization = useMemo(
-    () => [
-      {
-        key: "RDHR0000IID",
-        label: "Organization",
-        options: [
-          ...new Set(data.map((item) => item.RDHR0000IName).filter(Boolean)),
-        ],
-        placeholder: "All Organization",
-      },
-    ],
-    [data],
-  );
-
-
-
-
-
-
-
-
-
-
-// Store attendance policy records
-const [listPolicies, setListPolicies] = useState([]);
-
-// Fetch API records
-const fetchAttendancePolicy = async () => {
-  try {
-    setLoading(true);
-
-    const response = await getAttendancePolicyList();
-
-    // Display API records in console
-    console.log("Attendance Policy List Records:", response);
-
-    // Display records in table format in console
-    console.table(response);
-
-    setListPolicies(response);
-  } catch (error) {
-    console.error("Attendance Policy API Error:", error);
-  } finally {
-    setLoading(false);
-  }
+  return data;
 };
 
-// Call API when component loads
-useEffect(() => {
-  fetchAttendancePolicy();
-}, []);
+// =====================================================
+// COMPONENT
+// =====================================================
 
+export default function AttendancePolicyList() {
+  const navigate = useNavigate();
 
+  const [policyRows, setPolicyRows] = useState([]);
 
+  const [loading, setLoading] = useState(true);
 
+  const [error, setError] = useState("");
 
+  const [toast, setToast] = useState(null);
+
+  const [editingId, setEditingId] = useState(null);
+
+  const [deletingId, setDeletingId] = useState(null);
+
+  const [selectedPolicy, setSelectedPolicy] = useState(null);
+
+  const [showDeleteConfirm, setShowDeleteConfirm] =
+    useState(false);
+
+  // =====================================================
+  // TOAST
+  // =====================================================
+
+  const showToast = useCallback(
+    (message, type = "info", duration = 3000) => {
+      setToast({
+        id: Date.now(),
+        message,
+        type,
+        duration,
+      });
+    },
+    []
+  );
+
+  const handleToastClose = useCallback(() => {
+    setToast(null);
+  }, []);
+
+  // =====================================================
+  // FETCH ATTENDANCE POLICY LIST
+  // =====================================================
+
+  const fetchAttendancePolicies = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError("");
+
+      const response = await getAttendancePolicyList();
+
+      console.log("Attendance Policy API Response:", response);
+
+      const activeRecords = response.filter(
+        (item) =>
+          item?.IsDeactivated !== true &&
+          item?.isDeactivated !== true
+      );
+
+      const mappedRecords = activeRecords.map((policy) => ({
+        ...policy,
+
+        encryptedId: getAttendancePolicyEncryptedId(policy),
+
+        organization:
+          policy.RDHR0000IName ||
+          policy.OrganizationName ||
+          "—",
+
+        entity:
+          policy.RDHR0000IIName ||
+          policy.EntityName ||
+          "—",
+
+        policyName:
+          policy.RDHR0000XLVIIName ||
+          "—",
+
+        backdatedDays:
+          policy.BackDatedDays ?? "—",
+
+        futureDays:
+          policy.FutureDatedDays ?? "—",
+
+        autoApprovalDays:
+          policy.AutoApprovalDays ?? "—",
+
+          punchType:policy.MonthlyLimitType ?? "-",
+
+          workMode:policy.WorkMode ?? "-",
+          
+          CheckInMethod:policy.CheckInMethod ?? "-",
+      }));
+
+      setPolicyRows(mappedRecords);
+    } catch (err) {
+      console.error(
+        "Attendance Policy List Error:",
+        err.response?.data || err.message
+      );
+
+      setPolicyRows([]);
+
+      setError(
+        err.response?.data?.message ||
+        err.message ||
+        "Unable to load attendance policies."
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  // =====================================================
+  // INITIAL FETCH
+  // =====================================================
+
+  useEffect(() => {
+    fetchAttendancePolicies();
+  }, [fetchAttendancePolicies]);
+
+  // =====================================================
+  // ADD ATTENDANCE POLICY
+  // =====================================================
+
+  const handleAdd = useCallback(() => {
+    navigate(ATTENDANCE_POLICY_ROUTE, {
+      state: {
+        mode: "add",
+        isEdit: false,
+        id: null,
+        encryptedId: null,
+        attendancePolicy: null,
+      },
+    });
+  }, [navigate]);
+
+  // =====================================================
+  // EDIT ATTENDANCE POLICY
+  // GET BY ID FIRST
+  // =====================================================
+
+  const handleEdit = useCallback(
+    async (item) => {
+      if (editingId !== null || deletingId !== null) return;
+
+      const encryptedId = item?.encryptedId;
+
+      if (
+        typeof encryptedId !== "string" ||
+        !encryptedId.trim()
+      ) {
+        showToast(
+          "Encrypted Attendance Policy ID is missing.",
+          "error",
+          5000
+        );
+
+        console.error("Encrypted ID missing:", item);
+        return;
+      }
+
+      try {
+        setEditingId(encryptedId);
+
+        const response = await getAttendancePolicyById(
+          encryptedId
+        );
+
+        console.log(
+          "Attendance Policy By ID Response:",
+          response
+        );
+
+        const policyDetails = extractPolicyById(response);
+
+        if (!policyDetails) {
+          throw new Error("Attendance Policy details not found.");
+        }
+
+        navigate(ATTENDANCE_POLICY_ROUTE, {
+          state: {
+            mode: "edit",
+            isEdit: true,
+
+            id:
+              policyDetails.RDHR0000XLVIIID ??
+              item.RDHR0000XLVIIID ??
+              null,
+
+            encryptedId,
+
+            attendancePolicy: policyDetails,
+          },
+        });
+      } catch (err) {
+        console.error(
+          "Attendance Policy Edit Error:",
+          err.response?.data || err.message
+        );
+
+        showToast(
+          err.response?.data?.message ||
+          err.message ||
+          "Unable to load attendance policy details.",
+          "error",
+          5000
+        );
+      } finally {
+        setEditingId(null);
+      }
+    },
+    [editingId, deletingId, navigate, showToast]
+  );
+
+  // =====================================================
+  // OPEN DELETE CONFIRMATION
+  // =====================================================
+
+  const handleDelete = useCallback(
+    (item) => {
+      if (editingId !== null || deletingId !== null) return;
+
+      if (!item?.encryptedId) {
+        showToast(
+          "Encrypted Attendance Policy ID is missing.",
+          "error",
+          5000
+        );
+        return;
+      }
+
+      setSelectedPolicy(item);
+      setShowDeleteConfirm(true);
+    },
+    [editingId, deletingId, showToast]
+  );
+
+  // =====================================================
+  // CANCEL DELETE
+  // =====================================================
+
+  const handleCancelDelete = useCallback(() => {
+    if (deletingId !== null) return;
+
+    setShowDeleteConfirm(false);
+    setSelectedPolicy(null);
+  }, [deletingId]);
+
+  // =====================================================
+  // CONFIRM DELETE
+  // =====================================================
+
+  const confirmDelete = useCallback(async () => {
+    if (deletingId !== null) return;
+
+    const encryptedId = selectedPolicy?.encryptedId;
+
+    if (!encryptedId) {
+      showToast(
+        "Encrypted Attendance Policy ID is missing.",
+        "error",
+        5000
+      );
+      return;
+    }
+
+    try {
+      setDeletingId(encryptedId);
+
+      await deleteAttendancePolicy(encryptedId);
+
+      setShowDeleteConfirm(false);
+      setSelectedPolicy(null);
+
+      await fetchAttendancePolicies();
+
+      showToast(
+        "Attendance Policy deleted successfully.",
+        "success"
+      );
+    } catch (err) {
+      console.error(
+        "Attendance Policy Delete Error:",
+        err.response?.data || err.message
+      );
+
+      showToast(
+        err.response?.data?.message ||
+        err.message ||
+        "Unable to delete attendance policy.",
+        "error",
+        5000
+      );
+    } finally {
+      setDeletingId(null);
+    }
+  }, [
+    deletingId,
+    selectedPolicy,
+    showToast,
+    fetchAttendancePolicies,
+  ]);
+
+  // =====================================================
+  // TABLE COLUMNS
+  // =====================================================
+
+  const columns = useMemo(
+    () => [
+      {
+        header: "Edit",
+        key: "edit",
+        width: "80px",
+        sortable: false,
+        searchable: false,
+        exportable: false,
+
+        render: (_, item) => (
+          <button
+            type="button"
+            className="icon-btn"
+            title="Edit Attendance Policy"
+            disabled={
+              editingId !== null ||
+              deletingId !== null
+            }
+            onClick={(event) => {
+              event.stopPropagation();
+              handleEdit(item);
+            }}
+          >
+            <EditIcon />
+          </button>
+        ),
+      },
+
+      {
+        header: "Delete",
+        key: "delete",
+        width: "90px",
+        sortable: false,
+        searchable: false,
+        exportable: false,
+
+        render: (_, item) => (
+          <button
+            type="button"
+            className="delete-icon"
+            title="Delete Attendance Policy"
+            disabled={
+              deletingId !== null ||
+              editingId !== null
+            }
+            onClick={(event) => {
+              event.stopPropagation();
+              handleDelete(item);
+            }}
+          >
+            <DeleteIcon />
+          </button>
+        ),
+      },
+
+      // {
+      //   header: "Organization",
+      //   key: "organization",
+      //   accessor: "organization",
+      // },
+
+      // {
+      //   header: "Entity",
+      //   key: "entity",
+      //   accessor: "entity",
+      // },
+
+      {
+        header: "Policy Name",
+        key: "policyName",
+        accessor: "policyName",
+      },
+
+      {
+        header: "Backdated Days",
+        key: "backdatedDays",
+        accessor: "backdatedDays",
+      },
+
+      {
+        header: "Future Days",
+        key: "futureDays",
+        accessor: "futureDays",
+      },
+
+      {
+        header: "Auto Approval Days",
+        key: "autoApprovalDays",
+        accessor: "autoApprovalDays",
+      },
+      {
+        header: "Punch Type",
+        key: "MonthlyLimitType",
+        accessor: "punchType",
+      },
+      {
+        header: "Work Mode",
+        key: "WorkMode",
+        accessor: "workMode",
+      },
+      {
+        header: "Check-In Method",
+        key: "CheckInMethod",
+        accessor: "CheckInMethod",
+      },
+    ],
+    [
+      handleEdit,
+      handleDelete,
+      editingId,
+      deletingId,
+    ]
+  );
+
+  // =====================================================
+  // PAGE LOADING
+  // =====================================================
+
+  if (loading) {
+    return (
+      <PageLoader message="Loading attendance policies..." />
+    );
+  }
+
+  // =====================================================
+  // RENDER
+  // =====================================================
 
   return (
-    <div className="hrms-form-container organization-entity-list-page">
-      {shouldLoad && error && (
-        <div className="org-entity-error" role="alert">
-          <span>{error}</span>
-          <button type="button" onClick={() => setAttempt((previous) => previous + 1)}>
-            Retry
-          </button>
-        </div>
+    <>
+      {toast && (
+        <Toast
+          key={toast.id}
+          message={toast.message}
+          type={toast.type}
+          duration={toast.duration}
+          onClose={handleToastClose}
+        />
       )}
 
-      <DataTable
-        data={data}
-        columns={columns}
-        rowKey="id"
-        title="Attendance Policy - List"
-        titleIcon={<FiList size={19} />}
-        showTitle
-        searchable
-        searchPlaceholder="Search attendance policies..."
-        filterable
-        filters={organization}
-        showAddButton
-        addLabel="Add"
-        onAdd={handleAdd}
-        pageSizeOptions={[10, 25, 50, 100]}
-        defaultPageSize={10}
-        enableExport
-        enableCopy
-        enableCsv
-        enableExcel
-        enablePdf
-        enablePrint
-        fileName="attendance-policies"
-        emptyMessage={
-          shouldLoad && error
-            ? "Policies could not be loaded."
-            : "No attendance policies found."
-        }
-        className="organization-entity-table"
+      <ConfirmPopup
+        isOpen={showDeleteConfirm}
+        title="Confirm Delete"
+        message="Are you sure you want to delete this attendance policy?"
+        itemName={selectedPolicy?.policyName}
+        confirmText="Delete"
+        cancelText="Cancel"
+        loading={deletingId !== null}
+        onConfirm={confirmDelete}
+        onCancel={handleCancelDelete}
       />
-    </div>
+
+      <div className="hrms-form-container organization-entity-list-page">
+
+        {error && (
+          <div className="org-entity-error" role="alert">
+            <span>{error}</span>
+
+            <button
+              type="button"
+              onClick={fetchAttendancePolicies}
+              disabled={loading}
+            >
+              Retry
+            </button>
+          </div>
+        )}
+
+        <DataTable
+          data={policyRows}
+          columns={columns}
+          title="Attendance Policy - List"
+          titleIcon={<FiList size={19} />}
+          showTitle
+          searchable
+          searchPlaceholder="Search attendance policies..."
+          showAddButton
+          addLabel="Add"
+          onAdd={handleAdd}
+          pageSizeOptions={[10, 25, 50, 100]}
+          defaultPageSize={10}
+          enableExport
+          enableCopy
+          enableCsv
+          enableExcel
+          enablePdf
+          enablePrint
+          fileName="attendance-policies"
+          rowKey="encryptedId"
+          emptyMessage="No attendance policies found."
+          className="organization-entity-table"
+        />
+      </div>
+    </>
   );
 }

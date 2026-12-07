@@ -450,17 +450,11 @@ export default function ShiftGroupList({
 
       {
         header: "Edit",
-
         key: "edit",
-
         width: "80px",
-
         sortable: false,
-
         searchable: false,
-
         exportable: false,
-
         render: (_, item) => (
           <button
             type="button"

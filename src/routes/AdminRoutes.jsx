@@ -359,7 +359,7 @@ const AdminRoutes = (
     <Route path="/admin/coresettings/entity/add" element={<Entity />} />
 
     <Route path="/admin/coresettings/sub-entity" element={<SubEntityList />} />
-    <Route path="/admin/coresettings/subentity/add" element={<SubEntity />} />
+    <Route path="/admin/coresettings/sub-entity/add" element={<SubEntity />} />
 
     <Route path="/admin/coresettings/department" element={<DepartmentList />} />
     <Route path="/admin/coresettings/department/add" element={<Department />} />
@@ -387,7 +387,7 @@ const AdminRoutes = (
       element={<SubDepartmentList />}
     />
     <Route
-      path="/admin/coresettings/subdepartment/add"
+      path="/admin/coresettings/sub-department/add"
       element={<SubDepartment />}
     />
 

@@ -288,7 +288,7 @@ const [isDeleting, setIsDeleting] = useState(false);
       return;
     }
 
-    navigate("/admin/coresettings/subentity/add");
+    navigate("/admin/coresettings/sub-entity/add");
   }, [onAdd, navigate]);
 
   // ===================================================
