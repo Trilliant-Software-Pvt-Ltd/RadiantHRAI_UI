@@ -8,11 +8,20 @@ import "./LoginForm.css";
 import productLogo from "../../../assets/logo.png";
 import useAuthStore from "../../store/authStore";
 import getClientIp from "../../services/getClientIP";
+import useMicrosoftLogin from "../../hooks/useMicrosoftLogin";
+import MicrosoftLogo from "../MicrosoftLogo";
 
 const LoginForm = () => {
   const navigate = useNavigate();
   const { login: loginApiCall, loading, error } = useLogin();
   const login = useAuthStore((state) => state.login);
+  const microsoftEnabled =
+    String(import.meta.env.VITE_MICROSOFT_SSO_ENABLED).toLowerCase() === "true";
+  const {
+    login: microsoftLogin,
+    loading: microsoftLoading,
+    error: microsoftError,
+  } = useMicrosoftLogin();
 
   const [showPassword, setShowPassword] = useState(false);
   const [fetchingIp, setFetchingIp] = useState(false);
@@ -99,6 +108,35 @@ const LoginForm = () => {
     }
   };
 
+  const handleMicrosoftLogin = async () => {
+    if (!microsoftEnabled || microsoftLoading || loading || fetchingIp) return;
+
+    const result = await microsoftLogin({
+      clientId: formData.clientId,
+    });
+
+    if (!result) return;
+
+    const user = result?.User;
+    const token = result?.Token;
+
+    if (!user || !token) {
+      return;
+    }
+
+    login(
+      {
+        ...user,
+        id: user?.Id || user?.EmployeeID || "",
+        sourceID: user?.SourceID || "",
+      },
+      token,
+      "microsoft",
+    );
+
+    navigate("/dashboard", { replace: true });
+  };
+
   return (
     <div className="login-form-wrapper">
       <h1>Welcome!</h1>
@@ -155,6 +193,11 @@ const LoginForm = () => {
             {error}
           </p>
         )}
+        {microsoftError && (
+          <p className="login-error">
+            {microsoftError}
+          </p>
+        )}
 
         {/* Login Button */}
         <div className="button-group">
@@ -168,6 +211,20 @@ const LoginForm = () => {
               : "SIGN IN"}
           </button>
         </div>
+
+        {microsoftEnabled && (
+          <button
+            type="button"
+            className="microsoft-signin-btn"
+            onClick={handleMicrosoftLogin}
+            disabled={microsoftLoading || loading || fetchingIp}
+          >
+            <MicrosoftLogo />
+            <span>
+              {microsoftLoading ? "SIGNING IN..." : "Sign in with Microsoft"}
+            </span>
+          </button>
+        )}
 
         {/* Download Apps */}
         <div className="divider">DOWNLOAD OUR APP</div>
