@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 
@@ -6,6 +5,8 @@ import PageTransition from "../../common/components/Animations/OverallPageTransi
 import Sidebar from "../../common/components/Sidebar/Sidebar";
 import Header from "../../common/components/Header/Header";
 import ModuleNav from "../../common/components/ModuleNav/ModuleNav";
+
+import IdleTimeout from "../../common/components/IdleTimeout/IdleTimeout";
 
 import "../../layout/user/RadiantHRLayout.css";
 import "../../common/components/Sidebar/Sidebar.css";
@@ -17,10 +18,7 @@ import "../../common/components/ModuleNav/ModuleNav.css";
 ========================================================= */
 
 // Pages that should use dashboard-content styling
-const DASHBOARD_PATHS = [
-  "/dashboard",
-  "/ess-onboarding",
-];
+const DASHBOARD_PATHS = ["/dashboard", "/ess-onboarding"];
 
 /* =========================================================
    USER LAYOUT
@@ -35,35 +33,29 @@ function UserLayout() {
      CHECK DASHBOARD PAGE
   ========================================================= */
 
-  const isDashboardPage = DASHBOARD_PATHS.includes(
-    location.pathname
-  );
+  const isDashboardPage = DASHBOARD_PATHS.includes(location.pathname);
 
   return (
     <div className="hrms-layout">
+      {/* Automatic logout after 10 minutes of inactivity */}
+      <IdleTimeout />
 
       {/* =====================================================
           SIDEBAR
       ====================================================== */}
 
-      <Sidebar
-        mobileOpen={mobileOpen}
-        setMobileOpen={setMobileOpen}
-      />
+      <Sidebar mobileOpen={mobileOpen} setMobileOpen={setMobileOpen} />
 
       {/* =====================================================
           MAIN
       ====================================================== */}
 
       <div className="hrms-main">
-
         {/* =================================================
             HEADER
         ================================================== */}
 
-        <Header
-          setMobileOpen={setMobileOpen}
-        />
+        <Header setMobileOpen={setMobileOpen} />
 
         {/* =================================================
             MODULE NAV
@@ -84,9 +76,7 @@ function UserLayout() {
             <Outlet />
           </PageTransition>
         </main>
-
       </div>
-
     </div>
   );
 }

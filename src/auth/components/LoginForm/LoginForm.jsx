@@ -33,7 +33,6 @@ const LoginForm = () => {
     }
     return hostname.split(".")[0];
   };
-console.log("Client ID from URL:", getClientIdFromUrl());
   const [formData, setFormData] = useState({
     clientId: getClientIdFromUrl(),
     id: "",

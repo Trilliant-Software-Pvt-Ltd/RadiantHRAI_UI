@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 
@@ -18,6 +17,8 @@ function AdminLayout() {
 
   return (
     <div className="hrms-layout">
+      {/* Automatic logout after 10 minutes of inactivity */}
+      <IdleTimeout />
 
       {/* SIDEBAR */}
       <Sidebar
@@ -28,7 +29,6 @@ function AdminLayout() {
 
       {/* MAIN */}
       <div className="hrms-main">
-
         {/* HEADER */}
         <Header setMobileOpen={setMobileOpen} />
 
@@ -38,16 +38,13 @@ function AdminLayout() {
         {/* PAGE CONTENT */}
         <main
           className={`hrms-content ${
-            location.pathname === "/admin"
-              ? "dashboard-content"
-              : ""
+            location.pathname === "/admin" ? "dashboard-content" : ""
           }`}
         >
           <PageTransition key={location.pathname}>
             <Outlet />
           </PageTransition>
         </main>
-
       </div>
     </div>
   );
