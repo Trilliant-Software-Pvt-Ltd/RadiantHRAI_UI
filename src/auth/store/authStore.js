@@ -8,6 +8,7 @@ const AUTH_STORAGE_KEYS = [
   "auth",
   "user",
   "token",
+  "authMethod",
   "refreshToken",
   "accessId",
   "workspace",
@@ -103,12 +104,13 @@ const useAuthStore = create((set) => ({
   isAuthenticated: false,
   workspace: "user",
   isInitialized: false,
+  authMethod: null,
 
   /* =========================================================
      LOGIN
   ========================================================= */
 
-  login: (user, token) => {
+  login: (user, token, authMethod = "password") => {
     const menus = Array.isArray(user?.Menus)
       ? user.Menus
       : [];
@@ -127,6 +129,7 @@ const useAuthStore = create((set) => ({
     sessionStorage.setItem("auth", "true");
     sessionStorage.setItem("user", JSON.stringify(user));
     sessionStorage.setItem("token", token);
+    sessionStorage.setItem("authMethod", authMethod);
     sessionStorage.setItem("workspace", "user");
     sessionStorage.setItem("menus", JSON.stringify(menus));
 
@@ -165,6 +168,7 @@ const useAuthStore = create((set) => ({
       isAuthenticated: true,
       workspace: "user",
       isInitialized: true,
+      authMethod,
     });
   },
 
@@ -275,6 +279,7 @@ const useAuthStore = create((set) => ({
       isAuthenticated: false,
       workspace: "user",
       isInitialized: true,
+      authMethod: null,
     });
   },
 
@@ -345,6 +350,8 @@ const useAuthStore = create((set) => ({
           isAuthenticated: true,
           workspace,
           isInitialized: true,
+          authMethod:
+            sessionStorage.getItem("authMethod") || "password",
         });
 
         return;

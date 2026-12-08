@@ -102,7 +102,7 @@
 
 .rps-card-heading-copy h2 {
   margin: 0;
-  font-size: .98rem;
+  font-size: 13px;
 }
 
 .rps-card-heading-copy p {
@@ -152,7 +152,7 @@
 
 .rps-summary-fields dd {
   margin: 4px 0 0;
-  font-size: .86rem;
+  font-size: 12px;
   font-weight: 400;
   overflow-wrap: anywhere;
 }
@@ -360,6 +360,40 @@
   display: grid;
   gap: 10px;
   background: #fff;
+}
+
+.rps-panel .rps-group-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.rps-panel .rps-group-row > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.rps-panel .rps-group-remove {
+  display: inline-grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin-top: 1.5rem;
+  padding: 0;
+  border: 1px solid #f0d6da;
+  border-radius: 7px;
+  background: #fff;
+  color: #a02536;
+  cursor: pointer;
+  font-size: 16px;
+}
+
+.rps-panel .rps-group-remove:hover { background: #fff1f3; }
+
+.rps-panel .rps-group-remove:focus-visible {
+  outline: 2px solid var(--rps-form-blue);
+  outline-offset: 2px;
 }
 
 .rps-panel .rps-actions {
