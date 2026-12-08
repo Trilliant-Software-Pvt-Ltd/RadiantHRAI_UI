@@ -19,7 +19,6 @@ import {
 import "./ESSOnboardingDashboard.css";
 
 import ReportingManager from "../../../onboarding/components/Form/ReportingManager/ReportingManager";
-import StatutoryDetails from "../../../onboarding/components/Form/Statutory/Statutory";
 import CTCDetails from "../../../onboarding/components/Form/CTCDetails/CTCDetails";
 import AssetsDetails from "../../../onboarding/components/Form/AssetsDetails/AssetsDetails";
 import AttendanceDetails from "../../../onboarding/components/Form/AttendanceDetails/AttendanceDetails";
@@ -30,6 +29,8 @@ import Bank from "../Bank/Bank";
 import Nominee from "../Nominee/Nominee";
 import Personal from "../Personal/Personal";
 import ServiceDetails from "../ServiceDetails/ServiceDetails";
+import ITProvisioning from "../ITProvisioning/ITProvisioning";
+import Increment from "../History/Increment";
 
 // =====================================================
 // GET LOGGED-IN EMPLOYEE
@@ -205,7 +206,7 @@ const journeyTasksByStep = {
       description: "View your IT provisioning details",
       action: "Start",
       completed: false,
-      section: "IT Provisioning",
+      route: "/ess-onboarding/it-provisioning",
     },
   ],
 
@@ -216,7 +217,7 @@ const journeyTasksByStep = {
       description: "View your increment details",
       action: "Start",
       completed: false,
-      section: "Increment",
+      route: "/ess-onboarding/increment",
     },
     {
       id: 2,
@@ -421,6 +422,10 @@ function ESSOnboardingDashboard() {
       setActiveForm("bank");
     } else if (task.route === "/ess-onboarding/service-details") {
       setActiveForm("service-details");
+    } else if (task.route === "/ess-onboarding/it-provisioning") {
+      setActiveForm("it-provisioning");
+    } else if (task.route === "/ess-onboarding/increment") {
+      setActiveForm("increment");
     } else {
       console.info(
         "Onboarding section will be available soon:",
@@ -476,8 +481,11 @@ function ESSOnboardingDashboard() {
       case "service-details":
         return <ServiceDetails {...commonProps} />;
 
-      case "statutory":
-        return <StatutoryDetails {...commonProps} />;
+      case "it-provisioning":
+        return <ITProvisioning {...commonProps} />;
+
+      case "increment":
+        return <Increment {...commonProps} />;
 
       case "reporting-manager":
         return <ReportingManager {...commonProps} />;

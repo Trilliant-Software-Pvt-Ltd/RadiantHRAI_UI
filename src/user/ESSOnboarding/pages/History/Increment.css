@@ -1,0 +1,855 @@
+
+/* =========================================================
+   EMPLOYEE INCREMENT HISTORY
+========================================================= */
+
+.increment-history-page {
+  width: 100%;
+  min-width: 0;
+  min-height: 100%;
+  padding: 0;
+  color: #26384a;
+}
+
+.increment-history-page *,
+.increment-history-page *::before,
+.increment-history-page *::after {
+  box-sizing: border-box;
+}
+
+.ih-page-content {
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+}
+
+/* =========================================================
+   EMPLOYEE HEADER
+========================================================= */
+
+.ih-employee-header {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  min-width: 0;
+  margin-bottom: 10px;
+  padding: 13px 16px;
+  border: 1px solid #e4eaf1;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.ih-employee-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 48px;
+  width: 48px;
+  height: 48px;
+  border: 1px solid #d8e8f8;
+  border-radius: 50%;
+  background: #eaf3fc;
+  color: #1767bd;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.ih-employee-details {
+  flex: 1;
+  min-width: 0;
+}
+
+.ih-employee-name {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 4px;
+  color: #25384d;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.ih-employee-id {
+  padding: 3px 8px;
+  border-radius: 5px;
+  background: #f0f5fa;
+  color: #52718f;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.ih-employee-meta {
+  color: #7b8997;
+  font-size: 12px;
+}
+
+.ih-employee-actions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 9px;
+}
+
+.ih-employee-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 37px;
+  white-space: nowrap;
+}
+
+/* =========================================================
+   PAGE INTRODUCTION
+========================================================= */
+
+.ih-page-intro {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  margin-bottom: 15px;
+}
+
+.ih-page-intro h2 {
+  margin: 0 0 4px;
+  color: #263b50;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.ih-page-intro p {
+  margin: 0;
+  color: #84909d;
+  font-size: 12px;
+}
+
+.ih-intro-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 11px;
+  border: 1px solid #dceee6;
+  border-radius: 20px;
+  background: #f3faf6;
+  color: #27815d;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.ih-status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #27a36e;
+}
+
+/* =========================================================
+   SUMMARY CARDS
+========================================================= */
+
+.ih-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.ih-summary-card {
+  min-width: 0;
+  min-height: 112px;
+  padding: 13px 15px;
+  border: 1px solid #e5ebf2;
+  border-radius: 10px;
+  background: #fff;
+  transition: all 0.25s ease;
+}
+
+.ih-summary-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.ih-summary-label {
+  color: #778697;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.ih-summary-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 31px;
+  width: 31px;
+  height: 31px;
+  border-radius: 8px;
+}
+
+.ih-summary-icon.blue {
+  background: #eaf3fd;
+  color: #2875bd;
+}
+
+.ih-summary-icon.green {
+  background: #eaf7f0;
+  color: #16865c;
+}
+
+.ih-summary-icon.purple {
+  background: #f0edff;
+  color: #7060c4;
+}
+
+.ih-summary-icon.orange {
+  background: #fff3e8;
+  color: #c47a2c;
+}
+
+.ih-summary-value {
+  overflow: hidden;
+  color: #263c53;
+  font-size: clamp(19px, 1.7vw, 25px);
+  font-weight: 600;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ih-summary-foot {
+  margin-top: 5px;
+  color: #929eaa;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+/* =========================================================
+   HISTORY PANEL
+========================================================= */
+
+.ih-panel {
+  min-width: 0;
+  padding: 17px;
+  border: 1px solid #e5ebf2;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.ih-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 22px;
+}
+
+.ih-panel-header h2 {
+  margin: 0;
+  color: #2d4258;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.ih-panel-header p {
+  margin: 5px 0 0;
+  color: #8b98a5;
+  font-size: 11px;
+}
+
+.ih-history-count {
+  flex-shrink: 0;
+  padding: 6px 10px;
+  border: 1px solid #e1eaf3;
+  border-radius: 20px;
+  background: #f6f9fc;
+  color: #66809a;
+  font-size: 11px;
+}
+
+/* =========================================================
+   TIMELINE
+========================================================= */
+
+.ih-timeline {
+  position: relative;
+  padding-top: 3px;
+}
+
+.ih-timeline::before {
+  position: absolute;
+  top: 10px;
+  bottom: 40px;
+  left: 17px;
+  width: 1px;
+  border-left: 2px dotted #dce4ed;
+  content: "";
+}
+
+.ih-timeline-entry {
+  position: relative;
+  margin-bottom: 17px;
+  padding-left: 48px;
+}
+
+.ih-timeline-marker {
+  position: absolute;
+  top: 15px;
+  left: 7px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 21px;
+  height: 21px;
+  border: 4px solid #e8edf3;
+  border-radius: 50%;
+  background: #a8b5c2;
+}
+
+.ih-timeline-marker span {
+  display: none;
+}
+
+.ih-timeline-entry.current .ih-timeline-marker {
+  border: 5px solid #d9eafa;
+  background: #2678bd;
+}
+
+.ih-timeline-entry.current .ih-timeline-marker span {
+  display: block;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #fff;
+}
+
+/* =========================================================
+   REVISION CARD
+========================================================= */
+
+.ih-revision-card {
+  min-width: 0;
+  padding: 14px 15px;
+  border: 1px solid #e5ebf1;
+  border-radius: 9px;
+  background: #fff;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.ih-revision-card:hover {
+  border-color: #cbddec;
+  box-shadow: 0 3px 12px rgba(36, 75, 112, 0.04);
+}
+
+.ih-timeline-entry.current .ih-revision-card {
+  border-color: #b9d7f2;
+  background: #f7fbff;
+}
+
+.ih-revision-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ih-revision-title-group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
+  min-width: 0;
+}
+
+.ih-revision-title-group h3 {
+  margin: 0;
+  color: #30465c;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.ih-revision-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 21px;
+  padding: 3px 9px;
+  border-radius: 5px;
+  background: #f0edff;
+  color: #6b5ab6;
+  font-size: 10px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.ih-revision-badge.current {
+  background: #e4f1fd;
+  color: #216eae;
+}
+
+.ih-revision-badge.annual {
+  background: #eaf6ed;
+  color: #418458;
+}
+
+.ih-revision-badge.correction {
+  background: #fff4e5;
+  color: #a66d27;
+}
+
+.ih-revision-badge.promotion {
+  background: #f0edff;
+  color: #6b5ab6;
+}
+
+.ih-revision-actions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.ih-effective-date {
+  color: #8996a3;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.ih-timeline-entry.current .ih-revision-title-group h3 {
+  color: #205e94;
+}
+
+/* =========================================================
+   REVISION AMOUNTS
+========================================================= */
+
+.ih-revision-amounts {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 24px;
+  margin-top: 13px;
+  padding-top: 12px;
+  border-top: 1px solid #edf0f4;
+}
+
+.ih-revision-ctc,
+.ih-revision-increase {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ih-revision-ctc > span,
+.ih-revision-increase > span {
+  color: #929eaa;
+  font-size: 10px;
+}
+
+.ih-revision-ctc strong {
+  color: #314a61;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.ih-revision-increase strong {
+  color: #16845d;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.ih-revision-increase small {
+  margin-left: 5px;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.ih-approved-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  padding: 5px 9px;
+  border-radius: 5px;
+  background: #eef8f2;
+  color: #25845b;
+  font-size: 10px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.ih-approved-status > span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #27a36e;
+}
+
+.ih-revision-reason {
+  margin: 11px 0 0;
+  color: #7e8b98;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+/* =========================================================
+   REVISION TOGGLE
+========================================================= */
+
+.ih-revision-actions .hrms-section-toggle-btn {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+}
+
+/* =========================================================
+   EXPANDABLE REVISION DETAILS
+========================================================= */
+
+.ih-revision-card > .hrms-form-section-collapse {
+  width: 100%;
+  min-width: 0;
+}
+
+.ih-revision-card .hrms-form-section-collapse-inner {
+  width: 100%;
+  min-width: 0;
+}
+
+.ih-employee-revision-details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 14px;
+  padding: 14px;
+  border: 1px solid #e7edf3;
+  border-radius: 8px;
+  background: #fbfcfe;
+}
+
+.ih-detail-item {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.ih-detail-label {
+  color: #8996a3;
+  font-size: 10px;
+}
+
+.ih-detail-item strong {
+  color: #3d5267;
+  font-size: 12px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.ih-detail-item strong.ih-detail-positive {
+  color: #16845d;
+}
+
+.ih-detail-note {
+  grid-column: 1 / -1;
+  padding-top: 11px;
+  border-top: 1px solid #e9edf2;
+}
+
+.ih-detail-note p {
+  margin: 6px 0 0;
+  color: #647789;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.ih-detail-approval {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 2px;
+  padding: 11px;
+  border: 1px solid #dceee5;
+  border-radius: 7px;
+  background: #f5faf7;
+}
+
+.ih-approval-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 27px;
+  width: 27px;
+  height: 27px;
+  border-radius: 7px;
+  background: #e4f3e9;
+  color: #23845a;
+}
+
+.ih-detail-approval strong {
+  display: block;
+  margin-bottom: 4px;
+  color: #3d7257;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.ih-detail-approval p {
+  margin: 0;
+  color: #718a7b;
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+/* =========================================================
+   JOINING INFORMATION
+========================================================= */
+
+.ih-timeline-start {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  min-height: 45px;
+  padding-left: 48px;
+}
+
+.ih-start-marker {
+  position: absolute;
+  left: 9px;
+  width: 17px;
+  height: 17px;
+  border: 4px solid #e9edf2;
+  border-radius: 50%;
+  background: #64788b;
+}
+
+.ih-timeline-start > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.ih-timeline-start strong {
+  color: #5e7183;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.ih-timeline-start span {
+  color: #8996a3;
+  font-size: 11px;
+}
+
+.ih-timeline-start small {
+  color: #8996a3;
+  font-size: 10px;
+}
+
+/* =========================================================
+   INFORMATION NOTE
+========================================================= */
+
+.ih-information-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 13px;
+  padding: 12px 14px;
+  border: 1px solid #e3eaf1;
+  border-radius: 8px;
+  background: #f8fafc;
+}
+
+.ih-information-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #e7f0f9;
+  color: #527ca3;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.ih-information-note p {
+  margin: 0;
+  color: #7e8d9b;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+/* =========================================================
+   TABLET
+========================================================= */
+
+@media (max-width: 1100px) {
+  .ih-summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 767.98px) {
+  .ih-employee-header {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .ih-employee-details {
+    flex-basis: calc(100% - 65px);
+  }
+
+  .ih-employee-actions {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .ih-page-intro {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .ih-panel {
+    padding: 13px;
+  }
+
+  .ih-panel-header {
+    align-items: flex-start;
+  }
+
+  .ih-timeline::before {
+    left: 10px;
+  }
+
+  .ih-timeline-entry,
+  .ih-timeline-start {
+    padding-left: 32px;
+  }
+
+  .ih-timeline-marker {
+    left: 0;
+  }
+
+  .ih-start-marker {
+    left: 2px;
+  }
+
+  .ih-revision-top {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .ih-revision-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .ih-approved-status {
+    margin-left: 0;
+  }
+}
+
+/* =========================================================
+   SMALL MOBILE
+========================================================= */
+
+@media (max-width: 480px) {
+  .ih-summary-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 9px;
+  }
+
+  .ih-summary-card {
+    min-height: 95px;
+  }
+
+  .ih-summary-value {
+    font-size: 21px;
+  }
+
+  .ih-employee-name {
+    font-size: 14px;
+  }
+
+  .ih-employee-actions > * {
+    flex: 1;
+  }
+
+  .ih-panel-header {
+    flex-wrap: wrap;
+  }
+
+  .ih-history-count {
+    align-self: flex-start;
+  }
+
+  .ih-revision-card {
+    padding: 11px;
+  }
+
+  .ih-revision-title-group h3 {
+    font-size: 12px;
+  }
+
+  .ih-revision-amounts {
+    gap: 13px;
+  }
+
+  .ih-revision-ctc strong {
+    font-size: 13px;
+  }
+
+  .ih-employee-revision-details {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 11px;
+    padding: 11px;
+  }
+
+  .ih-detail-note,
+  .ih-detail-approval {
+    grid-column: 1;
+  }
+
+  .ih-timeline-start > div {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 3px;
+  }
+}
+
+
+
+/* Current Annual CTC - Blue */
+
+.ih-current-ctc-card {
+  background: linear-gradient(135deg, #eaf3ff 0%, #f5f9ff 100%);
+  border-color: #cfe2ff;
+}
+
+.ih-current-ctc-card .ih-summary-value {
+  color: #1558a6;
+}
+
+.ih-current-ctc-card .ih-summary-icon {
+  background: #d5e8ff;
+  color: #1769c2;
+}
+
+/* Common Hover Effect */
+
+.ih-summary-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 22px rgba(35, 74, 117, 0.08);
+}
