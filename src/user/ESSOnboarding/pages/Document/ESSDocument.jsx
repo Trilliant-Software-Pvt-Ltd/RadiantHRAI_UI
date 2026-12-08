@@ -183,13 +183,6 @@ function ESSDocument({ employee, onBackToList }) {
 
       <section className="eod-banner dv-document-banner">
         <div className="eod-banner-content">
-          <button
-            type="button"
-            className="eod-back-button"
-            onClick={onBackToList}
-          >
-            <FiArrowLeft /> Back to Dashboard
-          </button>
           <h1>Documents</h1>
           <p>Upload and manage your employment documents in one place.</p>
           <div className="eod-employee-info">
@@ -208,6 +201,13 @@ function ESSDocument({ employee, onBackToList }) {
             </div>
           </div>
         </div>
+        <button
+            type="button"
+            className="personal-back-button"
+            onClick={onBackToList}
+          >
+            <FiArrowLeft /> Back to Dashboard
+          </button>
       </section>
 
       <div className="dv-main-layout">
