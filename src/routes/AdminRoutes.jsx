@@ -69,7 +69,7 @@ import WFH from "../admin/attendance/pages/WFH/wfh.jsx";
 import Outdoor from "../admin/attendance/pages/Outdoor/outdoor.jsx";
 import PunchMissing from "../admin/attendance/pages/PunchMissing/punchMissing.jsx";
 
-import AttendancePolicy from "../admin/attendance/pages/AttendancePolicy/attendancePolicy.jsx";
+import AttendancePolicy from "../admin/attendance/pages/AttendancePolicy/AttendancePolicy.jsx";
 import AttendancePolicyList from "../admin/attendance/pages/AttendancePolicy/attendancePolicyList.jsx";
 
 import SiteRegistration from "../admin/attendance/pages/SiteRegistration/SiteRegistration.jsx";
@@ -78,7 +78,7 @@ import SiteRegistrationList from "../admin/attendance/pages/SiteRegistration/Sit
 
 //Payroll Setting
 import PayrollSettings from "../admin/payrollsetting/pages/payrollSetting/payrollSettings.jsx";
-
+import Compliance from "../admin/payrollsetting/pages/compliances/Compliance.jsx";
 // =====================================================
 // ADMIN PAGES
 // =====================================================
@@ -387,7 +387,7 @@ const AdminRoutes = (
       element={<SubDepartmentList />}
     />
     <Route
-      path="/admin/coresettings/subdepartment/add"
+      path="/admin/coresettings/sub-department/add"
       element={<SubDepartment />}
     />
 
@@ -447,7 +447,7 @@ const AdminRoutes = (
     path="/admin/payroll/payroll-setting"
     element={<PayrollSettings />}
 />
-
+<Route path="/admin/payroll/compliance" element={<Compliance />} />
     <Route path="/admin/payroll/salary" element={<AdminSalary />} />
 
     <Route path="/admin/payroll/process" element={<AdminPayrollProcess />} />

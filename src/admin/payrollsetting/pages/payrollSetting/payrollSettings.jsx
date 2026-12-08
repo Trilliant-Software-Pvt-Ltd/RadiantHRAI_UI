@@ -10,6 +10,7 @@ import {
   FiSettings,
   FiShield,
   FiSliders,
+  FiTrash2,
   FiZap,
 } from "react-icons/fi";
 
@@ -34,9 +35,37 @@ const WEEKDAYS = [
   "Sunday",
 ];
 
-const PAY_HEAD_TYPES = ["Earning", "Allowance"];
+const CALCULATION_TYPES = ["Fixed", "Formula"];
+const DEFAULT_ORGANIZATIONS = [{ id: "Radiant Group", name: "Radiant Group" }];
+const DEFAULT_ENTITIES = [
+  {
+    id: "Radiant India",
+    name: "Radiant India",
+    organizationId: "Radiant Group",
+  },
+];
+
+const GROUP_SETTING_KEYS = [
+  "financial",
+  "cycle",
+  "rows",
+  "tax",
+  "taxTables",
+  "rules",
+];
+
+function groupSettingsFrom(settings) {
+  return Object.fromEntries(
+    GROUP_SETTING_KEYS.map((key) => [key, settings[key]]),
+  );
+}
+
+function calculationType(row) {
+  return row.calculation ?? (row.formula?.trim() ? "Formula" : "Fixed");
+}
 
 const PANELS = {
+  configure: "Configure Payroll Groups",
   financial: "Edit Financial Year",
   cycle: "Edit Payroll Cycle",
   heads: "Dynamic Pay Head",
@@ -100,9 +129,6 @@ function newSettings() {
       assessmentYear: "2027–28",
     },
     cycle: {
-      organization: "Radiant Group",
-      entity: "Radiant India",
-      group: "All Employees",
       frequency: "Twice Monthly",
       monthlyType: "Calendar Month",
       startDay: "26",
@@ -115,12 +141,6 @@ function newSettings() {
       fixedDays: "15",
       adjustedDays: "5",
     },
-    headScope: {
-      organization: "Radiant Group",
-      entity: "Radiant India",
-      group: "All Employees",
-    },
-    mappingScope: { organization: "Radiant Group" },
     rows: Object.fromEntries(
       Object.entries(ROW_SECTIONS).map(([key, config]) => [
         key,
@@ -175,18 +195,108 @@ function createFields({ section, change, errors = {} }) {
   };
 }
 
-function ScopeFields({ value, onChange, organizationOnly = false, errors }) {
-  const fields = createFields({ section: value, change: onChange, errors });
+function configureDraft() {
+  return { organizationId: "", entityId: "", names: [""] };
+}
+
+function groupNameKey(name) {
+  return name.trim().toLowerCase();
+}
+
+function PayrollGroupFields({
+  value,
+  change,
+  organizations,
+  entities,
+  errors,
+}) {
+  const entityOptions = entities.filter(
+    (entity) => String(entity.organizationId) === value.organizationId,
+  );
+
   return (
-    <div className="rps-grid">
-      {fields.select("organization", "Organization", ["Radiant Group"])}
-      {!organizationOnly && (
-        <>
-          {fields.select("entity", "Entity", ["Radiant India"])}
-          {fields.input("group", "Group Name")}
-        </>
-      )}
-    </div>
+    <>
+      <div className="rps-grid">
+        <FormSelect
+          label="Organization"
+          name="organizationId"
+          required
+          value={value.organizationId}
+          error={errors.organizationId}
+          options={organizations.map((item) => ({
+            value: String(item.id),
+            label: item.name,
+          }))}
+          onChange={(event) =>
+            change({
+              ...value,
+              organizationId: event.target.value,
+              entityId: "",
+            })
+          }
+        />
+        <FormSelect
+          label="Entity"
+          name="entityId"
+          required
+          disabled={!value.organizationId}
+          value={value.entityId}
+          error={errors.entityId}
+          options={entityOptions.map((item) => ({
+            value: String(item.id),
+            label: item.name,
+          }))}
+          onChange={(event) =>
+            change({ ...value, entityId: event.target.value })
+          }
+        />
+      </div>
+      {value.names.map((name, index) => (
+        <div className="rps-group-row" key={index}>
+          <FormInput
+            label={
+              value.names.length > 1 ? `Group Name ${index + 1}` : "Group Name"
+            }
+            name={`groupName-${index}`}
+            value={name}
+            required
+            error={errors[`groupName-${index}`]}
+            onChange={(event) =>
+              change({
+                ...value,
+                names: value.names.map((entry, position) =>
+                  position === index ? event.target.value : entry,
+                ),
+              })
+            }
+          />
+          {value.names.length > 1 && (
+            <button
+              className="rps-group-remove"
+              type="button"
+              aria-label={`Remove Group Name ${index + 1}`}
+              onClick={() =>
+                change({
+                  ...value,
+                  names: value.names.filter(
+                    (_, position) => position !== index,
+                  ),
+                })
+              }
+            >
+              <FiTrash2 aria-hidden="true" />
+            </button>
+          )}
+        </div>
+      ))}
+      <FormButton
+        type="button"
+        variant="secondary"
+        onClick={() => change({ ...value, names: [...value.names, ""] })}
+      >
+        + Add Group
+      </FormButton>
+    </>
   );
 }
 
@@ -196,7 +306,6 @@ function CycleFields({ cycle, change, errors }) {
 
   return (
     <>
-      <ScopeFields value={cycle} onChange={change} errors={errors} />
       {fields.select("frequency", "Payroll Frequency", [
         "Monthly",
         "Weekly",
@@ -273,7 +382,6 @@ function payHeadType(row) {
 
 function HeadTable({ section, rows, onChange, onAdd, onRemove, errors }) {
   const { title, limit } = ROW_SECTIONS[section];
-  const dynamic = section === "headsA";
   const mapping = section === "mappingA" || section === "mappingB";
   const addedRows = rows.filter((row) => !row.fixed);
   const lastAddedRow = addedRows.at(-1);
@@ -286,13 +394,13 @@ function HeadTable({ section, rows, onChange, onAdd, onRemove, errors }) {
         <table>
           <thead>
             <tr>
-              {mapping && <th scope="col">Select</th>}
-              <th scope="col">Head</th>
+              <th scope="col">Select</th>
+              {mapping && <th scope="col">Head</th>}
               <th scope="col">Details</th>
-              {dynamic && (
+              {!mapping && (
                 <>
-                  <th scope="col">Formula</th>
                   <th scope="col">Type</th>
+                  <th scope="col">Formula</th>
                 </>
               )}
             </tr>
@@ -302,35 +410,58 @@ function HeadTable({ section, rows, onChange, onAdd, onRemove, errors }) {
               const fieldName = `${section}-${row.head}`;
               return (
                 <tr key={row.head}>
-                  {mapping && (
-                    <td>
-                      <FormCheckbox
-                        label={
-                          <span className="rps-sr">Select {row.head}</span>
-                        }
-                        name={`${fieldName}-selected`}
-                        checked={row.selected}
-                        onChange={(event) =>
-                          onChange(row.head, "selected", event.target.checked)
-                        }
-                      />
-                    </td>
-                  )}
-                  <th scope="row">{row.head}</th>
                   <td>
-                    <FormInput
+                    <FormCheckbox
                       label={
-                        <span className="rps-sr">Details for {row.head}</span>
+                        <span className="rps-sr">
+                          Select {row.details || row.head}
+                        </span>
                       }
-                      name={`${fieldName}-details`}
-                      value={row.details}
+                      name={`${fieldName}-selected`}
+                      checked={Boolean(row.selected)}
                       onChange={(event) =>
-                        onChange(row.head, "details", event.target.value)
+                        onChange(row.head, "selected", event.target.checked)
                       }
                     />
                   </td>
-                  {dynamic && (
+                  {mapping && <th scope="row">{row.head}</th>}
+                  <td>
+                    {mapping || !row.fixed ? (
+                      <FormInput
+                        label={
+                          <span className="rps-sr">Details for {row.head}</span>
+                        }
+                        name={`${fieldName}-details`}
+                        value={row.details}
+                        error={errors[`${fieldName}-details`]}
+                        onChange={(event) =>
+                          onChange(row.head, "details", event.target.value)
+                        }
+                      />
+                    ) : (
+                      row.details || row.head
+                    )}
+                  </td>
+                  {!mapping && (
                     <>
+                      <td>
+                        <Select
+                          label={
+                            <span className="rps-sr">Type for {row.head}</span>
+                          }
+                          name={`${fieldName}-calculation`}
+                          options={CALCULATION_TYPES}
+                          value={calculationType(row)}
+                          error={errors[`${fieldName}-calculation`]}
+                          onChange={(event) =>
+                            onChange(
+                              row.head,
+                              "calculation",
+                              event.target.value,
+                            )
+                          }
+                        />
+                      </td>
                       <td>
                         <FormInput
                           label={
@@ -340,23 +471,9 @@ function HeadTable({ section, rows, onChange, onAdd, onRemove, errors }) {
                           }
                           name={`${fieldName}-formula`}
                           value={row.formula ?? ""}
+                          error={errors[`${fieldName}-formula`]}
                           onChange={(event) =>
                             onChange(row.head, "formula", event.target.value)
-                          }
-                        />
-                      </td>
-                      <td>
-                        <Select
-                          label={
-                            <span className="rps-sr">Type for {row.head}</span>
-                          }
-                          name={`${fieldName}-type`}
-                          options={PAY_HEAD_TYPES}
-                          value={payHeadType(row)}
-                          required
-                          error={errors[`${fieldName}-type`]}
-                          onChange={(event) =>
-                            onChange(row.head, "type", event.target.value)
                           }
                         />
                       </td>
@@ -556,12 +673,6 @@ function validatePanel(panel, draft) {
       errors.to = "To Date must be on or after From Date.";
   }
 
-  const scopeLabels = {
-    organization: "Organization",
-    entity: "Entity",
-    group: "Group Name",
-  };
-
   if (panel === "financial") {
     requireFields(draft.financial, {
       basis: "Year Basis",
@@ -573,7 +684,7 @@ function validatePanel(panel, draft) {
 
   if (panel === "cycle") {
     const cycle = draft.cycle;
-    requireFields(cycle, { ...scopeLabels, frequency: "Payroll Frequency" });
+    requireFields(cycle, { frequency: "Payroll Frequency" });
     if (cycle.frequency === "Monthly") {
       requireFields(cycle, { monthlyType: "Cycle Type" });
       if (cycle.monthlyType === "Custom Cycle") validateDates(cycle);
@@ -602,17 +713,25 @@ function validatePanel(panel, draft) {
     }
   }
 
-  if (["heads", "deductions", "allHeads"].includes(panel))
-    requireFields(draft.headScope, scopeLabels);
-  if (panel === "heads" || panel === "allHeads") {
-    for (const row of draft.rows.headsA) {
-      if (!PAY_HEAD_TYPES.includes(payHeadType(row))) {
-        errors[`headsA-${row.head}-type`] = "Select Earning or Allowance.";
+  const payHeadSections = {
+    heads: ["headsA"],
+    deductions: ["headsB"],
+    allHeads: ["headsA", "headsB"],
+  };
+  for (const section of payHeadSections[panel] ?? []) {
+    for (const row of draft.rows[section]) {
+      if (!row.selected) continue;
+      const field = `${section}-${row.head}`;
+      if (!row.fixed && !row.details?.trim())
+        errors[`${field}-details`] = "Enter pay head details.";
+      if (!CALCULATION_TYPES.includes(calculationType(row))) {
+        errors[`${field}-calculation`] = "Select Fixed or Formula.";
+      }
+      if (calculationType(row) === "Formula" && !row.formula?.trim()) {
+        errors[`${field}-formula`] = "Enter the formula.";
       }
     }
   }
-  if (panel === "mapping")
-    requireFields(draft.mappingScope, { organization: "Organization" });
   if (panel === "rules") {
     requireFields(draft.rules, {
       paymentMode: "Payment Mode",
@@ -663,10 +782,17 @@ function validatePanel(panel, draft) {
   return errors;
 }
 
-export default function PayrollSettings({ initialSettings, onSave }) {
+export default function PayrollSettings({
+  initialSettings,
+  onSave,
+  organizations = DEFAULT_ORGANIZATIONS,
+  entities = DEFAULT_ENTITIES,
+}) {
   const [saved, setSaved] = useState(() => initialSettings ?? newSettings());
   const [settings, setSettings] = useState(saved);
   const [draft, setDraft] = useState(null);
+  const [groupId, setGroupId] = useState("");
+  const [configuration, setConfiguration] = useState(configureDraft);
   const [panel, setPanel] = useState("");
   const [headPart, setHeadPart] = useState("headsA");
   const [taxParent, setTaxParent] = useState(null);
@@ -683,10 +809,20 @@ export default function PayrollSettings({ initialSettings, onSave }) {
     setToast({ id: toastId.current, message, type });
   }
 
-  function open(nextPanel) {
+  const groups = settings.groups ?? [];
+  const activeGroup = groups.find((group) => group.id === groupId);
+
+  function selectGroup(id) {
+    const group = groups.find((item) => item.id === id);
+    setGroupId(group?.id ?? "");
+    setDraft(group ? structuredClone(group.settings) : null);
     setHeadPart("headsA");
-    setDraft(structuredClone(settings));
     setErrors({});
+  }
+
+  function open(nextPanel) {
+    selectGroup("");
+    setConfiguration(configureDraft());
     setTaxParent(null);
     setPanel(nextPanel);
   }
@@ -698,26 +834,86 @@ export default function PayrollSettings({ initialSettings, onSave }) {
       setTaxParent(null);
       setPanel("tax");
     } else if (panel === "mapping") {
-      setDraft(structuredClone(settings));
+      selectGroup(groupId);
       setPanel("variables");
     } else {
       setPanel("");
-      setDraft(null);
+      selectGroup("");
     }
     setErrors({});
+  }
+
+  function applyConfiguration() {
+    const { organizationId, entityId, names } = configuration;
+    const organization = organizations.find(
+      (item) => String(item.id) === organizationId,
+    );
+    const entity = entities.find(
+      (item) =>
+        String(item.id) === entityId &&
+        String(item.organizationId) === organizationId,
+    );
+    const nextErrors = {};
+    if (!organization) nextErrors.organizationId = "Select an organization.";
+    if (!entity) nextErrors.entityId = "Select an entity.";
+
+    const usedNames = new Set(
+      groups
+        .filter(
+          (group) =>
+            group.organizationId === organizationId &&
+            group.entityId === entityId,
+        )
+        .map((group) => groupNameKey(group.name)),
+    );
+
+    names.forEach((name, index) => {
+      const key = groupNameKey(name);
+      if (!key) nextErrors[`groupName-${index}`] = "Enter a group name.";
+      else if (usedNames.has(key))
+        nextErrors[`groupName-${index}`] =
+          "This group name is already used for the entity.";
+      usedNames.add(key);
+    });
+
+    setErrors(nextErrors);
+    if (Object.keys(nextErrors).length) return;
+
+    const newGroups = names.map((name, index) => ({
+      id: crypto.randomUUID(),
+      name: name.trim(),
+      organizationId,
+      entityId,
+      organizationName: organization.name,
+      entityName: entity.name,
+      settings:
+        !groups.length && index === 0
+          ? structuredClone(groupSettingsFrom(settings))
+          : newSettings(),
+    }));
+    setSettings({ ...settings, groups: [...groups, ...newGroups] });
+    close();
+    showToast("Groups added. Select Save Changes to save them.", "info");
   }
 
   function apply(event) {
     event.preventDefault();
     if (remove || panel === "variables") return;
+    if (panel === "configure") {
+      applyConfiguration();
+      return;
+    }
+    if (!activeGroup || !draft) return;
+
     const nextErrors = validatePanel(panel, draft);
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length) {
-      if (
-        panel === "allHeads" &&
-        Object.keys(nextErrors).some((key) => key.startsWith("headsA-"))
-      ) {
-        setHeadPart("headsA");
+      if (panel === "allHeads") {
+        setHeadPart(
+          Object.keys(nextErrors).some((key) => key.startsWith("headsA-"))
+            ? "headsA"
+            : "headsB",
+        );
       }
       showToast("Correct the highlighted fields before applying.", "warning");
       return;
@@ -730,10 +926,19 @@ export default function PayrollSettings({ initialSettings, onSave }) {
       return;
     }
 
-    setSettings(draft);
+    setSettings({
+      ...settings,
+      groups: groups.map((group) =>
+        group.id === groupId ? { ...group, settings: draft } : group,
+      ),
+      overviewGroupId: groupId,
+    });
     showToast("Changes applied. Select Save Changes to save them.", "info");
-    setPanel(panel === "mapping" ? "variables" : "");
-    setDraft(panel === "mapping" ? draft : null);
+    if (panel === "mapping") {
+      setPanel("variables");
+    } else {
+      close();
+    }
   }
 
   function change(section, key, value) {
@@ -813,8 +1018,8 @@ export default function PayrollSettings({ initialSettings, onSave }) {
 
     try {
       const snapshot = structuredClone(settings);
-      // onSave maps this form snapshot to the API contract. Inactive cycle fields
-      // remain in the draft so users can switch frequency without losing input.
+      // onSave maps snapshot.groups to the API contract.
+      // Each group holds its own payroll settings and organization/entity IDs.
       await onSave(snapshot);
       setSaved(snapshot);
       showToast("Payroll settings saved.", "success");
@@ -844,12 +1049,8 @@ export default function PayrollSettings({ initialSettings, onSave }) {
   ];
   function renderHeadTable(section) {
     function updateHead(head, key, value) {
-      const changes = { [key]: value };
-      if (section === "headsA" && key === "formula") {
-        changes.calculation = value.trim() ? "Formula" : "Fixed";
-      }
       changeRows(section, (rows) =>
-        rows.map((row) => (row.head === head ? { ...row, ...changes } : row)),
+        rows.map((row) => (row.head === head ? { ...row, [key]: value } : row)),
       );
     }
 
@@ -1023,11 +1224,6 @@ export default function PayrollSettings({ initialSettings, onSave }) {
       case "allHeads":
         return (
           <>
-            <ScopeFields
-              value={draft.headScope}
-              errors={errors}
-              onChange={(key, value) => change("headScope", key, value)}
-            />
             {panel === "allHeads" && (
               <div
                 className="rps-segment"
@@ -1063,7 +1259,13 @@ export default function PayrollSettings({ initialSettings, onSave }) {
         return (
           <>
             <div className="rps-actions">
-              <FormButton type="button" onClick={() => open("mapping")}>
+              <FormButton
+                type="button"
+                onClick={() => {
+                  setErrors({});
+                  setPanel("mapping");
+                }}
+              >
                 Add
               </FormButton>
             </div>
@@ -1077,12 +1279,6 @@ export default function PayrollSettings({ initialSettings, onSave }) {
       case "mapping":
         return (
           <>
-            <ScopeFields
-              value={draft.mappingScope}
-              errors={errors}
-              organizationOnly
-              onChange={(key, value) => change("mappingScope", key, value)}
-            />
             <div className="rps-grid rps-mapping-grid">
               {renderHeadTable("mappingA")}
               {renderHeadTable("mappingB")}
@@ -1122,12 +1318,15 @@ export default function PayrollSettings({ initialSettings, onSave }) {
     }
   }
 
-  const { financial, cycle, headScope, rows, tax, rules } = settings;
-  const taxTable = settings.taxTables[taxKey(tax)] ?? blankTaxTable;
+  const overviewGroup =
+    groups.find((group) => group.id === settings.overviewGroupId) ?? groups[0];
+  const overview = overviewGroup?.settings ?? settings;
+  const { financial, cycle, rows, tax, rules } = overview;
+  const taxTable = overview.taxTables[taxKey(tax)] ?? blankTaxTable;
   const payHeadPreview = rows.headsA.slice(0, 4).map((row) => ({
     ...row,
     formula: row.formula ?? "",
-    extra: [{ key: "type", value: payHeadType(row) }],
+    extra: [{ key: "type", value: calculationType(row) }],
   }));
 
   const dashboardAction = (label, target) => (
@@ -1154,6 +1353,7 @@ export default function PayrollSettings({ initialSettings, onSave }) {
           title="India Payroll Overview"
           description="Review the payroll frequency, tax regime, and currency."
           icon={IndiaFlag}
+          action={dashboardAction("Configure", "configure")}
         >
           <div className="rps-overview">
             <SummaryFields
@@ -1204,16 +1404,21 @@ export default function PayrollSettings({ initialSettings, onSave }) {
         </DashboardCard>
 
         <DashboardCard
-          title="Payroll Rules & Settings"
-          description="Choose how employees are paid and how payslips are formatted."
-          icon={FiSettings}
-          action={dashboardAction("Edit Rules", "rules")}
+          title="Payroll Cycle"
+          description="Set the pay frequency and schedule for each payroll group."
+          icon={FiRepeat}
+          action={dashboardAction("Edit Cycle", "cycle")}
         >
           <SummaryFields
             items={[
-              ["Payment Mode", rules.paymentMode],
-              ["Rounding Rule", rules.rounding],
-              ["Payslip Language", rules.language],
+              ["Payroll Frequency", cycle.frequency],
+              ["Group Name", overviewGroup?.name ?? cycle.group],
+              ...(cycle.frequency === "Monthly"
+                ? [["Cycle Type", cycle.monthlyType]]
+                : []),
+              ...(cycle.frequency === "Twice Monthly"
+                ? [["Periods", "1st–15th and 16th–month end"]]
+                : []),
             ]}
           />
         </DashboardCard>
@@ -1224,9 +1429,9 @@ export default function PayrollSettings({ initialSettings, onSave }) {
           icon={FiLayers}
           action={dashboardAction("Manage Pay Heads", "heads")}
         >
-          <p className="rps-card-caption">
-            {headScope.organization} / {headScope.entity} / {headScope.group}
-          </p>
+          {overviewGroup && (
+            <p className="rps-card-caption">{overviewGroup.name}</p>
+          )}
           <PayrollPreview
             columns={["Head", "Details", "Formula", "Type"]}
             records={payHeadPreview}
@@ -1273,36 +1478,33 @@ export default function PayrollSettings({ initialSettings, onSave }) {
         </DashboardCard>
 
         <DashboardCard
-          title="Payroll Cycle"
-          description="Set the pay frequency and schedule for each payroll group."
-          icon={FiRepeat}
-          action={dashboardAction("Edit Cycle", "cycle")}
+          title="Payroll Rules & Settings"
+          description="Choose how employees are paid and how payslips are formatted."
+          icon={FiSettings}
+          action={dashboardAction("Edit Rules", "rules")}
         >
           <SummaryFields
             items={[
-              ["Payroll Frequency", cycle.frequency],
-              ["Group Name", cycle.group],
-              ...(cycle.frequency === "Monthly"
-                ? [["Cycle Type", cycle.monthlyType]]
-                : []),
-              ...(cycle.frequency === "Twice Monthly"
-                ? [["Periods", "1st–15th and 16th–month end"]]
-                : []),
+              ["Payment Mode", rules.paymentMode],
+              ["Rounding Rule", rules.rounding],
+              ["Payslip Language", rules.language],
             ]}
           />
         </DashboardCard>
       </section>
 
       <form className="rps-savebar" onSubmit={save}>
-       
-       
-       <FormButton type="submit" variant="primary">
-              Save 
-            </FormButton>
- 
+        <FormButton
+          type="submit"
+          disabled={
+            typeof onSave !== "function" || !dirty || saving || Boolean(panel)
+          }
+        >
+          <FiSave aria-hidden="true" /> {saving ? "Saving…" : "Save Changes"}
+        </FormButton>
       </form>
 
-      {panel && draft && (
+      {panel && (
         <FormOffcanvas
           show
           title={PANELS[panel]}
@@ -1310,24 +1512,53 @@ export default function PayrollSettings({ initialSettings, onSave }) {
           width="min(100vw, 620px)"
         >
           <form className="rps-panel" onSubmit={apply} noValidate>
-            {renderPanel()}
+            {panel === "configure" ? (
+              <PayrollGroupFields
+                value={configuration}
+                errors={errors}
+                organizations={organizations}
+                entities={entities}
+                change={(value) => {
+                  setConfiguration(value);
+                  setErrors({});
+                }}
+              />
+            ) : (
+              <>
+                <FormSelect
+                  label="Group"
+                  name="payrollGroupId"
+                  required
+                  value={groupId}
+                  disabled={Boolean(taxParent) || panel === "mapping"}
+                  options={groups.map((group) => ({
+                    value: group.id,
+                    label: `${group.name} · ${group.organizationName} / ${group.entityName}`,
+                  }))}
+                  onChange={(event) => selectGroup(event.target.value)}
+                />
+                {draft && renderPanel()}
+              </>
+            )}
             {Object.keys(errors).length > 0 && (
               <p className="rps-error">
                 Correct the highlighted fields before applying.
               </p>
             )}
-            <footer className="rps-panel-footer">
-              <FormButton type="button" variant="secondary" onClick={close}>
-                {panel === "variables"
-                  ? "Close"
-                  : taxParent || panel === "mapping"
-                    ? "Back"
-                    : "Cancel"}
-              </FormButton>
-              {panel !== "variables" && (
-                <FormButton type="submit">Apply</FormButton>
-              )}
-            </footer>
+            {(panel === "configure" || draft) && (
+              <footer className="rps-panel-footer">
+                <FormButton type="button" variant="secondary" onClick={close}>
+                  {panel === "variables"
+                    ? "Close"
+                    : taxParent || panel === "mapping"
+                      ? "Back"
+                      : "Cancel"}
+                </FormButton>
+                {panel !== "variables" && (
+                  <FormButton type="submit">Apply</FormButton>
+                )}
+              </footer>
+            )}
           </form>
         </FormOffcanvas>
       )}
