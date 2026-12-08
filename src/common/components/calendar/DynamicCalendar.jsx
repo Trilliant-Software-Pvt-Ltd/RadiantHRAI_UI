@@ -216,7 +216,15 @@ const DynamicCalendar = ({
      NORMALIZED VALUES
   ===================================================== */
 
-  const normalizedValue = normalizeDate(value);
+  const multipleMonths = mode === "months-only";
+  const monthsOnly = multipleMonths || mode === "month-only";
+  const monthValues = multipleMonths
+    ? (Array.isArray(value) ? value : [])
+    : [value];
+  const selectedMonths = monthsOnly
+    ? SHORT_MONTHS.filter((month) => monthValues.includes(month))
+    : [];
+  const normalizedValue = monthsOnly ? null : normalizeDate(value);
   const normalizedMinDate = normalizeDate(minDate);
   const normalizedMaxDate = normalizeDate(maxDate);
 
@@ -460,9 +468,7 @@ const DynamicCalendar = ({
      TRIGGER CHANGE
   ===================================================== */
 
-  const triggerChange = (date) => {
-    const formattedValue = date ? formatApiDate(date) : "";
-
+  const emitValue = (formattedValue) => {
     onChange({
       target: {
         name,
@@ -471,6 +477,10 @@ const DynamicCalendar = ({
         checked: false,
       },
     });
+  };
+
+  const triggerChange = (date) => {
+    emitValue(date ? formatApiDate(date) : "");
   };
 
   /* =====================================================
@@ -532,6 +542,19 @@ const DynamicCalendar = ({
   ===================================================== */
 
   const handleMonthSelect = (monthIndex) => {
+    if (monthsOnly) {
+      const month = SHORT_MONTHS[monthIndex];
+      if (multipleMonths) {
+        emitValue(SHORT_MONTHS.filter((item) =>
+          item === month ? !selectedMonths.includes(item) : selectedMonths.includes(item)
+        ));
+      } else {
+        emitValue(month);
+        setOpen(false);
+      }
+      return;
+    }
+
     const year = viewDate.getFullYear();
 
     if (isMonthDisabled(year, monthIndex)) {
@@ -593,6 +616,12 @@ const DynamicCalendar = ({
 
   const handleClear = (event) => {
     event?.stopPropagation();
+
+    if (monthsOnly) {
+      emitValue(multipleMonths ? [] : "");
+      if (!multipleMonths) setOpen(false);
+      return;
+    }
 
     triggerChange(null);
     setViewDate(getToday());
@@ -925,48 +954,53 @@ const DynamicCalendar = ({
 
     return (
       <>
-        <div className="dc-calendar-header">
-          <button
-            type="button"
-            className="dc-nav-button"
-            onClick={previousYear}
-            aria-label="Previous year"
-          >
-            <FiChevronLeft />
-          </button>
+        {!monthsOnly && (
+          <div className="dc-calendar-header">
+            <button
+              type="button"
+              className="dc-nav-button"
+              onClick={previousYear}
+              aria-label="Previous year"
+            >
+              <FiChevronLeft />
+            </button>
 
-          <button
-            type="button"
-            className="dc-header-year dc-month-view-year"
-            onClick={handleYearHeaderClick}
-            aria-label="Select year"
-          >
-            {year}
-          </button>
+            <button
+              type="button"
+              className="dc-header-year dc-month-view-year"
+              onClick={handleYearHeaderClick}
+              aria-label="Select year"
+            >
+              {year}
+            </button>
 
-          <button
-            type="button"
-            className="dc-nav-button"
-            onClick={nextYear}
-            aria-label="Next year"
-          >
-            <FiChevronRight />
-          </button>
-        </div>
+            <button
+              type="button"
+              className="dc-nav-button"
+              onClick={nextYear}
+              aria-label="Next year"
+            >
+              <FiChevronRight />
+            </button>
+          </div>
+        )}
 
         <div className="dc-month-grid">
           {MONTHS.map((month, index) => {
-            const selected =
-              normalizedValue?.getMonth() === index &&
-              normalizedValue?.getFullYear() === year;
+            const selected = monthsOnly
+              ? selectedMonths.includes(SHORT_MONTHS[index])
+              : normalizedValue?.getMonth() === index &&
+                normalizedValue?.getFullYear() === year;
 
-            const monthDisabled = isMonthDisabled(year, index);
+            const monthDisabled = !monthsOnly && isMonthDisabled(year, index);
 
             return (
               <button
                 key={month}
                 type="button"
                 disabled={monthDisabled}
+                aria-label={monthsOnly ? month : undefined}
+                aria-pressed={monthsOnly ? selected : undefined}
                 className={[
                   "dc-month-item",
                   selected ? "dc-selected" : "",
@@ -1063,6 +1097,8 @@ const DynamicCalendar = ({
   ===================================================== */
 
   const renderCalendarContent = () => {
+    if (monthsOnly) return renderMonthView();
+
     if (
       mode !== "year" &&
       mode !== "month" &&
@@ -1104,12 +1140,14 @@ const DynamicCalendar = ({
    DISPLAY VALUE
 ===================================================== */
 
-const displayValue = normalizedValue
-  ? formatDisplayDate(normalizedValue, mode)
-  : "";
+  const displayValue = monthsOnly
+    ? selectedMonths.join(", ")
+    : formatDisplayDate(normalizedValue, mode);
 
-  // NEW: Use custom display text only when explicitly provided.
-  // const inputDisplayValue = displayText ?? displayValue;
+  const closeMonthPicker = () => {
+    setOpen(false);
+    calendarRef.current?.querySelector(".dc-calendar-trigger")?.focus();
+  };
 
   /* =====================================================
      COMPONENT UI
@@ -1118,6 +1156,12 @@ const displayValue = normalizedValue
   return (
     <div
       ref={calendarRef}
+      onKeyDown={monthsOnly ? (event) => {
+        if (event.key === "Escape" && open) {
+          event.stopPropagation();
+          closeMonthPicker();
+        }
+      } : undefined}
       className={[
         "dynamic-calendar",
         open ? "is-open" : "",
@@ -1150,7 +1194,7 @@ const displayValue = normalizedValue
           className="dc-calendar-trigger"
           onClick={handleInputClick}
           disabled={disabled}
-          aria-label="Open calendar"
+          aria-label={multipleMonths ? "Select months" : monthsOnly ? "Select month" : "Open calendar"}
           aria-expanded={open}
         >
           <FiCalendar />
@@ -1172,7 +1216,7 @@ const displayValue = normalizedValue
 
             <div className="dc-footer">
               <div className="dc-footer-actions">
-                {showToday && (
+                {showToday && !monthsOnly && (
                   <button
                     type="button"
                     className="dc-today-button"
@@ -1182,7 +1226,7 @@ const displayValue = normalizedValue
                   </button>
                 )}
 
-                {clearable && normalizedValue && (
+                {clearable && (monthsOnly ? selectedMonths.length > 0 : normalizedValue) && (
                   <button
                     type="button"
                     className="dc-clear-button"
@@ -1192,12 +1236,21 @@ const displayValue = normalizedValue
                     <span>Clear</span>
                   </button>
                 )}
+                {multipleMonths && (
+                  <button
+                    type="button"
+                    className="dc-today-button"
+                    onClick={closeMonthPicker}
+                  >
+                    Done
+                  </button>
+                )}
               </div>
 
               <div className="dc-footer-value">
-                {normalizedValue
-                  ? formatDisplayDate(normalizedValue, mode)
-                  : "No date selected"}
+                {monthsOnly
+                  ? `${selectedMonths.length} selected`
+                  : displayValue || "No date selected"}
               </div>
             </div>
           </div>

@@ -78,7 +78,7 @@ import SiteRegistrationList from "../admin/attendance/pages/SiteRegistration/Sit
 
 //Payroll Setting
 import PayrollSettings from "../admin/payrollsetting/pages/payrollSetting/payrollSettings.jsx";
-
+import Compliance from "../admin/payrollsetting/pages/compliances/Compliance.jsx";
 // =====================================================
 // ADMIN PAGES
 // =====================================================
@@ -447,7 +447,7 @@ const AdminRoutes = (
     path="/admin/payroll/payroll-setting"
     element={<PayrollSettings />}
 />
-
+<Route path="/admin/payroll/compliance" element={<Compliance />} />
     <Route path="/admin/payroll/salary" element={<AdminSalary />} />
 
     <Route path="/admin/payroll/process" element={<AdminPayrollProcess />} />
