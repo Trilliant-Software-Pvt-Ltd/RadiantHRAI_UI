@@ -26,8 +26,16 @@ const LoginForm = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [fetchingIp, setFetchingIp] = useState(false);
 
+  const getClientIdFromUrl = () => {
+    const hostname = window.location.hostname;
+    if (hostname === "localhost") {
+      return import.meta.env.VITE_CLIENT_ID || "";
+    }
+    return hostname.split(".")[0];
+  };
+console.log("Client ID from URL:", getClientIdFromUrl());
   const [formData, setFormData] = useState({
-    clientId: import.meta.env.VITE_CLIENT_ID,
+    clientId: getClientIdFromUrl(),
     id: "",
     pass: "",
     sourceID: "",
@@ -97,7 +105,7 @@ const LoginForm = () => {
           id: formData.id,
           sourceID: clientIp,
         },
-        token
+        token,
       );
 
       navigate("/dashboard", {
@@ -188,16 +196,8 @@ const LoginForm = () => {
         </div>
 
         {/* Login Error */}
-        {error && (
-          <p className="login-error">
-            {error}
-          </p>
-        )}
-        {microsoftError && (
-          <p className="login-error">
-            {microsoftError}
-          </p>
-        )}
+        {error && <p className="login-error">{error}</p>}
+        {microsoftError && <p className="login-error">{microsoftError}</p>}
 
         {/* Login Button */}
         <div className="button-group">
@@ -206,9 +206,7 @@ const LoginForm = () => {
             className="signin-btn"
             disabled={loading || fetchingIp}
           >
-            {loading || fetchingIp
-              ? "SIGNING IN..."
-              : "SIGN IN"}
+            {loading || fetchingIp ? "SIGNING IN..." : "SIGN IN"}
           </button>
         </div>
 
