@@ -114,12 +114,13 @@ export const deleteShiftGroup = async (encryptedId) => {
   GET SHIFTS BY GROUP TYPE
 ========================================================= */
 export const getShiftsByGroupType = async (groupType) => {
-  if (!groupType) return [];
+  if (!groupType) {
+    throw new Error("Group Type is required.");
+  }
 
   const response = await coreSettingsClient.get(
-    `/settings/ShiftGroup/GetShiftsByGroupType`,
+    `/settings/ShiftGroup/GetShiftListByWorkMode/${encodeURIComponent(groupType)}`,
     {
-      params: { groupType },
       module: "attendance",
     }
   );

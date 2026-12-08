@@ -1,5 +1,5 @@
-import { useEffect, useId, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useEffect, useId, useRef, useState, useCallback } from "react";
+import { useNavigate, useLocation } from "react-router-dom";
 
 import {
   FiBriefcase,
@@ -18,15 +18,22 @@ import FormDate from "../../../../common/components/Form/FormDate";
 import FormInput from "../../../../common/components/Form/FormInput";
 import FormSelect from "../../../../common/components/Form/FormSelect";
 import FormToggleSwitch from "../../../../common/components/FormToggleSwitch/FormToggleSwitch";
+import Toast from "../../../../common/components/Popups/Toast";
+
 
 import {
-  createAttendancePolicyApi,
+  createAttendancePolicy,
+  getAttendancePolicyById,
   getOrganisationList,
   getEntityList,
+  updateAttendancePolicy,
   getApiErrorMessage,
 } from "../../../attendance/services/AttendancePolicyApi";
-
 import "./attendancePolicy.css";
+
+import {
+  mapAttendancePolicyResponseToForm,
+} from "../../../attendance/mapper/AttendancePolicyMapper";
 
 // =====================================================
 // CONSTANTS
@@ -52,13 +59,24 @@ const initialForm = {
   organizationId: "",
   entityId: "",
   policyName: "",
-  backdatedDays: "",
-  futureDate: "",
+
+  backDatedDays: "0",
+  futureDatedDays: "0",
+
   autoApproval: false,
-  autoApprovalDays: "",
+autoApprovalDays: "",
+
   punchType: "",
+
+  // Monthly limits
+  monthlyLimitForIn: "",
+  monthlyLimitForOut: "",
+  monthlyRequestLimit: "",
+  monthlyLimit: "",
+  monthlyLimitType: "Count",
   limit: "",
-  punchAdjustmentRequestLimit: "",
+  punchAdjustLimit: "",
+
   punchMissingSameDay: false,
   workMode: "",
   checkInMethod: "",
@@ -66,9 +84,9 @@ const initialForm = {
 };
 
 const numberFields = {
-  backdatedDays: "Backdated Days",
+  backDatedDays: "Backdated Days",
   limit: "Limit",
-  punchAdjustmentRequestLimit: "Punch Adjustment Request Limit",
+  punchAdjustLimit: "Punch Adjustment Request Limit",
 };
 
 // =====================================================
@@ -280,10 +298,10 @@ function PolicySnapshot({ form, organization, entity, method }) {
           <FiCheckCircle aria-hidden="true" />
           <span>
             {form.punchType
-              ? `Punch Missing covers ${
-                  form.punchType === "Both" ? "IN and OUT" : form.punchType
-                }.`
-              : "Select a punch type to define what Punch Missing covers."}
+  ? `Punch Missing covers ${
+      form.punchType === "Both" ? "IN and OUT" : form.punchType
+    }.`
+  : "Select a punch type to define what Punch Missing covers."}
           </span>
         </li>
 
@@ -300,7 +318,6 @@ function PolicySnapshot({ form, organization, entity, method }) {
           <FiCalendar aria-hidden="true" />
           <span>
             Same-day IN and OUT is {form.punchMissingSameDay ? "on" : "off"} for
-            Punch Missing and {form.outDoorSameDay ? "on" : "off"} for Out Door.
           </span>
         </li>
       </ul>
@@ -313,14 +330,23 @@ function PolicySnapshot({ form, organization, entity, method }) {
 // =====================================================
 
 export default function AttendancePolicy({
-  onSave = createAttendancePolicyApi,
+  onSave = createAttendancePolicy,
   listPath = POLICY_LIST_PATH,
   checkInMethods = appOnly,
 }) {
-  const navigate = useNavigate();
+ const navigate = useNavigate();
+const location = useLocation();
+// Data received from AttendancePolicyList
+const navigationState = location.state ?? {};
+
+const isEditMode =
+  location.state?.isEdit === true || location.state?.mode === "edit";
+
+const editData = location.state?.attendancePolicy ?? null;
+const encryptedId = location.state?.encryptedId ?? null;
 
   const handleList = () => {
-    navigate(listPath?.trim() || POLICY_LIST_PATH);
+   void navigate(listPath?.trim() || POLICY_LIST_PATH);
   };
 
   // ---------------------------------------------------
@@ -331,6 +357,44 @@ export default function AttendancePolicy({
   const [errors, setErrors] = useState({});
   const [saveError, setSaveError] = useState("");
   const [saving, setSaving] = useState(false);
+   const [toast, setToast] = useState(null);
+
+   // Common toast helper used by validation, API errors and lookup errors.
+   const showToast = useCallback((message, type = "error") => {
+     setToast({
+       id: Date.now(),
+       message,
+       type,
+       duration: 3500,
+     });
+   }, []);
+
+   const closeToast = useCallback(() => {
+     setToast(null);
+   }, []);
+
+
+  useEffect(() => {
+  if (!isEditMode || !editData) {
+    return;
+  }
+
+  console.log("Edit Attendance Policy Data:", editData);
+
+  const mappedForm =
+    mapAttendancePolicyResponseToForm(editData);
+
+  console.log("Mapped Attendance Policy Form:", mappedForm);
+
+  setForm({
+    ...initialForm,
+    ...mappedForm,
+  });
+
+  setErrors({});
+  setSaveError("");
+
+}, [isEditMode, editData]);
 
   const saveLock = useRef(false);
 
@@ -374,7 +438,9 @@ export default function AttendancePolicy({
         console.error("Dropdown API Error:", error);
 
         if (isMounted) {
-          setLookupError(getApiErrorMessage(error));
+          const message = getApiErrorMessage(error) || "Could not load organization and entity data.";
+          setLookupError(message);
+          showToast(message, "error");
         }
       } finally {
         if (isMounted) {
@@ -458,86 +524,139 @@ export default function AttendancePolicy({
   // ---------------------------------------------------
 
   async function handleSubmit(event) {
-    event.preventDefault();
+  event.preventDefault();
 
-    if (saveLock.current || typeof onSave !== "function") {
-      return;
-    }
+  // Prevent duplicate submission
+  if (saveLock.current) {
+    return;
+  }
 
-    const nextErrors = {};
+  // Validate form
+  const nextErrors = {};
 
-    if (!findOption(organizations, form.organizationId)) {
-      nextErrors.organizationId = "Select an organization.";
-    }
+  if (!findOption(organizations, form.organizationId)) {
+    nextErrors.organizationId = "Select an organization.";
+  }
 
-    if (!findOption(entities, form.entityId)) {
-      nextErrors.entityId = "Select an entity.";
-    }
+  if (!findOption(entities, form.entityId)) {
+    nextErrors.entityId = "Select an entity.";
+  }
 
-    if (!form.policyName.trim()) {
-      nextErrors.policyName = "Enter a policy name.";
-    }
+  if (!form.policyName.trim()) {
+    nextErrors.policyName = "Enter a policy name.";
+  }
 
-    if (!form.futureDate) {
-      nextErrors.futureDate = "Select a date.";
-    }
+  if (!form.futureDatedDays) {
+    nextErrors.futureDatedDays = "Enter future dated days.";
+  }
 
-    if (!findOption(punchTypes, form.punchType)) {
-      nextErrors.punchType = "Select a punch type.";
-    }
+  if (!findOption(punchTypes, form.punchType)) {
+    nextErrors.punchType = "Select a punch type.";
+  }
 
-    if (!findOption(workModes, form.workMode)) {
-      nextErrors.workMode = "Select a work mode.";
-    }
+  if (!findOption(workModes, form.workMode)) {
+    nextErrors.workMode = "Select a work mode.";
+  }
 
-    if (!findOption(checkInMethods, form.checkInMethod)) {
-      nextErrors.checkInMethod = "Select a check-in method.";
-    }
+  if (!findOption(checkInMethods, form.checkInMethod)) {
+    nextErrors.checkInMethod = "Select a check-in method.";
+  }
 
-    for (const name of Object.keys(numberFields)) {
-      const input = String(form[name]).trim();
+  for (const name of Object.keys(numberFields)) {
+    const input = String(form[name]).trim();
 
-      if (!/^\d+$/.test(input) || !Number.isSafeInteger(Number(input))) {
-        nextErrors[name] = "Enter a whole number of zero or more.";
-      }
-    }
-
-    setErrors(nextErrors);
-    setSaveError("");
-
-    if (Object.keys(nextErrors).length > 0) {
-      return;
-    }
-
-    saveLock.current = true;
-    setSaving(true);
-
-    try {
-      const result = await onSave({
-        ...form,
-        policyName: form.policyName.trim(),
-        organizationId: Number(form.organizationId),
-        entityId: Number(form.entityId),
-        backdatedDays: Number(form.backdatedDays),
-        limit: Number(form.limit),
-        autoApprovalDays: Number(form.autoApprovalDays),
-        punchAdjustmentRequestLimit: Number(form.punchAdjustmentRequestLimit),
-      });
-
-      console.log("Attendance Policy Saved:", result);
-
-      handleList();
-    } catch (error) {
-      console.error("Attendance Policy Save Error:", error);
-
-      setSaveError(
-        getApiErrorMessage(error) || "Could not save the attendance policy.",
-      );
-    } finally {
-      saveLock.current = false;
-      setSaving(false);
+    if (
+      !/^\d+$/.test(input) ||
+      !Number.isSafeInteger(Number(input))
+    ) {
+      nextErrors[name] = "Enter a whole number of zero or more.";
     }
   }
+
+  setErrors(nextErrors);
+  setSaveError("");
+
+  if (Object.keys(nextErrors).length > 0) {
+    showToast("Please correct the highlighted fields before saving.", "warning");
+    return;
+  }
+
+  // Check edit ID
+  if (isEditMode && !encryptedId) {
+    const message = "Encrypted Attendance Policy ID is missing.";
+    setSaveError(message);
+    showToast(message, "error");
+    return;
+  }
+
+  // Create mode requires a valid onSave function
+  if (!isEditMode && typeof onSave !== "function") {
+    const message = "Save function is not available.";
+    setSaveError(message);
+    showToast(message, "error");
+    return;
+  }
+
+  saveLock.current = true;
+  setSaving(true);
+
+  try {
+    // Prepare form data
+    const formData = {
+      ...form,
+      policyName: form.policyName.trim(),
+      organizationId: Number(form.organizationId),
+      entityId: Number(form.entityId),
+      backDatedDays: Number(form.backDatedDays),
+      futureDatedDays: Number(form.futureDatedDays),
+      limit: Number(form.limit),
+      autoApprovalDays: Number(form.autoApprovalDays),
+      punchAdjustLimit: Number(form.punchAdjustLimit),
+    };
+
+    let result;
+
+    if (isEditMode) {
+      // UPDATE EXISTING RECORD
+      result = await updateAttendancePolicy(
+        encryptedId,
+        formData
+      );
+
+    } else {
+      // CREATE NEW RECORD
+      result = await onSave(formData);
+
+    }
+    // Show success Toast without navigating
+showToast(
+  isEditMode
+    ? "Attendance Policy updated successfully!"
+    : "Attendance Policy created successfully!",
+  "success"
+);
+
+  } catch (error) {
+    console.error(
+      isEditMode
+        ? "Attendance Policy Update Error:"
+        : "Attendance Policy Save Error:",
+      error
+    );
+
+
+    const message =
+      getApiErrorMessage(error) ||
+      "Could not save the attendance policy.";
+
+    setSaveError(message);
+    showToast(message, "error");
+
+  } finally {
+    saveLock.current = false;
+    setSaving(false);
+  }
+}
 
   // =====================================================
   // JSX
@@ -550,10 +669,20 @@ export default function AttendancePolicy({
       onSubmit={handleSubmit}
       noValidate
     >
+      {toast && (
+  <Toast
+    key={toast.id}
+    message={toast.message}
+    type={toast.type}
+    duration={toast.duration}
+    onClose={closeToast}
+  />
+)}
+
       <div className="ap-layout">
         <fieldset
           className="ap-fields"
-          disabled={saving}
+          disabled={saving || lookupLoading || (!isEditMode && typeof onSave !== "function")}
           aria-label="Policy settings"
         >
           {/* COMMON SETTINGS */}
@@ -567,11 +696,11 @@ export default function AttendancePolicy({
                 {...fields("organizationId")}
                 label="Organization"
                 options={organizations}
-                placeholder={
-                  lookupLoading
-                    ? "Loading organizations..."
-                    : "Select organization"
-                }
+                // placeholder={
+                //   lookupLoading
+                //     ? "Loading organizations..."
+                //     : "Select organization"
+                // }
                 disabled={saving || lookupLoading}
               />
 
@@ -579,13 +708,13 @@ export default function AttendancePolicy({
                 {...fields("entityId")}
                 label="Entity"
                 options={entities}
-                placeholder={
-                  !form.organizationId
-                    ? "Select organization first"
-                    : lookupLoading
-                      ? "Loading entities..."
-                      : "Select entity"
-                }
+                // placeholder={
+                //   !form.organizationId
+                //     ? "Select organization first"
+                //     : lookupLoading
+                //       ? "Loading entities..."
+                //       : "Select entity"
+                // }
                 disabled={saving || lookupLoading || !form.organizationId}
               />
 
@@ -595,9 +724,15 @@ export default function AttendancePolicy({
                 placeholder="Enter policy name"
               />
 
-              {numberInput("backdatedDays")}
+              {numberInput("backDatedDays")}
 
-              <FormDate {...fields("futureDate")} label="Future Date" />
+              <FormInput
+                {...fields("futureDatedDays")}
+                label="Future Dated Days"
+                type="number"
+                min="0"
+                step="1"
+              />
               <div className="hrms-form-group">
                 <label className="hrms-form-label">Auto Approval</label>
                 <div className="d-flex gap-2">
@@ -630,15 +765,14 @@ export default function AttendancePolicy({
           >
             <div className="ap-grid ap-grid-three">
               <FormSelect
-                {...fields("punchType")}
-                label="Punch Type"
-                options={punchTypes}
-                placeholder="Select punch type"
-              />
+  {...fields("punchType")}
+  label="Punch Type"
+  options={punchTypes}
+/>
 
               {numberInput("limit")}
 
-              {numberInput("punchAdjustmentRequestLimit")}
+              {numberInput("punchAdjustLimit")}
             </div>
 
             <PolicyToggle
@@ -661,27 +795,19 @@ export default function AttendancePolicy({
                 {...fields("workMode")}
                 label="Work Mode"
                 options={workModes}
-                placeholder="Select work mode"
+                // placeholder="Select work mode"
               />
 
               <FormSelect
                 {...fields("checkInMethod")}
                 label="Check-in Method"
                 options={checkInMethods}
-                placeholder="Select check-in method"
+                // placeholder="Select check-in method"
               />
             </div>
           </PolicySection>
 
-          {/* OUT DOOR */}
-          <PolicySection title="Out Door" icon={FiBriefcase}>
-            <PolicyToggle
-              label={sameDayLabel}
-              accessibleLabel={`Out Door: ${sameDayLabel}`}
-              checked={form.outDoorSameDay}
-              onChange={(value) => setField("outDoorSameDay", value)}
-            />
-          </PolicySection>
+   
         </fieldset>
 
         {/* POLICY SNAPSHOT */}
@@ -724,7 +850,13 @@ export default function AttendancePolicy({
           disabled={saving || lookupLoading || typeof onSave !== "function"}
         >
           <FiSave aria-hidden="true" />
-          {saving ? "Saving..." : "Save Policy"}
+          {saving
+  ? isEditMode
+    ? "Updating..."
+    : "Saving..."
+  : isEditMode
+    ? "Update Policy"
+    : "Save Policy"}
         </FormButton>
       </footer>
     </form>

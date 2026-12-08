@@ -1,132 +1,231 @@
-const getSessionValue = (...keys) => {
+// AttendancePolicyMapper.js
+
+// Get logged-in user details from session storage
+const readSession = (...keys) => {
+  if (typeof window === "undefined" || !window.sessionStorage) {
+    return "";
+  }
+
   for (const key of keys) {
-    const value = sessionStorage.getItem(key);
+    const value = window.sessionStorage.getItem(key);
+
     if (value) return value;
   }
+
   return "";
 };
 
-const getAuditData = () => {
-  const user = getSessionValue("employeeName", "employeeId");
-
-  return {
-    CreatedByUser: user,
-    CreatedBy: user,
-    CreatedDate: new Date().toISOString(),
-    SourceID: getSessionValue("sourceID"),
-  };
-};
-
-const toNumber = (value, fieldName) => {
-  if (value === "" || value === null || value === undefined) {
-    throw new Error(`${fieldName} is required.`);
-  }
-
+// Convert value into number
+const numberValue = (value, fieldName) => {
   const number = Number(value);
 
-  if (!Number.isFinite(number) || number < 0) {
+  if (
+    value === "" ||
+    value === null ||
+    value === undefined ||
+    !Number.isFinite(number) ||
+    number < 0
+  ) {
     throw new Error(
-      `${fieldName} must be a valid number greater than or equal to zero.`,
+      `${fieldName} must be zero or a positive number.`
     );
   }
 
   return number;
 };
 
-const optionalNumber = (value) => {
-  if (value === "" || value === null || value === undefined) return 0;
+// Convert value into boolean
+const booleanValue = (value) =>
+  value === true ||
+  value === 1 ||
+  String(value).toLowerCase() === "true";
 
-  const number = Number(value);
-  return Number.isFinite(number) && number >= 0 ? number : 0;
+// Initial form values
+export const initialAttendancePolicyForm = {
+  organizationId: "",
+  entityId: "",
+  policyName: "",
+
+  isBackDate: false,
+  backDatedDays: "",
+
+  isDefault: false,
+
+  autoApprovalDays: "",
+  futureDatedDays: "",
+
+  monthlyLimitForIn: "",
+  monthlyLimitForOut: "",
+
+  monthlyLimitType: "Count",
+  monthlyRequestLimit: "",
+
+  inOutApplySameDay: false,
+
+  punchAdjustLimit: "",
+  monthlyLimit: "",
+
+  workMode: "Hybrid",
+  checkInMethod: "GeoLocation",
+};
+// Convert empty optional values to zero
+const optionalNumberValue = (value, fieldName) => {
+  if (value === "" || value === null || value === undefined) {
+    return 0;
+  }
+
+  return numberValue(value, fieldName);
 };
 
-const toBoolean = (value) =>
-  value === true || value === 1 || String(value).toLowerCase() === "true";
+// Convert React form data into API payload
+export const mapAttendancePolicyPayload = (form) => {
+  const punchLimit = numberValue(form.limit, "Monthly limit");
 
-const getCommonFields = (form) => ({
-  IsDeactivated: false,
-  ...getAuditData(),
-  RDHR0000IID: toNumber(form.organizationId, "Organization"),
-  RDHR0000IIID: toNumber(form.entityId, "Entity"),
-});
+  // Calculate IN and OUT limits based on Punch Type
+  const monthlyLimitForIn =
+    form.punchType === "IN" || form.punchType === "Both"
+      ? punchLimit
+      : 0;
 
-// PUNCH MISSING - RDHR0000XLVI
-export const mapPunchMissingPayload = (form) => {
-  const limit = optionalNumber(form.limit);
+  const monthlyLimitForOut =
+    form.punchType === "OUT" || form.punchType === "Both"
+      ? punchLimit
+      : 0;
 
   return {
-    ...getCommonFields(form),
+    IsDeactivated: false,
 
-    RDHR0000XLVIName: form.policyName?.trim() || "",
+    CreatedBy: readSession("employeeName", "employeeId"),
+    SourceID: readSession("sourceID"),
 
-    MonthlyLimitForIn:
-      form.punchType === "IN" || form.punchType === "Both" ? limit : 0,
+    RDHR0000IID: numberValue(form.organizationId, "Organization"),
+    RDHR0000IIID: numberValue(form.entityId, "Entity"),
 
-    MonthlyLimitForOut:
-      form.punchType === "OUT" || form.punchType === "Both" ? limit : 0,
+    IsBackDate: booleanValue(form.isBackDate),
+    BackDatedDays: numberValue(form.backDatedDays, "Backdated days"),
 
-    BackDateDays: optionalNumber(form.backdatedDays),
+    IsDefault: booleanValue(form.isDefault),
 
-    AllowForAfterShiftEndTime: toBoolean(form.allowForAfterShiftEndTime),
+    RDHR0000XLVIIName: String(form.policyName || "").trim(),
 
-    AllowForBeforeShiftStartTime: toBoolean(form.allowForBeforeShiftStartTime),
+    AutoApprovalDays: form.autoApproval
+      ? numberValue(form.autoApprovalDays, "Auto approval days")
+      : 0,
 
-    MonthlyLimitType: form.monthlyLimitType || "",
+    FutureDatedDays: numberValue(
+      form.futureDatedDays,
+      "Future dated days"
+    ),
 
-    MonthlyRequestLimit: optionalNumber(form.monthlyRequestLimit),
-    autoApprovalDays: optionalNumber(form.autoApprovalDays),
-    IsDefault: toBoolean(form.punchMissingIsDefault),
+    MonthlyLimitForIn: monthlyLimitForIn,
+    MonthlyLimitForOut: monthlyLimitForOut,
 
-    AutoApprovalDays: optionalNumber(form.autoApprovalDays),
+    MonthlyLimitType: String(form.punchType || ""),
 
-    InOutApplySameDay: toBoolean(form.punchMissingSameDay),
+    MonthlyRequestLimit: optionalNumberValue(
+      form.monthlyRequestLimit,
+      "Monthly request limit"
+    ),
 
-    PunchAdjustLimit: optionalNumber(form.punchAdjustmentRequestLimit),
+    InOutApplySameDay: booleanValue(form.punchMissingSameDay),
+
+    PunchAdjustLimit: numberValue(
+      form.punchAdjustLimit,
+      "Punch adjustment limit"
+    ),
+
+    MonthlyLimit: punchLimit,
+
+    WorkMode: String(form.workMode || ""),
+    CheckInMethod: String(form.checkInMethod || ""),
   };
 };
 
-// WORK FROM HOME - RDHR0000CIV
-export const mapWorkFromHomePayload = (form) => ({
-  ...getCommonFields(form),
+// Convert GET by ID API response into React form data
+export const mapAttendancePolicyResponseToForm = (
+  policy = {}
+) => {
+  // Check whether AutoApprovalDays has a value
+  const hasAutoApprovalDays =
+    policy.AutoApprovalDays !== null &&
+    policy.AutoApprovalDays !== undefined &&
+    String(policy.AutoApprovalDays).trim() !== "";
 
-  BackDateDays: optionalNumber(form.backdatedDays),
+  return {
+    organizationId: String(
+      policy.RDHR0000IID ?? ""
+    ),
 
-  FutureDateDays: optionalNumber(form.futureDateDays),
+    entityId: String(
+      policy.RDHR0000IIID ?? ""
+    ),
 
-  AutoApprovalDays: optionalNumber(form.autoApprovalDays),
+    policyName:
+      policy.RDHR0000XLVIIName ?? "",
 
-  MonthlyLimit: optionalNumber(form.limit),
+    isBackDate: booleanValue(
+      policy.IsBackDate
+    ),
 
-  WorkMode: form.workMode || "",
+    backDatedDays: String(
+      policy.BackDatedDays ?? 0
+    ),
 
-  CheckInMethod: form.checkInMethod || "",
-});
+    isDefault: booleanValue(
+      policy.IsDefault
+    ),
 
-// OUTDOOR - RDHR0000XLVII
-export const mapOutDoorPayload = (form) => ({
-  ...getCommonFields(form),
+    // Auto Approval
+    autoApproval: hasAutoApprovalDays,
 
-  ModifiedBy: getSessionValue("employeeName", "employeeId"),
+    autoApprovalDays: hasAutoApprovalDays
+      ? String(policy.AutoApprovalDays)
+      : "",
 
-  ShortPeriod: optionalNumber(form.shortPeriod),
+    futureDatedDays: String(
+      policy.FutureDatedDays ?? ""
+    ),
 
-  IstHalfDuration: optionalNumber(form.istHalfDuration),
+    monthlyLimitForIn: String(
+      policy.MonthlyLimitForIn ?? ""
+    ),
 
-  IIndHalfDuration: optionalNumber(form.iIndHalfDuration),
+    monthlyLimitForOut: String(
+      policy.MonthlyLimitForOut ?? ""
+    ),
 
-  FullDayDuration: optionalNumber(form.fullDayDuration),
+    punchType: policy.MonthlyLimitType ?? "",
 
-  AllowTeamRequest: toBoolean(form.allowTeamRequest),
+    monthlyRequestLimit: String(
+      policy.MonthlyRequestLimit ?? ""
+    ),
 
-  IsBackDate: optionalNumber(form.backdatedDays) > 0,
+    punchMissingSameDay: booleanValue(
+      policy.InOutApplySameDay
+    ),
 
-  BackDatedDays: optionalNumber(form.backdatedDays),
+    punchAdjustLimit: String(
+      policy.PunchAdjustLimit ?? ""
+    ),
 
-  IsDefault: toBoolean(form.outDoorIsDefault),
+    limit: String(
+      policy.MonthlyLimit ?? ""
+    ),
 
-  RDHR0000XLVIIName: form.policyName?.trim() || "",
+    workMode: policy.WorkMode ?? "",
 
-  AutoApprovalDays: optionalNumber(form.autoApprovalDays),
+    checkInMethod:
+      policy.CheckInMethod ?? "",
+  };
+};
 
-  FutureDatedDays: optionalNumber(form.futureDatedDays),
-});
+// Get encrypted ID from API record
+export const getAttendancePolicyEncryptedId = (
+  policy
+) => {
+  return (
+    policy?.RDHR0000XLVIIID_Encrypted ||
+    policy?.EncryptedId ||
+    ""
+  );
+};
