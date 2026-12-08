@@ -1,11 +1,12 @@
 import FormButton from "../../../../common/components/Form/FormButton";
+import { PayrollHeadEditor } from "./ManagePayHeadsForm.jsx";
 
-export default function VariableHeadsForm({ rows, onAdd, mapping, renderHeadTable }) {
+export default function VariableHeadsForm({ rows, onAdd, mapping, editor }) {
   if (mapping) {
     return (
       <div className="rps-grid rps-mapping-grid">
-        {renderHeadTable("mappingA")}
-        {renderHeadTable("mappingB")}
+        <PayrollHeadEditor section="mappingA" {...editor} />
+        <PayrollHeadEditor section="mappingB" {...editor} />
       </div>
     );
   }

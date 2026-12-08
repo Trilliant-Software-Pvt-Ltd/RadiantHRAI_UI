@@ -3,8 +3,8 @@ import FormInput from "../../../../common/components/Form/FormInput";
 import FormButton from "../../../../common/components/Form/FormButton";
 import { Select } from "./FinancialYearForm.jsx";
 
-export default function ManagePayHeadsForm({ headPart, setHeadPart, renderHeadTable, earningsOnly }) {
-  if (earningsOnly) return renderHeadTable("headsA");
+export default function ManagePayHeadsForm({ headPart, setHeadPart, editor, earningsOnly }) {
+  if (earningsOnly) return <PayrollHeadEditor section="headsA" {...editor} />;
 
   return (
     <>
@@ -28,7 +28,7 @@ export default function ManagePayHeadsForm({ headPart, setHeadPart, renderHeadTa
           Part B
         </button>
       </div>
-      {renderHeadTable(headPart)}
+      <PayrollHeadEditor section={headPart} {...editor} />
     </>
   );
 }
@@ -228,4 +228,23 @@ export function validatePayHeads(sections, rows) {
     }
   }
   return errors;
+}
+
+export function PayrollHeadEditor({ section, rows, errors, changeRows, addHead, setRemove }) {
+  function updateHead(head, key, value) {
+    changeRows(section, (rows) =>
+      rows.map((row) => (row.head === head ? { ...row, [key]: value } : row)),
+    );
+  }
+
+  return (
+    <PayrollHeadTable
+      errors={errors}
+      section={section}
+      rows={rows[section]}
+      onChange={updateHead}
+      onAdd={() => addHead(section)}
+      onRemove={(row) => setRemove({ section, id: row.head, name: row.head })}
+    />
+  );
 }
