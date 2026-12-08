@@ -1,3 +1,5 @@
-export default function DeductionBenefitForm({ renderHeadTable }) {
-  return renderHeadTable("headsB");
+import { PayrollHeadEditor } from "./ManagePayHeadsForm.jsx";
+
+export default function DeductionBenefitForm({ editor }) {
+  return <PayrollHeadEditor section="headsB" {...editor} />;
 }

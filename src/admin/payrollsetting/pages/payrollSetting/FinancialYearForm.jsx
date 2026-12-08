@@ -2,6 +2,8 @@ import FormDate from "../../../../common/components/Form/FormDate";
 import FormInput from "../../../../common/components/Form/FormInput";
 import FormSelect from "../../../../common/components/Form/FormSelect";
 
+const threeColumnRow = { gridTemplateColumns: "repeat(3, minmax(0, 1fr))" };
+
 export default function FinancialYearForm({ financial, change, errors }) {
   const fields = createFields({
     section: financial,
@@ -9,13 +11,29 @@ export default function FinancialYearForm({ financial, change, errors }) {
     change,
   });
   return (
-    <div className="rps-grid">
-      {fields.select("basis", "Year Basis", ["Apr–Mar", "Jan–Dec"])}
-      {fields.date("from", "From Date")}
-      {fields.date("to", "To Date")}
-      {fields.input("taxYear", "Tax Year")}
-      {fields.input("assessmentYear", "Assessment Year")}
-    </div>
+    <>
+      <div className="rps-grid" style={threeColumnRow}>
+        {fields.select("basis", "Financial Year", ["Apr–Mar", "Jan–Dec"])}
+        {fields.date("from", "Financial From Date")}
+        {fields.date("to", "Financial To Date")}
+      </div>
+
+      <div className="rps-grid" style={threeColumnRow}>
+        {fields.input("taxYear", "Tax Year")}
+        {fields.date("taxFrom", "Tax From Date")}
+        {fields.date("taxTo", "Tax To Date")}
+      </div>
+
+      <div className="rps-grid" style={threeColumnRow}>
+        {fields.input("assessmentYear", "Tax Assessment Year")}
+      </div>
+
+      <div className="rps-grid" style={threeColumnRow}>
+        {fields.input("payrollYear", "Payroll Year")}
+        {fields.date("payrollFrom", "Payroll From Date")}
+        {fields.date("payrollTo", "Payroll To Date")}
+      </div>
+    </>
   );
 }
 
@@ -69,10 +87,28 @@ export function validateDates(errors, { from, to }) {
 export function validateFinancialYear(financial) {
   const errors = {};
   requireFields(errors, financial, {
-    basis: "Year Basis",
+    basis: "Financial Year",
     taxYear: "Tax Year",
-    assessmentYear: "Assessment Year",
+    assessmentYear: "Tax Assessment Year",
+    payrollYear: "Payroll Year",
   });
-  validateDates(errors, financial);
+
+  const dateRanges = [
+    ["from", "to", "Financial"],
+    ["taxFrom", "taxTo", "Tax"],
+    ["payrollFrom", "payrollTo", "Payroll"],
+  ];
+  for (const [fromKey, toKey, label] of dateRanges) {
+    requireFields(errors, financial, {
+      [fromKey]: `${label} From Date`,
+      [toKey]: `${label} To Date`,
+    });
+    const from = financial[fromKey];
+    const to = financial[toKey];
+    if (from && to && from > to) {
+      errors[toKey] = `${label} To Date must be on or after ${label} From Date.`;
+    }
+  }
+
   return errors;
 }

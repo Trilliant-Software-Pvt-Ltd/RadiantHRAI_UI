@@ -19,7 +19,7 @@ import Toast from "../../../../common/components/Popups/Toast";
 import PayrollGroupForm, { PayrollFormOffcanvas, configureDraft, buildPayrollGroups } from "./PayrollGroupForm.jsx";
 import FinancialYearForm, { validateFinancialYear } from "./FinancialYearForm.jsx";
 import PayrollCycleForm, { validatePayrollCycle } from "./PayrollCycleForm.jsx";
-import ManagePayHeadsForm, { PayrollHeadTable, calculationType, ROW_SECTIONS, validatePayHeads } from "./ManagePayHeadsForm.jsx";
+import ManagePayHeadsForm, { calculationType, ROW_SECTIONS, validatePayHeads } from "./ManagePayHeadsForm.jsx";
 import DeductionBenefitForm from "./DeductionBenefitForm.jsx";
 import VariableHeadsForm, { PayrollPreview } from "./VariableHeadsForm.jsx";
 import TaxConfigurationForm, { taxKey, blankTaxTable, validateTaxConfiguration } from "./TaxConfigurationForm.jsx";
@@ -263,7 +263,13 @@ export default function PayrollSettings({
   }
 
   function open(nextPanel) {
-    selectGroup("");
+    if (nextPanel === "financial") {
+      const group = groups.find(({ id }) => id === settings.overviewGroupId) ?? groups[0];
+      selectGroup(group?.id ?? "");
+      if (!group) setDraft({ financial: structuredClone(settings.financial) });
+    } else {
+      selectGroup("");
+    }
     setConfiguration(configureDraft());
     setTaxParent(null);
     setPanel(nextPanel);
@@ -308,7 +314,7 @@ export default function PayrollSettings({
       applyConfiguration();
       return;
     }
-    if (!activeGroup || !draft) return;
+    if (!draft || (!activeGroup && panel !== "financial")) return;
 
     const nextErrors = validatePanel(panel, draft);
     setErrors(nextErrors);
@@ -331,13 +337,17 @@ export default function PayrollSettings({
       return;
     }
 
-    setSettings({
-      ...settings,
-      groups: groups.map((group) =>
-        group.id === groupId ? { ...group, settings: draft } : group,
-      ),
-      overviewGroupId: groupId,
-    });
+    if (panel === "financial" && !activeGroup) {
+      setSettings({ ...settings, financial: draft.financial });
+    } else {
+      setSettings({
+        ...settings,
+        groups: groups.map((group) =>
+          group.id === groupId ? { ...group, settings: draft } : group,
+        ),
+        overviewGroupId: groupId,
+      });
+    }
     showToast("Changes applied. Select Save Changes to save them.", "info");
     if (panel === "mapping") {
       setPanel("variables");
@@ -447,31 +457,20 @@ export default function PayrollSettings({
 
   const dirty = JSON.stringify(settings) !== JSON.stringify(saved);
   const actions = [
-    ["Edit Financial Year", "financial", FiCalendar],
-    ["Edit Cycle", "cycle", FiRepeat],
+    ["Update Tax Slabs", "slabs", FiFileText],
+    ["Configure Rules", "statutory", FiShield],
     ["Manage Pay Heads", "allHeads", FiLayers],
-    ["Configure Tax", "tax", FiShield],
+    ["Variable Heads", "variables", FiSliders],
   ];
-  function renderHeadTable(section) {
-    function updateHead(head, key, value) {
-      changeRows(section, (rows) =>
-        rows.map((row) => (row.head === head ? { ...row, [key]: value } : row)),
-      );
-    }
-
-    return (
-      <PayrollHeadTable
-        errors={errors}
-        section={section}
-        rows={draft.rows[section]}
-        onChange={updateHead}
-        onAdd={() => addHead(section)}
-        onRemove={(row) => setRemove({ section, id: row.head, name: row.head })}
-      />
-    );
-  }
-
   function renderPanel() {
+    const headEditor = {
+      rows: draft.rows,
+      errors,
+      changeRows,
+      addHead,
+      setRemove,
+    };
+
     switch (panel) {
       case "financial":
         return (
@@ -484,7 +483,7 @@ export default function PayrollSettings({
             change={(key, value) => change("cycle", key, value)} />
         );
       case "deductions":
-        return <DeductionBenefitForm renderHeadTable={renderHeadTable} />;
+        return <DeductionBenefitForm editor={headEditor} />;
       case "heads":
       case "allHeads":
         return (
@@ -492,7 +491,7 @@ export default function PayrollSettings({
             earningsOnly={panel === "heads"}
             headPart={headPart}
             setHeadPart={setHeadPart}
-            renderHeadTable={renderHeadTable}
+            editor={headEditor}
           />
         );
       case "mapping":
@@ -500,7 +499,7 @@ export default function PayrollSettings({
         return (
           <VariableHeadsForm
             mapping={panel === "mapping"}
-            renderHeadTable={renderHeadTable}
+            editor={headEditor}
             rows={draft.rows}
             onAdd={() => {
               setErrors({});
@@ -641,7 +640,7 @@ export default function PayrollSettings({
           title="Dynamic Pay Head"
           description="Configure Part A earnings, allowances, and formulas."
           icon={FiLayers}
-          action={dashboardAction("Manage Pay Heads", "allHeads")}
+          action={dashboardAction("Manage Pay Heads", "heads")}
         >
           {overviewGroup && (
             <p className="rps-card-caption">{overviewGroup.name}</p>
@@ -650,17 +649,13 @@ export default function PayrollSettings({
             columns={["Head", "Details", "Formula", "Type"]}
             records={payHeadPreview}
           />
-          <div className="rps-actions">
-            {dashboardAction("Edit Earnings", "heads")}
-            {dashboardAction("Variable Heads", "variables")}
-          </div>
         </DashboardCard>
 
         <DashboardCard
           title="Deduction and Benefit"
           description="Manage Part B deductions and benefits."
           icon={FiSliders}
-          action={dashboardAction("Manage Deduction", "deductions")}
+          action={dashboardAction("Manage Deductions", "deductions")}
         >
           <PayrollPreview
             columns={["Head", "Details"]}
@@ -728,7 +723,7 @@ export default function PayrollSettings({
           onClose={close}
           onApply={apply}
           errors={errors}
-          group={panel === "configure" ? undefined : {
+          group={panel === "configure" || panel === "financial" ? undefined : {
             value: groupId,
             disabled: Boolean(taxParent) || panel === "mapping",
             options: groups.map((group) => ({
