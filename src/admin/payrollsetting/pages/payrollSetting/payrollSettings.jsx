@@ -16,24 +16,25 @@ import {
 import FormButton from "../../../../common/components/Form/FormButton";
 import ConfirmPopup from "../../../../common/components/Popups/Alert.jsx";
 import Toast from "../../../../common/components/Popups/Toast";
-import PayrollGroupForm, { PayrollFormOffcanvas, configureDraft, buildPayrollGroups } from "./PayrollGroupForm.jsx";
-import FinancialYearForm, { validateFinancialYear } from "./FinancialYearForm.jsx";
+import PayrollGroupForm, { PayrollFormOffcanvas } from "./PayrollGroupForm.jsx";
+import FinancialYearForm, {
+  validateFinancialYear,
+} from "./FinancialYearForm.jsx";
 import PayrollCycleForm, { validatePayrollCycle } from "./PayrollCycleForm.jsx";
-import ManagePayHeadsForm, { calculationType, ROW_SECTIONS, validatePayHeads } from "./ManagePayHeadsForm.jsx";
+import ManagePayHeadsForm, {
+  calculationType,
+  ROW_SECTIONS,
+  validatePayHeads,
+} from "./ManagePayHeadsForm.jsx";
 import DeductionBenefitForm from "./DeductionBenefitForm.jsx";
 import VariableHeadsForm, { PayrollPreview } from "./VariableHeadsForm.jsx";
-import TaxConfigurationForm, { taxKey, blankTaxTable, validateTaxConfiguration } from "./TaxConfigurationForm.jsx";
+import TaxConfigurationForm, {
+  taxKey,
+  blankTaxTable,
+  validateTaxConfiguration,
+} from "./TaxConfigurationForm.jsx";
 import PayrollRulesForm, { validatePayrollRules } from "./PayrollRulesForm.jsx";
 import "./payrollSetting.css";
-
-const DEFAULT_ORGANIZATIONS = [{ id: "Radiant Group", name: "Radiant Group" }];
-const DEFAULT_ENTITIES = [
-  {
-    id: "Radiant India",
-    name: "Radiant India",
-    organizationId: "Radiant Group",
-  },
-];
 
 const GROUP_SETTING_KEYS = [
   "financial",
@@ -211,30 +212,32 @@ function dateLabel(date) {
 
 function validatePanel(panel, draft) {
   switch (panel) {
-    case "financial": return validateFinancialYear(draft.financial);
-    case "cycle": return validatePayrollCycle(draft.cycle);
-    case "heads": return validatePayHeads(["headsA"], draft.rows);
-    case "deductions": return validatePayHeads(["headsB"], draft.rows);
-    case "allHeads": return validatePayHeads(["headsA", "headsB"], draft.rows);
-    case "rules": return validatePayrollRules(draft.rules);
+    case "financial":
+      return validateFinancialYear(draft.financial);
+    case "cycle":
+      return validatePayrollCycle(draft.cycle);
+    case "heads":
+      return validatePayHeads(["headsA"], draft.rows);
+    case "deductions":
+      return validatePayHeads(["headsB"], draft.rows);
+    case "allHeads":
+      return validatePayHeads(["headsA", "headsB"], draft.rows);
+    case "rules":
+      return validatePayrollRules(draft.rules);
     case "tax":
     case "slabs":
-    case "statutory": return validateTaxConfiguration(panel, draft);
-    default: return {};
+    case "statutory":
+      return validateTaxConfiguration(panel, draft);
+    default:
+      return {};
   }
 }
 
-export default function PayrollSettings({
-  initialSettings,
-  onSave,
-  organizations = DEFAULT_ORGANIZATIONS,
-  entities = DEFAULT_ENTITIES,
-}) {
+export default function PayrollSettings({ initialSettings, onSave }) {
   const [saved, setSaved] = useState(() => initialSettings ?? newSettings());
   const [settings, setSettings] = useState(saved);
   const [draft, setDraft] = useState(null);
   const [groupId, setGroupId] = useState("");
-  const [configuration, setConfiguration] = useState(configureDraft);
   const [panel, setPanel] = useState("");
   const [headPart, setHeadPart] = useState("headsA");
   const [taxParent, setTaxParent] = useState(null);
@@ -264,13 +267,13 @@ export default function PayrollSettings({
 
   function open(nextPanel) {
     if (nextPanel === "financial") {
-      const group = groups.find(({ id }) => id === settings.overviewGroupId) ?? groups[0];
+      const group =
+        groups.find(({ id }) => id === settings.overviewGroupId) ?? groups[0];
       selectGroup(group?.id ?? "");
       if (!group) setDraft({ financial: structuredClone(settings.financial) });
     } else {
       selectGroup("");
     }
-    setConfiguration(configureDraft());
     setTaxParent(null);
     setPanel(nextPanel);
   }
@@ -291,29 +294,9 @@ export default function PayrollSettings({
     setErrors({});
   }
 
-  function applyConfiguration() {
-    const result = buildPayrollGroups({
-      configuration,
-      organizations,
-      entities,
-      groups,
-      initialGroupSettings: groupSettingsFrom(settings),
-      newSettings,
-    });
-    setErrors(result.errors);
-    if (!result.newGroups) return;
-    setSettings({ ...settings, groups: [...groups, ...result.newGroups] });
-    close();
-    showToast("Groups added. Select Save Changes to save them.", "info");
-  }
-
-  function apply(event) {
+  async function apply(event) {
     event.preventDefault();
-    if (remove || panel === "variables") return;
-    if (panel === "configure") {
-      applyConfiguration();
-      return;
-    }
+    if (remove || panel === "variables" || panel === "configure") return;
     if (!draft || (!activeGroup && panel !== "financial")) return;
 
     const nextErrors = validatePanel(panel, draft);
@@ -474,13 +457,19 @@ export default function PayrollSettings({
     switch (panel) {
       case "financial":
         return (
-          <FinancialYearForm financial={draft.financial} errors={errors}
-            change={(key, value) => change("financial", key, value)} />
+          <FinancialYearForm
+            financial={draft.financial}
+            errors={errors}
+            change={(key, value) => change("financial", key, value)}
+          />
         );
       case "cycle":
         return (
-          <PayrollCycleForm cycle={draft.cycle} errors={errors}
-            change={(key, value) => change("cycle", key, value)} />
+          <PayrollCycleForm
+            cycle={draft.cycle}
+            errors={errors}
+            change={(key, value) => change("cycle", key, value)}
+          />
         );
       case "deductions":
         return <DeductionBenefitForm editor={headEditor} />;
@@ -523,8 +512,11 @@ export default function PayrollSettings({
         );
       case "rules":
         return (
-          <PayrollRulesForm rules={draft.rules} errors={errors}
-            change={(key, value) => change("rules", key, value)} />
+          <PayrollRulesForm
+            rules={draft.rules}
+            errors={errors}
+            change={(key, value) => change("rules", key, value)}
+          />
         );
       default:
         return null;
@@ -617,27 +609,27 @@ export default function PayrollSettings({
         </DashboardCard>
 
         <DashboardCard
-  title="Payroll Cycle"
-  description="Set the pay frequency and schedule for each payroll group."
-  icon={FiRepeat}
-  action={dashboardAction("Edit Cycle", "cycle")}
->
-  <SummaryFields
-    items={[
-      ["Payment Day", cycle.paymentDay || "—"],
-      ["Payroll Frequency", cycle.frequency],
-      ["Group Name", overviewGroup?.name ?? cycle.group],
+          title="Payroll Cycle"
+          description="Set the pay frequency and schedule for each payroll group."
+          icon={FiRepeat}
+          action={dashboardAction("Edit Cycle", "cycle")}
+        >
+          <SummaryFields
+            items={[
+              ["Payment Day", cycle.paymentDay || "—"],
+              ["Payroll Frequency", cycle.frequency],
+              ["Group Name", overviewGroup?.name ?? cycle.group],
 
-      ...(cycle.frequency === "Monthly"
-        ? [["Cycle Type", cycle.monthlyType]]
-        : []),
+              ...(cycle.frequency === "Monthly"
+                ? [["Cycle Type", cycle.monthlyType]]
+                : []),
 
-      ...(cycle.frequency === "Twice Monthly"
-        ? [["Periods", "1st–15th and 16th–month end"]]
-        : []),
-    ]}
-  />
-</DashboardCard>
+              ...(cycle.frequency === "Twice Monthly"
+                ? [["Periods", "1st–15th and 16th–month end"]]
+                : []),
+            ]}
+          />
+        </DashboardCard>
 
         <DashboardCard
           title="Dynamic Pay Head"
@@ -726,30 +718,47 @@ export default function PayrollSettings({
           onClose={close}
           onApply={apply}
           errors={errors}
-          group={panel === "configure" || panel === "financial" ? undefined : {
-            value: groupId,
-            disabled: Boolean(taxParent) || panel === "mapping",
-            options: groups.map((group) => ({
-              value: group.id,
-              label: `${group.name} · ${group.organizationName} / ${group.entityName}`,
-            })),
-            onChange: (event) => selectGroup(event.target.value),
-          }}
-          canApply={panel === "configure" || Boolean(draft && panel !== "variables")}
-          cancelLabel={panel === "variables" ? "Close" : taxParent || panel === "mapping" ? "Back" : "Cancel"}
+          group={
+            panel === "configure" || panel === "financial"
+              ? undefined
+              : {
+                  value: groupId,
+                  disabled: Boolean(taxParent) || panel === "mapping",
+                  options: groups.map((group) => ({
+                    value: group.id,
+                    label: `${group.name} · ${group.organizationName} / ${group.entityName}`,
+                  })),
+                  onChange: (event) => selectGroup(event.target.value),
+                }
+          }
+          canApply={
+            panel !== "configure" && Boolean(draft && panel !== "variables")
+          }
+          cancelLabel={
+            panel === "variables"
+              ? "Close"
+              : taxParent || panel === "mapping"
+                ? "Back"
+                : "Cancel"
+          }
         >
           {panel === "configure" ? (
             <PayrollGroupForm
-              value={configuration}
-              errors={errors}
-              organizations={organizations}
-              entities={entities}
-              change={(value) => {
-                setConfiguration(value);
-                setErrors({});
+              groups={groups}
+              initialGroupSettings={groupSettingsFrom(settings)}
+              createGroupSettings={newSettings}
+              onSaved={(newGroups) => {
+                setSettings((previous) => ({
+                  ...previous,
+                  groups: [...(previous.groups ?? []), ...newGroups],
+                }));
+                close();
+                showToast("Payroll groups saved successfully.", "success");
               }}
             />
-          ) : draft && renderPanel()}
+          ) : (
+            draft && renderPanel()
+          )}
         </PayrollFormOffcanvas>
       )}
 
