@@ -1,0 +1,612 @@
+
+/* =========================================================
+   REPORTING MANAGER
+========================================================= */
+
+.reporting-manager-page {
+  width: 100%;
+  min-width: 0;
+  min-height: 100%;
+  padding: 0;
+  color: #26384a;
+}
+
+.reporting-manager-page *,
+.reporting-manager-page *::before,
+.reporting-manager-page *::after {
+  box-sizing: border-box;
+}
+
+.rm-page-content {
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+}
+
+/* =========================================================
+   EMPLOYEE HEADER - MATCHING EMPLOYMENT
+========================================================= */
+
+.rm-employee-header {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  min-width: 0;
+  margin-bottom: 10px;
+  padding: 13px 16px;
+  border: 1px solid #e4eaf1;
+  border-radius: 10px;
+  background: #ffffff;
+}
+
+.rm-employee-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 48px;
+  width: 48px;
+  height: 48px;
+  border: 1px solid #d8e8f8;
+  border-radius: 50%;
+  background: #eaf3fc;
+  color: #1767bd;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.rm-employee-details {
+  flex: 1;
+  min-width: 0;
+}
+
+.rm-employee-name {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 4px;
+  color: #25384d;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.rm-employee-id {
+  padding: 3px 8px;
+  border-radius: 5px;
+  background: #f0f5fa;
+  color: #52718f;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.rm-employee-meta {
+  color: #7b8997;
+  font-size: 12px;
+}
+
+.rm-employee-actions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 9px;
+}
+
+.rm-employee-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 37px;
+  white-space: nowrap;
+}
+
+/* =========================================================
+   PAGE INTRODUCTION
+========================================================= */
+
+.rm-page-intro {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  margin-bottom: 14px;
+}
+
+.rm-page-intro h2 {
+  margin: 0 0 4px;
+  color: #263b50;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.rm-page-intro p {
+  margin: 0;
+  color: #84909d;
+  font-size: 12px;
+}
+
+/* =========================================================
+   COMMON PANEL
+========================================================= */
+
+.rm-panel {
+  width: 100%;
+  min-width: 0;
+  padding: 17px;
+  margin-bottom: 10px;
+  border: 1px solid #e5ebf2;
+  border-radius: 10px;
+  background: #ffffff;
+}
+
+.rm-panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 17px;
+}
+
+.rm-panel-heading h3 {
+  margin: 0;
+  color: #2d4258;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.rm-panel-heading p {
+  margin: 5px 0 0;
+  color: #8b98a5;
+  font-size: 11px;
+}
+
+/* =========================================================
+   MANAGER STATUS
+========================================================= */
+
+.rm-manager-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+  padding: 6px 10px;
+  border: 1px solid #dceee6;
+  border-radius: 20px;
+  background: #f3faf6;
+  color: #27815d;
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.rm-status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #27a36e;
+}
+
+/* =========================================================
+   MANAGER PROFILE
+========================================================= */
+
+.rm-manager-profile {
+  display: grid;
+  grid-template-columns: minmax(240px, 0.85fr) 1px minmax(0, 1.5fr);
+  align-items: center;
+  gap: 23px;
+  padding: 18px;
+  border: 1px solid #e7edf3;
+  border-radius: 8px;
+  background: #fbfcfe;
+}
+
+.rm-manager-identity {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  min-width: 0;
+}
+
+.rm-manager-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 67px;
+  width: 67px;
+  height: 67px;
+  border: 1px solid #d8e8f8;
+  border-radius: 50%;
+  background: #eaf3fc;
+  color: #1767bd;
+  font-size: 21px;
+  font-weight: 600;
+}
+
+.rm-manager-name-details {
+  min-width: 0;
+}
+
+.rm-manager-name-details h3 {
+  margin: 0 0 8px;
+  color: #30465c;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.rm-manager-designation {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 7px;
+  color: #526f8b;
+  font-size: 11px;
+}
+
+.rm-manager-designation svg {
+  flex-shrink: 0;
+  color: #2678bd;
+}
+
+.rm-manager-employee-id {
+  color: #8b98a5;
+  font-size: 10.5px;
+}
+
+.rm-manager-divider {
+  width: 1px;
+  height: 95px;
+  background: #e2e9f0;
+}
+
+/* =========================================================
+   MANAGER CONTACT INFORMATION
+========================================================= */
+
+.rm-manager-information {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 23px;
+  row-gap: 18px;
+  min-width: 0;
+}
+
+.rm-info-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.rm-info-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 31px;
+  width: 31px;
+  height: 31px;
+  border: 1px solid #e2ebf4;
+  border-radius: 7px;
+  background: #f0f5fa;
+  color: #527ca3;
+}
+
+.rm-info-content {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.rm-info-content small {
+  color: #8996a3;
+  font-size: 9.5px;
+}
+
+.rm-info-content strong {
+  overflow-wrap: anywhere;
+  color: #40556a;
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+.rm-info-item[href]:hover .rm-info-content strong {
+  color: #2678bd;
+}
+
+/* =========================================================
+   APPROVAL COUNT
+========================================================= */
+
+.rm-approval-count {
+  flex-shrink: 0;
+  padding: 6px 10px;
+  border: 1px solid #e1eaf3;
+  border-radius: 20px;
+  background: #f6f9fc;
+  color: #66809a;
+  font-size: 11px;
+}
+
+/* =========================================================
+   APPROVAL TABLE
+========================================================= */
+
+.rm-table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid #e5ebf2;
+  border-radius: 8px;
+}
+
+.rm-approval-table {
+  width: 100%;
+  min-width: 620px;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.rm-approval-table thead {
+  background: #f6f8fb;
+}
+
+.rm-approval-table th {
+  padding: 12px 15px;
+  color: #526579;
+  border-bottom: 1px solid #e5ebf2;
+  font-size: 10.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.rm-approval-table td {
+  height: 57px;
+  padding: 9px 15px;
+  border-bottom: 1px solid #edf1f5;
+  color: #536477;
+  font-size: 11px;
+  vertical-align: middle;
+}
+
+.rm-approval-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.rm-approval-table tbody tr {
+  transition: background 0.2s ease;
+}
+
+.rm-approval-table tbody tr:hover {
+  background: #f9fbfd;
+}
+
+.rm-approval-table th:not(:last-child),
+.rm-approval-table td:not(:last-child) {
+  border-right: 1px solid #edf1f5;
+}
+
+.rm-approval-table th:first-child {
+  width: 34%;
+}
+
+/* =========================================================
+   MODULE NAME
+========================================================= */
+
+.rm-module-name {
+  color: #40566c;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* =========================================================
+   APPROVAL PERSON
+========================================================= */
+
+.rm-approval-person {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.rm-approval-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 30px;
+  width: 30px;
+  height: 30px;
+  border: 1px solid #dce8f4;
+  border-radius: 50%;
+  background: #eaf3fc;
+  color: #3475ac;
+  font-size: 9px;
+  font-weight: 600;
+}
+
+.rm-approval-person-details {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.rm-approval-person-details strong {
+  color: #4b5f73;
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+.rm-approval-person-details small {
+  color: #929eaa;
+  font-size: 9px;
+}
+
+/* =========================================================
+   INFORMATION NOTE
+========================================================= */
+
+.rm-information-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 13px;
+  padding: 11px 13px;
+  border: 1px solid #e3eaf1;
+  border-radius: 8px;
+  background: #f8fafc;
+}
+
+.rm-information-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #e7f0f9;
+  color: #527ca3;
+}
+
+.rm-information-note p {
+  margin: 0;
+  color: #7e8d9b;
+  font-size: 10.5px;
+  line-height: 1.6;
+}
+
+/* =========================================================
+   TABLET
+========================================================= */
+
+@media (max-width: 1000px) {
+  .rm-manager-profile {
+    grid-template-columns: minmax(200px, 0.8fr) 1px minmax(0, 1.2fr);
+    gap: 15px;
+  }
+
+  .rm-manager-avatar {
+    flex-basis: 56px;
+    width: 56px;
+    height: 56px;
+    font-size: 18px;
+  }
+
+  .rm-manager-information {
+    column-gap: 12px;
+  }
+}
+
+/* =========================================================
+   MOBILE
+========================================================= */
+
+@media (max-width: 767.98px) {
+  .rm-employee-header {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .rm-employee-details {
+    flex-basis: calc(100% - 65px);
+  }
+
+  .rm-employee-actions {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .rm-employee-actions > * {
+    flex: 1;
+  }
+
+  .rm-manager-profile {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .rm-manager-divider {
+    width: 100%;
+    height: 1px;
+  }
+
+  .rm-manager-information {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* =========================================================
+   SMALL MOBILE
+========================================================= */
+
+@media (max-width: 480px) {
+  .rm-employee-name {
+    font-size: 14px;
+  }
+
+  .rm-page-intro h2 {
+    font-size: 16px;
+  }
+
+  .rm-page-intro p {
+    font-size: 11px;
+    line-height: 1.5;
+  }
+
+  .rm-panel {
+    padding: 13px;
+  }
+
+  .rm-panel-heading {
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .rm-panel-heading h3 {
+    font-size: 13px;
+  }
+
+  .rm-panel-heading p {
+    font-size: 10px;
+    line-height: 1.5;
+  }
+
+  .rm-manager-status {
+    padding: 5px 7px;
+    font-size: 9px;
+  }
+
+  .rm-manager-identity {
+    gap: 11px;
+  }
+
+  .rm-manager-avatar {
+    flex-basis: 51px;
+    width: 51px;
+    height: 51px;
+    font-size: 17px;
+  }
+
+  .rm-manager-name-details h3 {
+    font-size: 14px;
+  }
+
+  .rm-manager-information {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 13px;
+  }
+
+  .rm-approval-count {
+    padding: 5px 7px;
+    font-size: 9px;
+  }
+
+  .rm-approval-table th,
+  .rm-approval-table td {
+    padding-right: 11px;
+    padding-left: 11px;
+  }
+}
