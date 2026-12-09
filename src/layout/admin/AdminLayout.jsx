@@ -5,6 +5,7 @@ import PageTransition from "../../common/components/Animations/OverallPageTransi
 import Sidebar from "../../common/components/Sidebar/Sidebar";
 import Header from "../../common/components/Header/Header";
 import ModuleNav from "../../common/components/ModuleNav/ModuleNav";
+import IdleTimeout from "../../common/components/IdleTimeout/IdleTimeout";
 
 import "../../layout/user/RadiantHRLayout.css";
 import "../../common/components/Sidebar/Sidebar.css";
