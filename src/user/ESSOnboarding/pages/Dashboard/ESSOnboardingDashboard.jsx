@@ -16,13 +16,8 @@ import {
   FiEdit2,
 } from "react-icons/fi";
 
+import AttendanceDashboard from "../../../me/pages/Attendance/AttendanceDashboard"
 import "./ESSOnboardingDashboard.css";
-
-import ReportingManager from "../../../onboarding/components/Form/ReportingManager/ReportingManager";
-import CTCDetails from "../../../onboarding/components/Form/CTCDetails/CTCDetails";
-import AssetsDetails from "../../../onboarding/components/Form/AssetsDetails/AssetsDetails";
-import AttendanceDetails from "../../../onboarding/components/Form/AttendanceDetails/AttendanceDetails";
-
 import ESSDocument from "../Document/ESSDocument";
 import Address from "../Address/Address";
 import Bank from "../Bank/Bank";
@@ -32,6 +27,8 @@ import ServiceDetails from "../ServiceDetails/ServiceDetails";
 import ITProvisioning from "../ITProvisioning/ITProvisioning";
 import Increment from "../History/Increment";
 import Employment from "../History/Employment";
+import ReportingDetails from "../ReportingDetails/ReportingDetails";
+import Payslip from "../Payslip/Payslip";
 
 // =====================================================
 // GET LOGGED-IN EMPLOYEE
@@ -275,7 +272,7 @@ const quickAccessItems = [
     description: "Team Setup, Goals, Approval",
     icon: <FiUsers />,
     color: "purple",
-    formId: "reporting-manager",
+    formId: "reporting-details",
   },
   {
     id: 2,
@@ -283,7 +280,7 @@ const quickAccessItems = [
     description: "Increment & Employment history",
     icon: <FiUser />,
     color: "blue",
-    formId: "reporting-manager",
+    formId: "increment",
   },
   {
     id: 3,
@@ -291,7 +288,7 @@ const quickAccessItems = [
     description: "Access, Tools, Device Setup",
     icon: <FiMonitor />,
     color: "green",
-    formId: "assets-details",
+    formId: "it-provisioning",
   },
   {
     id: 4,
@@ -299,16 +296,16 @@ const quickAccessItems = [
     description: "Salary, Benefits, Tax Info",
     icon: <FiDollarSign />,
     color: "orange",
-    formId: "ctc",
+    formId: "payslip",
   },
   {
-    id: 5,
-    title: "Attendance",
-    description: "Attendance, Leave, Self Service",
-    icon: <FiBriefcase />,
-    color: "teal",
-    formId: "attendance-details",
-  },
+  id: 5,
+  title: "Attendance",
+  description: "Attendance, Leave, Self Service",
+  icon: <FiBriefcase />,
+  color: "teal",
+  route: "/me",
+},
 ];
 
 // =====================================================
@@ -443,9 +440,18 @@ function ESSOnboardingDashboard() {
   // OPEN QUICK ACCESS FORM
   // ===================================================
 
-  const handleQuickAccessClick = (formId) => {
-    setActiveForm(formId);
-  };
+  const handleQuickAccessClick = (item) => {
+  // Navigate to the ME Attendance Dashboard
+  if (item.route) {
+    navigate(item.route);
+    return;
+  }
+
+  // Open existing forms for other Quick Access items
+  if (item.formId) {
+    setActiveForm(item.formId);
+  }
+};
 
   // ===================================================
   // BACK TO ESS DASHBOARD
@@ -493,17 +499,14 @@ function ESSOnboardingDashboard() {
       case "employment":
         return <Employment {...commonProps} />;
 
-      case "reporting-manager":
-        return <ReportingManager {...commonProps} />;
+      case "reporting-details":
+        return <ReportingDetails {...commonProps} />;
 
-      case "assets-details":
-        return <AssetsDetails {...commonProps} />;
+      case "payslip":
+        return <Payslip {...commonProps} />;
 
-      case "ctc":
-        return <CTCDetails {...commonProps} />;
-
-      case "attendance-details":
-        return <AttendanceDetails {...commonProps} />;
+      case "attendance-dashboard":
+        return <AttendanceDashboard {...commonProps} />;
 
       default:
         return null;
@@ -731,7 +734,7 @@ function ESSOnboardingDashboard() {
                   type="button"
                   className={`ess-quick-card ${item.color}`}
                   key={item.id}
-                  onClick={() => handleQuickAccessClick(item.formId)}
+                  onClick={() => handleQuickAccessClick(item)}
                 >
                   <div className="ess-quick-icon">
                     {item.icon}
