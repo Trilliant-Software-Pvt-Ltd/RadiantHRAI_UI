@@ -31,6 +31,7 @@ import Personal from "../Personal/Personal";
 import ServiceDetails from "../ServiceDetails/ServiceDetails";
 import ITProvisioning from "../ITProvisioning/ITProvisioning";
 import Increment from "../History/Increment";
+import Employment from "../History/Employment";
 
 // =====================================================
 // GET LOGGED-IN EMPLOYEE
@@ -225,7 +226,7 @@ const journeyTasksByStep = {
       description: "View your employment details",
       action: "Start",
       completed: false,
-      section: "Employment",
+      route: "/ess-onboarding/employment",
     },
   ],
 
@@ -426,6 +427,8 @@ function ESSOnboardingDashboard() {
       setActiveForm("it-provisioning");
     } else if (task.route === "/ess-onboarding/increment") {
       setActiveForm("increment");
+     } else if (task.route === "/ess-onboarding/employment") {
+      setActiveForm("employment");
     } else {
       console.info(
         "Onboarding section will be available soon:",
@@ -486,6 +489,9 @@ function ESSOnboardingDashboard() {
 
       case "increment":
         return <Increment {...commonProps} />;
+
+      case "employment":
+        return <Employment {...commonProps} />;
 
       case "reporting-manager":
         return <ReportingManager {...commonProps} />;

@@ -1,0 +1,774 @@
+/* =========================================================
+   EMPLOYMENT HISTORY
+========================================================= */
+
+.employment-history-page {
+  width: 100%;
+  min-width: 0;
+  min-height: 100%;
+  padding: 0;
+  color: #26384a;
+}
+
+.employment-history-page *,
+.employment-history-page *::before,
+.employment-history-page *::after {
+  box-sizing: border-box;
+}
+
+.emp-page-content {
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+}
+
+/* =========================================================
+   EMPLOYEE HEADER
+========================================================= */
+
+.emp-employee-header {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  min-width: 0;
+  margin-bottom: 10px;
+  padding: 13px 16px;
+  border: 1px solid #e4eaf1;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.emp-employee-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 48px;
+  width: 48px;
+  height: 48px;
+  border: 1px solid #d8e8f8;
+  border-radius: 50%;
+  background: #eaf3fc;
+  color: #1767bd;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.emp-employee-details {
+  flex: 1;
+  min-width: 0;
+}
+
+.emp-employee-name {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 4px;
+  color: #25384d;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.emp-employee-id {
+  padding: 3px 8px;
+  border-radius: 5px;
+  background: #f0f5fa;
+  color: #52718f;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.emp-employee-meta {
+  color: #7b8997;
+  font-size: 12px;
+}
+
+.emp-employee-actions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 9px;
+}
+
+.emp-employee-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 37px;
+  white-space: nowrap;
+}
+
+/* =========================================================
+   PAGE INTRODUCTION
+========================================================= */
+
+.emp-page-intro {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  margin-bottom: 15px;
+}
+
+.emp-page-intro h2 {
+  margin: 0 0 4px;
+  color: #263b50;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.emp-page-intro p {
+  margin: 0;
+  color: #84909d;
+  font-size: 12px;
+}
+
+.emp-intro-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 11px;
+  border: 1px solid #dceee6;
+  border-radius: 20px;
+  background: #f3faf6;
+  color: #27815d;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.emp-status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #27a36e;
+}
+
+/* =========================================================
+   EMPLOYMENT PANEL
+========================================================= */
+
+.emp-panel {
+  min-width: 0;
+  padding: 17px;
+  border: 1px solid #e5ebf2;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.emp-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 22px;
+}
+
+.emp-panel-header h2 {
+  margin: 0;
+  color: #2d4258;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.emp-panel-header p {
+  margin: 5px 0 0;
+  color: #8b98a5;
+  font-size: 11px;
+}
+
+.emp-history-count {
+  flex-shrink: 0;
+  padding: 6px 10px;
+  border: 1px solid #e1eaf3;
+  border-radius: 20px;
+  background: #f6f9fc;
+  color: #66809a;
+  font-size: 11px;
+}
+
+/* =========================================================
+   EMPLOYEE HISTORY TIMELINE HEADING
+========================================================= */
+
+.emp-history-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 17px;
+}
+
+.emp-history-heading h2 {
+  margin: 0;
+  color: #2d4258;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.emp-history-heading p {
+  margin: 5px 0 0;
+  color: #8b98a5;
+  font-size: 11px;
+}
+
+/* =========================================================
+   HISTORY FILTERS
+========================================================= */
+
+.emp-history-filters {
+  display: grid;
+  grid-template-columns:
+    minmax(180px, 0.85fr)
+    minmax(180px, 0.85fr)
+    minmax(220px, 1.2fr);
+  align-items: end;
+  gap: 14px;
+  margin-bottom: 22px;
+  padding: 14px;
+  border: 1px solid #edf1f5;
+  border-radius: 8px;
+  background: #fbfcfe;
+}
+
+.emp-history-filter-date,
+.emp-history-filter-type {
+  min-width: 0;
+}
+
+.emp-history-filter-date > *,
+.emp-history-filter-type > * {
+  width: 100%;
+}
+
+/* =========================================================
+   TIMELINE
+========================================================= */
+
+.emp-timeline {
+  position: relative;
+  padding-top: 3px;
+}
+
+.emp-timeline::before {
+  position: absolute;
+  top: 10px;
+  bottom: 40px;
+  left: 17px;
+  width: 1px;
+  border-left: 2px dotted #dce4ed;
+  content: "";
+}
+
+.emp-timeline-entry {
+  position: relative;
+  margin-bottom: 17px;
+  padding-left: 48px;
+}
+
+.emp-timeline-entry:last-child {
+  margin-bottom: 0;
+}
+
+.emp-timeline-marker {
+  position: absolute;
+  top: 15px;
+  left: 7px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 21px;
+  height: 21px;
+  border: 4px solid #e8edf3;
+  border-radius: 50%;
+  background: #a8b5c2;
+}
+
+.emp-timeline-marker span {
+  display: none;
+}
+
+.emp-timeline-entry.current .emp-timeline-marker {
+  border: 5px solid #d9eafa;
+  background: #2678bd;
+}
+
+.emp-timeline-entry.current .emp-timeline-marker span {
+  display: block;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #fff;
+}
+
+/* =========================================================
+   EMPLOYMENT CARD
+========================================================= */
+
+.emp-card {
+  min-width: 0;
+  padding: 14px 15px;
+  border: 1px solid #e5ebf1;
+  border-radius: 9px;
+  background: #fff;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.emp-card:hover {
+  border-color: #cbddec;
+  box-shadow: 0 3px 12px rgba(36, 75, 112, 0.04);
+}
+
+.emp-timeline-entry.current .emp-card {
+  border-color: #b9d7f2;
+  background: #f7fbff;
+}
+
+/* =========================================================
+   CARD HEADER
+========================================================= */
+
+.emp-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.emp-card-title-group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
+  min-width: 0;
+}
+
+.emp-card-title-group h3 {
+  margin: 0;
+  color: #30465c;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.emp-timeline-entry.current .emp-card-title-group h3 {
+  color: #205e94;
+}
+
+/* =========================================================
+   STATUS BADGES
+========================================================= */
+
+.emp-status-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 21px;
+  padding: 3px 9px;
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.emp-status-badge.current {
+  background: #e4f1fd;
+  color: #216eae;
+}
+
+.emp-status-badge.previous {
+  background: #eaf6ed;
+  color: #418458;
+}
+
+/* =========================================================
+   EMPLOYMENT SUMMARY
+========================================================= */
+
+.emp-card-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px 9px;
+  margin-top: 8px;
+  color: #526477;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.emp-meta-separator {
+  color: #8c9cad;
+}
+
+.emp-card-tenure {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px 9px;
+  margin-top: 5px;
+  color: #8996a3;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.emp-card-tenure svg {
+  flex-shrink: 0;
+  color: #7d9bb8;
+}
+
+/* =========================================================
+   COLLAPSE TOGGLE
+========================================================= */
+
+.emp-card-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 34px;
+  margin-top: 11px;
+  padding: 8px 0 0;
+  border: 0;
+  border-top: 1px dashed #e5ebf2;
+  border-radius: 0;
+  background: transparent;
+  color: #71869c;
+  font-family: inherit;
+  font-size: 10.5px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.emp-card-toggle:hover {
+  color: #2678bd;
+}
+
+.emp-card-toggle:focus {
+  outline: none;
+}
+
+.emp-card-toggle:focus-visible {
+  outline: 2px solid #2678bd;
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.emp-card-toggle > span {
+  flex: 1;
+  min-width: 0;
+}
+
+.emp-toggle-icon {
+  flex-shrink: 0;
+  width: 15px;
+  height: 15px;
+  color: #2678bd;
+  transition: transform 0.2s ease;
+}
+
+/* =========================================================
+   EXPANDABLE DETAILS
+========================================================= */
+
+.emp-details-collapse {
+  width: 100%;
+  min-width: 0;
+  animation: empDetailsOpen 0.25s ease;
+}
+
+.emp-details-container {
+  width: 100%;
+  min-width: 0;
+  margin-top: 14px;
+  padding: 14px 15px;
+  border: 1px solid #e7edf3;
+  border-radius: 8px;
+  background: #fbfcfe;
+}
+
+@keyframes empDetailsOpen {
+  from {
+    opacity: 0;
+    transform: translateY(-5px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* =========================================================
+   DETAILS GRID
+========================================================= */
+
+.emp-details-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: 24px;
+  row-gap: 18px;
+}
+
+.emp-detail-item {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.emp-detail-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #8291a3;
+}
+
+.emp-detail-label svg {
+  flex-shrink: 0;
+  color: #2678bd;
+}
+
+.emp-detail-label span {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.45px;
+  text-transform: uppercase;
+}
+
+.emp-detail-item > strong {
+  color: #263c53;
+  font-size: 11px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* =========================================================
+   EMPLOYMENT DESCRIPTION
+========================================================= */
+
+.emp-detail-description {
+  margin-top: 17px;
+  padding-top: 12px;
+  border-top: 1px solid #e9edf2;
+}
+
+.emp-detail-description .emp-detail-label {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.45px;
+  text-transform: uppercase;
+}
+
+.emp-detail-description p {
+  margin: 6px 0 0;
+  color: #647789;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+/* =========================================================
+   INFORMATION NOTE
+========================================================= */
+
+.emp-information-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 13px;
+  padding: 12px 14px;
+  border: 1px solid #e3eaf1;
+  border-radius: 8px;
+  background: #f8fafc;
+}
+
+.emp-information-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #e7f0f9;
+  color: #527ca3;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.emp-information-note p {
+  margin: 0;
+  color: #7e8d9b;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+/* =========================================================
+   EMPTY FILTER RESULT
+========================================================= */
+
+.emp-history-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 150px;
+  padding: 25px;
+  border: 1px dashed #dce5ee;
+  border-radius: 8px;
+  color: #8b9aaa;
+  text-align: center;
+}
+
+.emp-history-empty svg {
+  font-size: 23px;
+  color: #8aa9c7;
+}
+
+.emp-history-empty p {
+  margin: 0;
+  font-size: 12px;
+}
+
+/* =========================================================
+   TABLET
+========================================================= */
+
+@media (max-width: 1100px) {
+  .emp-details-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 900px) {
+  .emp-history-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .emp-history-filter-type {
+    grid-column: 1 / -1;
+  }
+}
+
+/* =========================================================
+   MOBILE
+========================================================= */
+
+@media (max-width: 767.98px) {
+  .emp-employee-header {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .emp-employee-details {
+    flex-basis: calc(100% - 65px);
+  }
+
+  .emp-employee-actions {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .emp-page-intro {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .emp-panel {
+    padding: 13px;
+  }
+
+  .emp-panel-header {
+    align-items: flex-start;
+  }
+
+  .emp-timeline::before {
+    left: 10px;
+  }
+
+  .emp-timeline-entry {
+    padding-left: 32px;
+  }
+
+  .emp-timeline-marker {
+    left: 0;
+  }
+
+  .emp-card-top {
+    align-items: flex-start;
+  }
+
+  .emp-details-container {
+    padding: 12px;
+  }
+}
+
+/* =========================================================
+   SMALL MOBILE
+========================================================= */
+
+@media (max-width: 575px) {
+  .emp-history-heading {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .emp-history-filters {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    padding: 12px;
+  }
+
+  .emp-history-filter-type {
+    grid-column: auto;
+  }
+}
+
+@media (max-width: 480px) {
+  .emp-employee-name {
+    font-size: 14px;
+  }
+
+  .emp-employee-actions > * {
+    flex: 1;
+  }
+
+  .emp-panel-header {
+    flex-wrap: wrap;
+  }
+
+  .emp-history-count {
+    align-self: flex-start;
+  }
+
+  .emp-card {
+    padding: 11px;
+  }
+
+  .emp-card-title-group h3 {
+    font-size: 12px;
+  }
+
+  .emp-card-meta,
+  .emp-card-tenure {
+    font-size: 10px;
+  }
+
+  .emp-details-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 12px;
+    row-gap: 15px;
+  }
+}
+
+@media (max-width: 380px) {
+  .emp-details-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
