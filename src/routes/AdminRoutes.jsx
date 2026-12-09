@@ -79,6 +79,18 @@ import SiteRegistrationList from "../admin/attendance/pages/SiteRegistration/Sit
 //Payroll Setting
 import PayrollSettings from "../admin/payrollsetting/pages/payrollSetting/payrollSettings.jsx";
 import Compliance from "../admin/payrollsetting/pages/compliances/Compliance.jsx";
+
+//Leave
+import AdminLeave from "../admin/leave/pages/leave/Leave.jsx";
+import FormSelect from "../common/components/Form/FormSelect";
+import FormOffcanvas from "../common/components/offcanvas/FormOffcanvas";
+import DataTable from "../common/components/DataTable/DataTable";
+import Toast from "../common/components/Popups/Toast";
+import FormDate from "../common/components/Form/FormDate";
+import FormButton from "../common/components/Form/FormButton";
+import FormInput from "../common/components/Form/FormInput";
+import FormToggleSwitch from "../common/components/FormToggleSwitch/FormToggleSwitch";
+import FormCheckbox from "../common/components/Form/FormCheckbox";
 // =====================================================
 // ADMIN PAGES
 // =====================================================
@@ -155,14 +167,6 @@ const AdminShift = () => (
   </div>
 );
 
-// LEAVE
-
-const AdminLeave = () => (
-  <div>
-    <h1>Leave</h1>
-    <p>Leave administration page</p>
-  </div>
-);
 
 const AdminLeaveTypes = () => (
   <div>
@@ -294,6 +298,18 @@ const AdminRolesPermissions = () => (
 // =====================================================
 // ADMIN ROUTES
 // =====================================================
+
+const leaveComponents = {
+  FormSelect,
+  FormOffcanvas,
+  DataTable,
+  Toast,
+  FormDate,
+  FormButton,
+  FormInput,
+  FormToggleSwitch,
+  FormCheckbox,
+};
 
 const AdminRoutes = (
   <Route
@@ -431,7 +447,7 @@ const AdminRoutes = (
 
     {/* LEAVE */}
 
-    <Route path="/admin/leave" element={<AdminLeave />} />
+    <Route path="/admin/leave" element={<AdminLeave components={leaveComponents} />} />
 
     <Route path="/admin/leave/types" element={<AdminLeaveTypes />} />
 

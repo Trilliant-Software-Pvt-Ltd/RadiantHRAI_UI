@@ -73,12 +73,12 @@ const MENU_ROUTES = {
 
   5: {
     user: "/leave",
-    admin: "/admin/leave",
+    admin: "/admin/payroll",
   },
 
   6: {
     user: "/payroll",
-    admin: "/admin/payroll",
+    admin: "/admin/leave",
   },
 
   7: {
@@ -216,7 +216,13 @@ function Sidebar({
   ===================================================== */
 
 
-const handleAdminModuleClick = async (moduleId) => {
+const handleAdminModuleClick = async ({ id: moduleId, path }) => {
+    if (path === MENU_ROUTES[6].admin) {
+        navigate(path);
+        setMobileOpen?.(false);
+        return;
+    }
+
     if (!moduleId || !employeeId) {
         console.error("Module ID or Employee ID is missing.");
         return;
@@ -529,7 +535,7 @@ const menuState = useMenuStore.getState();
                     : ""
                 }`}
                 onClick={() =>
-                  handleAdminModuleClick(item.id)
+                  handleAdminModuleClick(item)
                 }
                 disabled={isLoading}
               >
