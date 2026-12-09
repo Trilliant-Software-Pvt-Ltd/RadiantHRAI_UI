@@ -5,6 +5,7 @@ export const ADMIN_MODULE_ROUTES = {
     3: "/admin/onboarding",
     4: "/admin/attendance",
     5: "/admin/payroll",
+    6: "/admin/leave",
 };
 
 export const OPERATION_MODULE_ROUTES = {

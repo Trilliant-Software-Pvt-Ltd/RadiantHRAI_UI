@@ -617,24 +617,27 @@ export default function PayrollSettings({
         </DashboardCard>
 
         <DashboardCard
-          title="Payroll Cycle"
-          description="Set the pay frequency and schedule for each payroll group."
-          icon={FiRepeat}
-          action={dashboardAction("Edit Cycle", "cycle")}
-        >
-          <SummaryFields
-            items={[
-              ["Payroll Frequency", cycle.frequency],
-              ["Group Name", overviewGroup?.name ?? cycle.group],
-              ...(cycle.frequency === "Monthly"
-                ? [["Cycle Type", cycle.monthlyType]]
-                : []),
-              ...(cycle.frequency === "Twice Monthly"
-                ? [["Periods", "1st–15th and 16th–month end"]]
-                : []),
-            ]}
-          />
-        </DashboardCard>
+  title="Payroll Cycle"
+  description="Set the pay frequency and schedule for each payroll group."
+  icon={FiRepeat}
+  action={dashboardAction("Edit Cycle", "cycle")}
+>
+  <SummaryFields
+    items={[
+      ["Payment Day", cycle.paymentDay || "—"],
+      ["Payroll Frequency", cycle.frequency],
+      ["Group Name", overviewGroup?.name ?? cycle.group],
+
+      ...(cycle.frequency === "Monthly"
+        ? [["Cycle Type", cycle.monthlyType]]
+        : []),
+
+      ...(cycle.frequency === "Twice Monthly"
+        ? [["Periods", "1st–15th and 16th–month end"]]
+        : []),
+    ]}
+  />
+</DashboardCard>
 
         <DashboardCard
           title="Dynamic Pay Head"
