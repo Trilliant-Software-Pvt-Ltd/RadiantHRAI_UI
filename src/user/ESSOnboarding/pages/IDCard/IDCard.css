@@ -1,0 +1,783 @@
+
+/* =====================================================
+   EMPLOYEE ID CARD PAGE
+===================================================== */
+
+.employee-id-page {
+  width: 100%;
+  min-width: 0;
+  min-height: 100%;
+  padding: 0;
+  color: #26384a;
+  font-family: "Inter", "Segoe UI", Arial, sans-serif;
+}
+
+.employee-id-page *,
+.employee-id-page *::before,
+.employee-id-page *::after {
+  box-sizing: border-box;
+}
+
+
+/* =====================================================
+   EMPLOYEE HEADER
+   MATCHING EMPLOYMENT HISTORY
+===================================================== */
+
+.emp-employee-header {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  min-width: 0;
+  margin-bottom: 10px;
+}
+
+/* EMPLOYEE INITIALS AVATAR */
+
+.emp-employee-avatar {
+  width: 46px;
+  height: 46px;
+  flex: 0 0 46px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #eaf3ff;
+  border: 1px solid #d7e7f8;
+  color: #2879c7;
+  font-size: 15px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+/* EMPLOYEE DETAILS */
+
+.emp-employee-details {
+  flex: 1;
+  min-width: 0;
+}
+
+/* NAME + EMPLOYEE ID */
+
+.emp-employee-name {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-bottom: 4px;
+  color: #26384a;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.emp-employee-id {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border: 1px solid #e0eaf5;
+  border-radius: 5px;
+  background: #f3f7fc;
+  color: #52718f;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+/* DESIGNATION */
+
+.emp-employee-meta {
+  color: #8291a1;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+/* BACK BUTTON */
+
+.emp-employee-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+/* =====================================================
+   HERO SECTION
+===================================================== */
+
+.id-hero-section {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 0.95fr) minmax(340px, 1.05fr);
+  align-items: start;
+  gap: 30px;
+  width: 100%;
+  min-height: 460px;
+  margin: 0px 0 24px;
+  padding: 30px 34px;
+  overflow: hidden;
+  border: 1px solid #e5edf5;
+  border-radius: 12px;
+  background:
+    radial-gradient(
+      circle at 88% 15%,
+      rgba(47, 128, 237, 0.10),
+      transparent 30%
+    ),
+    linear-gradient(
+      115deg,
+      #f7faff 0%,
+      #f5f8ff 48%,
+      #eef5ff 100%
+    );
+}
+
+/* =====================================================
+   HERO LEFT CONTENT
+===================================================== */
+
+.id-hero-content {
+  position: relative;
+  z-index: 2;
+  max-width: 440px;
+  min-width: 0;
+}
+
+.id-hero-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 11px;
+  border: 1px solid #dce9fb;
+  border-radius: 30px;
+  background: #ffffff;
+  color: #2876c5;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+}
+
+.id-hero-eyebrow svg {
+  font-size: 13px;
+}
+
+.id-hero-content h2 {
+  margin: 18px 0 12px;
+  color: #183b60;
+  font-size: clamp(25px, 2.5vw, 34px);
+  font-weight: 750;
+  line-height: 1.2;
+  letter-spacing: -0.8px;
+}
+
+.id-hero-content h2 span {
+  display: block;
+  color: #3283d6;
+}
+
+.id-hero-description {
+  max-width: 390px;
+  margin: 0;
+  color: #71849a;
+  font-size: 12px;
+  line-height: 1.8;
+}
+
+/* =====================================================
+   HERO FEATURES
+===================================================== */
+
+.id-hero-features {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  margin-top: 25px;
+}
+
+.id-hero-feature {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.id-feature-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  font-size: 16px;
+}
+
+.id-feature-icon.blue {
+  color: #2879cb;
+  background: #e5f1ff;
+}
+
+.id-feature-icon.purple {
+  color: #8062ce;
+  background: #f0eaff;
+}
+
+.id-feature-icon.green {
+  color: #299d76;
+  background: #e3f7ef;
+}
+
+.id-hero-feature strong {
+  display: block;
+  margin-bottom: 3px;
+  color: #304d6b;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.id-hero-feature span {
+  display: block;
+  color: #8494a6;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+/* =====================================================
+   HERO RIGHT - ACTUAL ID CARD COLUMN
+===================================================== */
+
+.id-hero-visual {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 400px;
+  isolation: isolate;
+}
+
+.id-visual-decoration {
+  position: absolute;
+  z-index: -1;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.id-decoration-one {
+  top: 5%;
+  right: 12%;
+  width: 300px;
+  height: 300px;
+  border: 1px solid rgba(54, 130, 211, 0.16);
+  background: rgba(255, 255, 255, 0.25);
+}
+
+.id-decoration-two {
+  right: 22%;
+  bottom: 2%;
+  width: 220px;
+  height: 220px;
+  border: 1px dashed rgba(54, 130, 211, 0.20);
+}
+
+/* =====================================================
+   ID PREVIEW CARD COLUMN
+===================================================== */
+
+.id-preview-card-column {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 390px);
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow:
+    0 15px 45px rgba(42, 88, 139, 0.12),
+    0 3px 10px rgba(42, 88, 139, 0.05);
+  transform: none;
+  transition: box-shadow 0.25s ease;
+}
+
+/* CARD COLUMN TOPLINE */
+
+.id-preview-card-topline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.id-preview-card-topline > span:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #496783;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.id-preview-card-topline > span:first-child svg {
+  color: #3984c7;
+  font-size: 14px;
+}
+
+.id-mini-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 8px;
+  border-radius: 20px;
+  background: #e8f7ef;
+  color: #279567;
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.id-mini-status svg {
+  font-size: 11px;
+}
+
+/* =====================================================
+   ID CARD STAGE
+===================================================== */
+
+.id-card-stage {
+  position: relative;
+  min-height: 365px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 15px 10px;
+  overflow: hidden;
+}
+
+.id-card-glow {
+  position: absolute;
+  width: 260px;
+  height: 260px;
+  border-radius: 50%;
+  background: rgba(67, 145, 220, 0.10);
+  filter: blur(2px);
+}
+
+/* =====================================================
+   TRILLIANT ID CARD
+===================================================== */
+
+.trilliantID {
+  position: relative;
+  z-index: 1;
+  width: 204px;
+  height: 324px;
+  flex-shrink: 0;
+  background-color: #ffffff;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  background-position: center;
+  overflow: hidden;
+  box-shadow: 0 9px 25px rgba(25, 48, 77, 0.19);
+  font-family: Arial, sans-serif;
+  border-radius: 5px;
+  transform: none;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+/* TOP BLUE CURVE */
+
+.trilliantTop {
+  height: 188px;
+  background: #083f87;
+  border-bottom-left-radius: 75px;
+  border-bottom-right-radius: 75px;
+  position: relative;
+  text-align: center;
+  width: 125px;
+  margin-inline: auto;
+}
+
+/* COMPANY LOGO */
+
+.logoBox {
+  width: 60px;
+  height: 50px;
+  background: #ffffff;
+  border-radius: 6px;
+  padding: 1px;
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  top: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.logoBox img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* EMPLOYEE PHOTO */
+
+.employeeCircle {
+  width: 108px;
+  height: 108px;
+  border-radius: 50%;
+  border: 4px solid #1ea3ff;
+  background: #ffffff;
+  overflow: hidden;
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  top: 72px;
+  z-index: 2;
+}
+
+.employeeCircle img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+/* EMPLOYEE NAME */
+
+.empName {
+  text-align: center;
+  font-size: 14px;
+  line-height: 17px;
+  font-weight: 700;
+  color: #000000;
+  margin-top: 5px;
+  padding: 0 7px;
+  position: relative;
+  z-index: 3;
+}
+
+.empDesignation {
+  text-align: center;
+  font-size: 9px;
+  line-height: 12px;
+  color: #083f87;
+  font-weight: 600;
+  margin-top: -2px;
+  padding: 0 7px;
+}
+
+/* EMPLOYEE DETAILS */
+
+.empDetails {
+  padding: 3px 9px 5px 35px;
+  margin-top: 5px;
+  font-size: 8px;
+  color: #111111;
+}
+
+.detailRow {
+  display: grid;
+  grid-template-columns: 62px 8px minmax(0, 1fr);
+  margin-bottom: 3px;
+  align-items: center;
+  line-height: 11px;
+}
+
+.detailLabel {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.colon {
+  text-align: center;
+}
+
+.detailValue {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* =====================================================
+   CARD CAPTION
+===================================================== */
+
+.id-card-caption {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding-top: 8px;
+  color: #718397;
+  font-size: 10px;
+  text-align: center;
+}
+
+.id-card-caption svg {
+  color: #279b67;
+  font-size: 13px;
+  flex-shrink: 0;
+}
+
+/* =====================================================
+   ACTION SECTION
+===================================================== */
+
+.id-action-section {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 20px 2px 2px;
+  margin-top: 18px;
+  border-top: 1px solid #edf0f4;
+}
+
+.id-action-info h6 {
+  font-size: 12px;
+  font-weight: 700;
+  color: #234a75;
+  margin: 0 0 5px;
+}
+
+.id-action-info p {
+  font-size: 11px;
+  color: #8794a3;
+  margin: 0;
+}
+
+.id-action-buttons {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.id-download-btn,
+.id-print-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.id-download-btn {
+  background: #2879c7;
+  border: 1px solid #2879c7;
+  color: #ffffff;
+}
+
+.id-download-btn:hover {
+  background: #1764ad;
+  border-color: #1764ad;
+}
+
+.id-print-btn {
+  background: #ffffff;
+  border: 1px solid #dce5ee;
+  color: #42617d;
+}
+
+.id-print-btn:hover {
+  background: #f1f6fb;
+  border-color: #2879c7;
+  color: #2879c7;
+}
+
+.id-download-btn svg,
+.id-print-btn svg {
+  font-size: 14px;
+}
+
+/* =====================================================
+   RESPONSIVE - TABLET
+===================================================== */
+
+@media (max-width: 1050px) {
+  .id-hero-section {
+    grid-template-columns: minmax(0, 0.9fr) minmax(300px, 1.1fr);
+    gap: 18px;
+    padding: 25px;
+  }
+
+  .id-preview-card-column {
+    width: min(100%, 360px);
+  }
+}
+
+/* =====================================================
+   RESPONSIVE - SMALL TABLET
+===================================================== */
+
+@media (max-width: 850px) {
+  .id-hero-section {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+
+  .id-hero-content {
+    max-width: 100%;
+  }
+
+  .id-hero-visual {
+    min-height: 420px;
+  }
+
+  .id-preview-card-column {
+    width: min(100%, 390px);
+  }
+}
+
+/* =====================================================
+   RESPONSIVE - MOBILE
+===================================================== */
+
+@media (max-width: 768px) {
+  .id-hero-section {
+    padding: 24px 20px;
+  }
+
+  .id-hero-content h2 {
+    font-size: 28px;
+  }
+
+  .id-hero-visual {
+    min-height: 410px;
+  }
+
+  .id-action-section {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .id-action-buttons {
+    width: 100%;
+  }
+
+  .id-download-btn,
+  .id-print-btn {
+    flex: 1;
+  }
+}
+
+@media (max-width: 480px) {
+  .emp-employee-header {
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .emp-employee-avatar {
+    width: 42px;
+    height: 42px;
+    flex-basis: 42px;
+    font-size: 13px;
+  }
+
+  .emp-employee-details {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .emp-employee-name {
+    gap: 6px;
+    font-size: 13px;
+  }
+
+  .emp-employee-id {
+    font-size: 9px;
+  }
+
+  .emp-employee-meta {
+    font-size: 10px;
+  }
+
+  .emp-employee-actions {
+    width: 100%;
+    margin-left: 0;
+    justify-content: flex-end;
+  }
+
+  .id-hero-section {
+    padding: 20px 14px;
+  }
+
+  .id-hero-content h2 {
+    font-size: 25px;
+  }
+
+  .id-hero-visual {
+    min-height: 390px;
+  }
+
+  .id-preview-card-column {
+    padding: 12px;
+    transform: none;
+  }
+
+  .id-card-stage {
+    min-height: 355px;
+  }
+
+  .id-action-buttons {
+    flex-direction: column;
+  }
+
+  .id-download-btn,
+  .id-print-btn {
+    width: 100%;
+  }
+}
+
+/* =====================================================
+   PRINT / SAVE AS PDF
+===================================================== */
+
+@media print {
+  @page {
+    size: 75mm 115mm;
+    margin: 0;
+  }
+
+  html,
+  body {
+    width: 75mm !important;
+    height: 115mm !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+  }
+
+  body * {
+    visibility: hidden !important;
+  }
+
+  .trilliantID,
+  .trilliantID * {
+    visibility: visible !important;
+  }
+
+  .trilliantID {
+    position: absolute !important;
+    left: 0 !important;
+    top: 0 !important;
+    width: 204px !important;
+    height: 324px !important;
+    margin: 0 !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    transform: none !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+}
