@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import {
@@ -14,10 +13,13 @@ import {
   FiZap,
   FiArrowRight,
   FiEdit2,
+  FiFileText,
+  FiAward,
 } from "react-icons/fi";
 
-import AttendanceDashboard from "../../../me/pages/Attendance/AttendanceDashboard"
+import AttendanceDashboard from "../../../me/pages/Attendance/AttendanceDashboard";
 import "./ESSOnboardingDashboard.css";
+
 import ESSDocument from "../Document/ESSDocument";
 import Address from "../Address/Address";
 import Bank from "../Bank/Bank";
@@ -69,7 +71,7 @@ const getLoggedInEmployee = () => {
 
     id: user?.id || employeeId,
     empId: employeeId,
-    employeeId: employeeId,
+    employeeId,
     EmployeeID: employeeId,
 
     name: employeeName,
@@ -82,7 +84,10 @@ const getLoggedInEmployee = () => {
       "",
 
     designation:
-      user?.designation || user?.Designation || user?.designationName || "",
+      user?.designation ||
+      user?.Designation ||
+      user?.designationName ||
+      "",
   };
 };
 
@@ -95,37 +100,31 @@ const onboardingSteps = [
     id: 1,
     label: <>Personal</>,
     icon: <FiUser />,
-    status: "active",
   },
   {
     id: 2,
     label: <>Family</>,
     icon: <FiBriefcase />,
-    status: "upcoming",
   },
   {
     id: 3,
     label: <>ID Card</>,
     icon: <FiUsers />,
-    status: "upcoming",
   },
   {
     id: 4,
     label: <>Service Details</>,
     icon: <FiMonitor />,
-    status: "upcoming",
   },
   {
     id: 5,
     label: <>History</>,
     icon: <FiDollarSign />,
-    status: "upcoming",
   },
   {
     id: 6,
     label: <>You're All Set!</>,
     icon: <FiCheckCircle />,
-    status: "upcoming",
   },
 ];
 
@@ -300,13 +299,13 @@ const quickAccessItems = [
     formId: "payslip",
   },
   {
-  id: 5,
-  title: "Attendance",
-  description: "Attendance, Leave, Self Service",
-  icon: <FiBriefcase />,
-  color: "teal",
-  route: "/me",
-},
+    id: 5,
+    title: "Attendance",
+    description: "Attendance, Leave, Self Service",
+    icon: <FiBriefcase />,
+    color: "teal",
+    route: "/me",
+  },
 ];
 
 // =====================================================
@@ -315,24 +314,21 @@ const quickAccessItems = [
 
 function ESSOnboardingDashboard() {
   const [isProfileImageLoaded, setIsProfileImageLoaded] = useState(true);
-
-  // Profile photo.
   const [profileImage, setProfileImage] = useState("/images/user.jpg");
   const profileImageInputRef = useRef(null);
 
-  // Currently selected onboarding tab.
   const [activeStep, setActiveStep] = useState(1);
-
-  // Currently selected form.
   const [activeForm, setActiveForm] = useState(null);
 
-  // Get logged-in employee.
   const [loggedInEmployee] = useState(getLoggedInEmployee);
 
   const navigate = useNavigate();
   const location = useLocation();
 
   const employeeName = loggedInEmployee?.name || "Employee";
+
+  // Progress is 100% on the final step.
+  const overallProgress = activeStep === 6 ? 100 : 20;
 
   // ===================================================
   // PROFILE PHOTO HANDLERS
@@ -363,8 +359,6 @@ function ESSOnboardingDashboard() {
     });
 
     setIsProfileImageLoaded(true);
-
-    // Allows selecting the same file again.
     event.target.value = "";
   };
 
@@ -425,7 +419,7 @@ function ESSOnboardingDashboard() {
       setActiveForm("it-provisioning");
     } else if (task.route === "/ess-onboarding/increment") {
       setActiveForm("increment");
-     } else if (task.route === "/ess-onboarding/employment") {
+    } else if (task.route === "/ess-onboarding/employment") {
       setActiveForm("employment");
     } else {
       console.info(
@@ -442,17 +436,15 @@ function ESSOnboardingDashboard() {
   // ===================================================
 
   const handleQuickAccessClick = (item) => {
-  // Navigate to the ME Attendance Dashboard
-  if (item.route) {
-    navigate(item.route);
-    return;
-  }
+    if (item.route) {
+      navigate(item.route);
+      return;
+    }
 
-  // Open existing forms for other Quick Access items
-  if (item.formId) {
-    setActiveForm(item.formId);
-  }
-};
+    if (item.formId) {
+      setActiveForm(item.formId);
+    }
+  };
 
   // ===================================================
   // BACK TO ESS DASHBOARD
@@ -552,7 +544,6 @@ function ESSOnboardingDashboard() {
               </div>
             )}
 
-            {/* Hidden profile photo input */}
             <input
               type="file"
               ref={profileImageInputRef}
@@ -561,7 +552,6 @@ function ESSOnboardingDashboard() {
               onChange={handleProfileImageChange}
             />
 
-            {/* Edit profile photo */}
             <button
               type="button"
               className="ess-profile-edit"
@@ -589,10 +579,10 @@ function ESSOnboardingDashboard() {
             <strong>Overall Progress</strong>
 
             <div className="ess-progress-track">
-              <span style={{ width: "20%" }} />
+              <span style={{ width: `${overallProgress}%` }} />
             </div>
 
-            <strong>20%</strong>
+            <strong>{overallProgress}%</strong>
           </div>
         </div>
 
@@ -618,23 +608,23 @@ function ESSOnboardingDashboard() {
             tabIndex={0}
             aria-selected={activeStep === step.id}
             onClick={() => {
-  if (step.id === 3) {
-    setActiveForm("id-card");
-  } else {
-    setActiveStep(step.id);
-  }
-}}
+              if (step.id === 3) {
+                setActiveForm("id-card");
+              } else {
+                setActiveStep(step.id);
+              }
+            }}
             onKeyDown={(event) => {
-  if (event.key === "Enter" || event.key === " ") {
-    event.preventDefault();
+              if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
 
-    if (step.id === 3) {
-      setActiveForm("id-card");
-    } else {
-      setActiveStep(step.id);
-    }
-  }
-}}
+                if (step.id === 3) {
+                  setActiveForm("id-card");
+                } else {
+                  setActiveStep(step.id);
+                }
+              }
+            }}
           >
             <div className="ess-step-circle">
               {step.icon}
@@ -661,7 +651,9 @@ function ESSOnboardingDashboard() {
               <div className="ess-journey-heading-text">
                 <h2>Your Onboarding Journey</h2>
                 <p>
-                  Complete the following tasks to move to the next step.
+                  {activeStep === 6
+                    ? "Congratulations on completing your onboarding journey."
+                    : "Complete the following tasks to move to the next step."}
                 </p>
               </div>
 
@@ -670,20 +662,22 @@ function ESSOnboardingDashboard() {
               </span>
             </div>
 
-            <div className="ess-journey-body">
-              {/* ILLUSTRATION */}
-
-              <div className="ess-journey-illustration">
-                <img
-                  src="/images/onboarding-illustration.png"
-                  alt="Employee onboarding illustration"
-                  onError={(event) => {
-                    event.currentTarget.style.display = "none";
-                  }}
-                />
-              </div>
-
-              {/* TASK LIST */}
+            <div
+              className={`ess-journey-body ${
+                activeStep === 6 ? "completed" : ""
+              }`}
+            >
+              {activeStep !== 6 && (
+                <div className="ess-journey-illustration">
+                  <img
+                    src="/images/onboarding-illustration.png"
+                    alt="Employee onboarding illustration"
+                    onError={(event) => {
+                      event.currentTarget.style.display = "none";
+                    }}
+                  />
+                </div>
+              )}
 
               <div className="ess-task-list">
                 {activeJourneyTasks.length > 0 ? (
@@ -714,21 +708,84 @@ function ESSOnboardingDashboard() {
                       </button>
                     </div>
                   ))
+                ) : activeStep === 6 ? (
+                  <div className="ess-completion-card">
+                    <div className="ess-completion-icon">
+                      <FiCheckCircle />
+                    </div>
+
+                    <span className="ess-completion-label">
+                      ONBOARDING COMPLETED
+                    </span>
+
+                    <h3>You're All Set!</h3>
+
+                    <p className="ess-completion-description">
+                      Your onboarding journey is complete. Welcome aboard!
+                      We're excited to have you as part of the RadiantHR
+                      family.
+                    </p>
+
+                    <div className="ess-completion-stats">
+                      <div className="ess-completion-stat">
+                        <div className="ess-completion-stat-icon">
+                          <FiUser />
+                        </div>
+                        <div>
+                          <strong>Profile Ready</strong>
+                          <span>Your employee details are ready.</span>
+                        </div>
+                      </div>
+
+                      <div className="ess-completion-stat">
+                        <div className="ess-completion-stat-icon">
+                          <FiFileText />
+                        </div>
+                        <div>
+                          <strong>Onboarding Complete</strong>
+                          <span>Your onboarding journey is complete.</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="ess-completion-next">
+                      <div className="ess-completion-next-icon">
+                        <FiAward />
+                      </div>
+
+                      <div>
+                        <strong>What's next?</strong>
+                        <span>
+                          Explore your employee dashboard, attendance,
+                          payslips and other self-service features.
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="ess-completion-welcome">
+                      <span>Grow</span>
+                      <i />
+                      <span>Belong</span>
+                      <i />
+                      <span>Thrive</span>
+                    </div>
+                  </div>
                 ) : (
                   <div className="ess-task-row">
                     <div className="ess-task-info">
-                      <strong>
-                        {activeStep === 3
-                          ? "ID Card"
-                          : "You're All Set!"}
-                      </strong>
-
+                      <strong>ID Card</strong>
                       <span>
-                        {activeStep === 3
-                          ? "This section will be available soon."
-                          : "Your onboarding journey is complete."}
+                        View your official employee identity card.
                       </span>
                     </div>
+
+                    <button
+                      type="button"
+                      className="ess-task-action"
+                      onClick={() => setActiveForm("id-card")}
+                    >
+                      View <FiChevronRight />
+                    </button>
                   </div>
                 )}
               </div>
