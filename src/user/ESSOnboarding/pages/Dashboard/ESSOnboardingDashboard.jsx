@@ -29,6 +29,7 @@ import Increment from "../History/Increment";
 import Employment from "../History/Employment";
 import ReportingDetails from "../ReportingDetails/ReportingDetails";
 import Payslip from "../Payslip/Payslip";
+import IDCard from "../IDCard/IDCard";
 
 // =====================================================
 // GET LOGGED-IN EMPLOYEE
@@ -487,6 +488,9 @@ function ESSOnboardingDashboard() {
       case "address":
         return <Address {...commonProps} />;
 
+      case "id-card":
+        return <IDCard {...commonProps} />;
+
       case "service-details":
         return <ServiceDetails {...commonProps} />;
 
@@ -613,13 +617,24 @@ function ESSOnboardingDashboard() {
             role="tab"
             tabIndex={0}
             aria-selected={activeStep === step.id}
-            onClick={() => setActiveStep(step.id)}
+            onClick={() => {
+  if (step.id === 3) {
+    setActiveForm("id-card");
+  } else {
+    setActiveStep(step.id);
+  }
+}}
             onKeyDown={(event) => {
-              if (event.key === "Enter" || event.key === " ") {
-                event.preventDefault();
-                setActiveStep(step.id);
-              }
-            }}
+  if (event.key === "Enter" || event.key === " ") {
+    event.preventDefault();
+
+    if (step.id === 3) {
+      setActiveForm("id-card");
+    } else {
+      setActiveStep(step.id);
+    }
+  }
+}}
           >
             <div className="ess-step-circle">
               {step.icon}
