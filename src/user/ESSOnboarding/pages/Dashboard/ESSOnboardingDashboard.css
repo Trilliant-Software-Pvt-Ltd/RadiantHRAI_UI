@@ -37,7 +37,6 @@
   overflow: hidden;
   border: 1px solid #e2e7fb;
   border-radius: 8px 8px 0 0;
-
   background-color: #edf0ff;
   background-image:
     linear-gradient(
@@ -48,7 +47,6 @@
       rgba(239, 243, 255, 0.15) 100%
     ),
     url("/images/banner-building.png");
-
   background-size: 100% 100%, 50% 100%;
   background-position: center, right center;
   background-repeat: no-repeat;
@@ -172,6 +170,7 @@
   height: 100%;
   border-radius: inherit;
   background: linear-gradient(90deg, #6945ff, #4b2df1);
+  transition: width 0.4s ease;
 }
 
 .ess-welcome-tagline {
@@ -226,6 +225,7 @@
   align-items: center;
   flex-direction: column;
   text-align: center;
+  cursor: pointer;
 }
 
 .ess-step-circle {
@@ -294,10 +294,7 @@
   padding-top: 0;
 }
 
-.ess-dashboard-left {
-  min-width: 0;
-}
-
+.ess-dashboard-left,
 .ess-dashboard-right {
   min-width: 0;
 }
@@ -387,6 +384,11 @@
   gap: 16px;
 }
 
+/* Completion step uses the full available width */
+.ess-journey-body.completed {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .ess-journey-illustration {
   position: relative;
   min-width: 0;
@@ -395,7 +397,6 @@
   display: grid;
   place-items: center;
   border-radius: 9px;
-  /* background: linear-gradient(135deg, #f0efff, #e8eaff); */
 }
 
 .ess-journey-illustration img {
@@ -407,7 +408,6 @@
   object-fit: contain;
   object-position: center;
 }
-
 
 .ess-task-list {
   min-width: 0;
@@ -493,6 +493,202 @@
 
 .ess-task-action.view {
   border-color: #d8d4fa;
+}
+
+/* =====================================================
+   ONBOARDING COMPLETION CARD
+===================================================== */
+
+.ess-completion-card {
+  position: relative;
+  width: 100%;
+  padding: 25px 28px 20px;
+  overflow: hidden;
+  border: 1px solid #e8e3ff;
+  border-radius: 12px;
+  background:
+    radial-gradient(
+      circle at 95% 5%,
+      rgba(215, 207, 255, 0.45),
+      transparent 30%
+    ),
+    linear-gradient(145deg, #fbfaff 0%, #f3f0ff 100%);
+  text-align: center;
+  animation: essCompletionFade 0.4s ease;
+}
+
+.ess-completion-icon {
+  width: 62px;
+  height: 62px;
+  margin: 0 auto 12px;
+  display: grid;
+  place-items: center;
+  border: 5px solid #eeeaff;
+  border-radius: 50%;
+  background: #e4deff;
+  color: #5c43f5;
+  font-size: 29px;
+  box-shadow: 0 4px 12px rgba(92, 67, 245, 0.1);
+}
+
+.ess-completion-label {
+  display: inline-block;
+  margin-bottom: 7px;
+  color: #6b55df;
+  font-size: 9px;
+  font-weight: 750;
+  letter-spacing: 1.5px;
+}
+
+.ess-completion-card h3 {
+  margin: 0 0 8px;
+  color: #30246d;
+  font-size: 24px;
+  line-height: 1.3;
+  font-weight: 750;
+}
+
+.ess-completion-description {
+  max-width: 480px;
+  margin: 0 auto;
+  color: #716b89;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+/* Completion highlights */
+
+.ess-completion-stats {
+  max-width: 620px;
+  margin: 22px auto 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  text-align: left;
+}
+
+.ess-completion-stat {
+  min-width: 0;
+  min-height: 70px;
+  padding: 13px 14px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  border: 1px solid #e9e5fa;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.9);
+}
+
+.ess-completion-stat-icon {
+  width: 37px;
+  height: 37px;
+  flex: 0 0 37px;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  background: #f0edff;
+  color: #5c43f5;
+  font-size: 18px;
+}
+
+.ess-completion-stat > div:last-child {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ess-completion-stat strong {
+  color: #344054;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.ess-completion-stat span {
+  color: #8992a2;
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+/* What's next */
+
+.ess-completion-next {
+  max-width: 620px;
+  min-height: 66px;
+  margin: 13px auto 0;
+  padding: 12px 15px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid #e7e2ff;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.65);
+  text-align: left;
+}
+
+.ess-completion-next-icon {
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #eae5ff;
+  color: #5c43f5;
+  font-size: 18px;
+}
+
+.ess-completion-next > div:last-child {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ess-completion-next strong {
+  color: #41358c;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.ess-completion-next span {
+  color: #77718e;
+  font-size: 10px;
+  line-height: 1.55;
+}
+
+/* Completion tagline */
+
+.ess-completion-welcome {
+  margin-top: 17px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: #6854d9;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+.ess-completion-welcome i {
+  width: 4px;
+  height: 4px;
+  display: inline-block;
+  border-radius: 50%;
+  background: #9c8bea;
+}
+
+@keyframes essCompletionFade {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 /* =====================================================
@@ -784,6 +980,10 @@
     grid-template-columns: minmax(190px, 34%) minmax(0, 1fr);
   }
 
+  .ess-journey-body.completed {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .ess-quick-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -929,8 +1129,6 @@
     min-height: 170px;
   }
 
- 
-
   .ess-task-row {
     gap: 8px;
     padding: 9px 7px;
@@ -983,6 +1181,29 @@
   .ess-quick-info small {
     font-size: 8px;
   }
+
+  /* Completion card responsive */
+
+  .ess-completion-card {
+    padding: 22px 15px 18px;
+  }
+
+  .ess-completion-card h3 {
+    font-size: 21px;
+  }
+
+  .ess-completion-stats {
+    gap: 8px;
+  }
+
+  .ess-completion-stat {
+    padding: 10px;
+    gap: 8px;
+  }
+
+  .ess-completion-next {
+    padding: 10px;
+  }
 }
 
 /* =====================================================
@@ -1027,5 +1248,21 @@
 
   .ess-quick-grid {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ess-completion-stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ess-completion-card h3 {
+    font-size: 19px;
+  }
+
+  .ess-completion-description {
+    font-size: 11px;
+  }
+
+  .ess-completion-next span {
+    font-size: 9px;
   }
 }
