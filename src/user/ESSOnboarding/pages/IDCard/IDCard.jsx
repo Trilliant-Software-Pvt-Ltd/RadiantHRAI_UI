@@ -1,4 +1,3 @@
-
 import React from "react";
 import {
   FiArrowLeft,
@@ -35,11 +34,7 @@ const defaultEmployeeData = {
 // EMPLOYEE ID CARD COMPONENT
 // =====================================================
 
-const IDCard = ({
-  employeeData: employeeDetails,
-  onBackToList,
-  onBack,
-}) => {
+const IDCard = ({ employeeData: employeeDetails, onBackToList, onBack }) => {
   const employeeData = {
     ...defaultEmployeeData,
     ...(employeeDetails || {}),
@@ -62,12 +57,52 @@ const IDCard = ({
   };
 
   // PRINT ID CARD
-  const handlePrint = () => {
-    window.print();
-  };
 
-  // DOWNLOAD ID CARD
-  const handleDownload = () => {
+  const handlePrint = () => {
+    const idCard = document.querySelector(".trilliantID");
+
+    if (!idCard) return;
+
+    const idCardContents = idCard.outerHTML;
+    const originalBody = document.body.innerHTML;
+
+    const printStyle = document.createElement("style");
+
+    printStyle.innerHTML = `
+    @page {
+      size: 75mm 115mm;
+      margin: 0;
+    }
+
+    @media print {
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #ffffff !important;
+      }
+
+      body {
+        display: flex !important;
+        justify-content: center !important;
+        align-items: center !important;
+      }
+
+    }
+  `;
+
+    document.head.appendChild(printStyle);
+
+    document.body.innerHTML = idCardContents;
+
+    window.onafterprint = () => {
+      document.body.innerHTML = originalBody;
+      printStyle.remove();
+      window.onafterprint = null;
+    };
+
     window.print();
   };
 
@@ -86,13 +121,11 @@ const IDCard = ({
     <div className="employee-id-page">
       {/* MAIN CONTENT */}
       <div className="id-page-content">
-
         {/* =================================================
             EMPLOYEE HEADER
         ================================================= */}
 
         <div className="emp-employee-header">
-
           {/* EMPLOYEE INITIALS */}
           <div className="emp-employee-avatar">
             {getEmployeeInitials(employeeName)}
@@ -100,21 +133,15 @@ const IDCard = ({
 
           {/* EMPLOYEE DETAILS */}
           <div className="emp-employee-details">
-
             <div className="emp-employee-name">
               <span>{employeeName}</span>
 
               {employeeId && (
-                <span className="emp-employee-id">
-                  {employeeId}
-                </span>
+                <span className="emp-employee-id">{employeeId}</span>
               )}
             </div>
 
-            <div className="emp-employee-meta">
-              {employeeDesignation}
-            </div>
-
+            <div className="emp-employee-meta">{employeeDesignation}</div>
           </div>
 
           {/* HEADER ACTIONS */}
@@ -130,7 +157,6 @@ const IDCard = ({
               </FormButton>
             )}
           </div>
-
         </div>
 
         {/* =================================================
@@ -138,10 +164,8 @@ const IDCard = ({
         ================================================= */}
 
         <section className="id-hero-section">
-
           {/* LEFT: HERO CONTENT */}
           <div className="id-hero-content">
-
             <span className="id-hero-eyebrow">
               <FiShield />
               YOUR DIGITAL IDENTITY
@@ -153,13 +177,12 @@ const IDCard = ({
             </h2>
 
             <p className="id-hero-description">
-              Your employee ID card is your official identity
-              within the organization. Access your identification
-              details whenever you need them.
+              Your employee ID card is your official identity within the
+              organization. Access your identification details whenever you need
+              them.
             </p>
 
             <div className="id-hero-features">
-
               <div className="id-hero-feature">
                 <div className="id-feature-icon blue">
                   <FiUserCheck />
@@ -167,9 +190,7 @@ const IDCard = ({
 
                 <div>
                   <strong>Verified Identity</strong>
-                  <span>
-                    Your official employee identification
-                  </span>
+                  <span>Your official employee identification</span>
                 </div>
               </div>
 
@@ -180,9 +201,7 @@ const IDCard = ({
 
                 <div>
                   <strong>Digital Access</strong>
-                  <span>
-                    Keep your ID available whenever required
-                  </span>
+                  <span>Keep your ID available whenever required</span>
                 </div>
               </div>
 
@@ -193,23 +212,18 @@ const IDCard = ({
 
                 <div>
                   <strong>Company Identity</strong>
-                  <span>
-                    Your connection with the organization
-                  </span>
+                  <span>Your connection with the organization</span>
                 </div>
               </div>
-
             </div>
           </div>
 
           {/* RIGHT: ACTUAL EMPLOYEE ID CARD */}
           <div className="id-hero-visual">
-
             <div className="id-visual-decoration id-decoration-one" />
             <div className="id-visual-decoration id-decoration-two" />
 
             <div className="id-preview-card-column">
-
               <div className="id-preview-card-topline">
                 <span>
                   <FiCreditCard />
@@ -223,7 +237,6 @@ const IDCard = ({
               </div>
 
               <div className="id-card-stage">
-
                 <div className="id-card-glow" />
 
                 <div
@@ -232,42 +245,28 @@ const IDCard = ({
                     backgroundImage: `url("${employeeData.background}")`,
                   }}
                 >
-
                   {/* COMPANY HEADER */}
                   <div className="trilliantTop">
                     <div className="logoBox">
-                      <img
-                        src={employeeData.logo}
-                        alt="Company Logo"
-                      />
+                      <img src={employeeData.logo} alt="Company Logo" />
                     </div>
                   </div>
 
                   {/* EMPLOYEE PHOTO */}
                   <div className="employeeCircle">
-                    <img
-                      src={employeeData.employeePhoto}
-                      alt={employeeName}
-                    />
+                    <img src={employeeData.employeePhoto} alt={employeeName} />
                   </div>
 
                   {/* EMPLOYEE NAME */}
-                  <div className="empName">
-                    {employeeName}
-                  </div>
+                  <div className="empName">{employeeName}</div>
 
                   {/* DESIGNATION */}
-                  <div className="empDesignation">
-                    {employeeDesignation}
-                  </div>
+                  <div className="empDesignation">{employeeDesignation}</div>
 
                   {/* EMPLOYEE DETAILS */}
                   <div className="empDetails">
-
                     <div className="detailRow">
-                      <div className="detailLabel">
-                        Employee ID
-                      </div>
+                      <div className="detailLabel">Employee ID</div>
                       <div className="colon">:</div>
                       <div className="detailValue">
                         {employeeData.employeeId}
@@ -275,9 +274,7 @@ const IDCard = ({
                     </div>
 
                     <div className="detailRow">
-                      <div className="detailLabel">
-                        Emergency No.
-                      </div>
+                      <div className="detailLabel">Emergency No.</div>
                       <div className="colon">:</div>
                       <div className="detailValue">
                         {employeeData.emergencyNumber}
@@ -285,26 +282,20 @@ const IDCard = ({
                     </div>
 
                     <div className="detailRow">
-                      <div className="detailLabel">
-                        Blood Group
-                      </div>
+                      <div className="detailLabel">Blood Group</div>
                       <div className="colon">:</div>
                       <div className="detailValue">
                         {employeeData.bloodGroup}
                       </div>
                     </div>
-
                   </div>
                 </div>
               </div>
 
               <div className="id-card-caption">
                 <FiCheckCircle />
-                <span>
-                  This is your official digital employee ID card.
-                </span>
+                <span>This is your official digital employee ID card.</span>
               </div>
-
             </div>
           </div>
         </section>
@@ -314,36 +305,18 @@ const IDCard = ({
         ================================================= */}
 
         <div className="id-action-section">
-
           <div className="id-action-info">
             <h6>Need a copy of your ID card?</h6>
 
-            <p>
-              Print your card or save it as a PDF for future reference.
-            </p>
+            <p>Print your card or save it as a PDF for future reference.</p>
           </div>
 
           <div className="id-action-buttons">
-
-            <FormButton
-              type="button"
-              variant="primary"
-              onClick={handleDownload}
-            >
-              Download PDF
-            </FormButton>
-
-            <FormButton
-              type="button"
-              variant="secondary"
-              onClick={handlePrint}
-            >
+            <FormButton type="button" variant="primary" onClick={handlePrint}>
               Print ID Card
             </FormButton>
-
           </div>
         </div>
-
       </div>
     </div>
   );
