@@ -1,200 +1,157 @@
+import { useRef, useState } from "react";
+import { FiSearch } from "react-icons/fi";
+import FormInput from "../../../../common/components/Form/FormInput";
+import FormInputSearch from "../../../../common/components/Form/FormInputSearch";
+import { createFields, requireFields } from "./FinancialYearForm.jsx";
 
-import { useState, useEffect } from "react";
-
-import FormSelect from "../../../../common/components/Form/FormSelect";
-import FormButton from "../../../../common/components/Form/FormButton";
-import Toast from "../../../../common/components/Popups/Toast";
-
-const initialRules = {
-  paymentMode: "Bank Transfer",
-  rounding: "2 Decimal Places",
-  language: "English",
-};
-
-const RULE_OPTIONS = {
-  paymentMode: ["Bank Transfer", "Cheque", "Cash"],
-  rounding: ["2 Decimal Places", "Nearest Rupee"],
-  language: ["English", "Hindi"],
-};
+const IFSC_PATTERN = /^[A-Z]{4}0[A-Z0-9]{6}$/;
 
 export default function PayrollRulesForm({
-  initialValues,
   rules,
-  onSaved,
-  onCancel,
+  change,
+  errors = {},
+  lookupBankByIfsc,
 }) {
-  const [form, setForm] = useState({
-    ...initialRules,
-    ...(initialValues || rules || {}),
-  });
+  const [searching, setSearching] = useState(false);
+  const [searchError, setSearchError] = useState("");
+  const searchId = useRef(0);
 
-  const [errors, setErrors] = useState({});
-  const [saving, setSaving] = useState(false);
-  const [toast, setToast] = useState(null);
+  const fields = createFields({ section: rules, errors, change });
 
-  useEffect(() => {
-    setForm({
-      ...initialRules,
-      ...(initialValues || rules || {}),
-    });
-  }, [initialValues, rules]);
+  function handleIfscChange({ target }) {
+    // Invalidate an in-flight lookup when the IFSC changes.
+    searchId.current += 1;
+    setSearching(false);
+    setSearchError("");
+    change("ifscCode", target.value.toUpperCase());
+  }
 
-  const handleChange = (field, value) => {
-    setForm((previous) => ({
-      ...previous,
-      [field]: value,
-    }));
+  async function handleBankSearch() {
+    const ifscCode = (rules.ifscCode ?? "").trim().toUpperCase();
+    setSearchError("");
 
-    setErrors((previous) => ({
-      ...previous,
-      [field]: "",
-    }));
-  };
-
-  const validate = () => {
-    const validationErrors = {};
-
-    Object.keys(RULE_OPTIONS).forEach((field) => {
-      if (!form[field]) {
-        validationErrors[field] = "This field is required.";
-      } else if (!RULE_OPTIONS[field].includes(form[field])) {
-        validationErrors[field] = "Please select a valid option.";
-      }
-    });
-
-    setErrors(validationErrors);
-
-    return Object.keys(validationErrors).length === 0;
-  };
-
-  const handleSave = async () => {
-    if (!validate()) {
-      setToast({
-        message: "Please correct the highlighted fields.",
-        type: "error",
-      });
+    if (!IFSC_PATTERN.test(ifscCode)) {
+      setSearchError("Enter a valid 11-character IFSC code.");
       return;
     }
 
+    if (typeof lookupBankByIfsc !== "function") {
+      setSearchError("Bank lookup is unavailable. You can enter the details manually.");
+      return;
+    }
+
+    const requestId = ++searchId.current;
+    setSearching(true);
+
     try {
-      setSaving(true);
+      // API binding: pass your existing lookup function in as lookupBankByIfsc.
+      // It should return { bankName, bankAddress } for the given IFSC code.
+      const bank = await lookupBankByIfsc(ifscCode);
+      if (requestId !== searchId.current) return;
 
-      const payload = { ...form };
-
-      if (onSaved) {
-        await onSaved(payload);
+      if (!bank?.bankName) {
+        setSearchError("No bank details found for this IFSC code.");
+        return;
       }
 
-      setToast({
-        message: "Payroll Rules saved successfully.",
-        type: "success",
-      });
+      change("bankName", bank.bankName);
+      change("bankAddress", bank.bankAddress ?? "");
     } catch (error) {
-      setToast({
-        message: error?.message || "Unable to save Payroll Rules.",
-        type: "error",
-      });
+      if (requestId === searchId.current) {
+        setSearchError(error?.message || "Could not look up the IFSC code.");
+      }
     } finally {
-      setSaving(false);
+      if (requestId === searchId.current) {
+        setSearching(false);
+      }
     }
-  };
-
-  const handleCancel = () => {
-    setForm({
-      ...initialRules,
-      ...(initialValues || rules || {}),
-    });
-
-    setErrors({});
-    onCancel?.();
-  };
+  }
 
   return (
-    <div className="rps-form-content">
+    <>
       <div className="rps-grid">
-        <FormSelect
-          label="Payment Mode"
-          name="paymentMode"
-          value={form.paymentMode}
-          options={RULE_OPTIONS.paymentMode.map((item) => ({
-            label: item,
-            value: item,
-          }))}
-          error={errors.paymentMode}
-          onChange={(event) =>
-            handleChange("paymentMode", event.target.value)
-          }
-        />
-
-        <FormSelect
-          label="Rounding Rule"
-          name="rounding"
-          value={form.rounding}
-          options={RULE_OPTIONS.rounding.map((item) => ({
-            label: item,
-            value: item,
-          }))}
-          error={errors.rounding}
-          onChange={(event) =>
-            handleChange("rounding", event.target.value)
-          }
-        />
-
-        <FormSelect
-          label="Payslip Language"
-          name="language"
-          value={form.language}
-          options={RULE_OPTIONS.language.map((item) => ({
-            label: item,
-            value: item,
-          }))}
-          error={errors.language}
-          onChange={(event) =>
-            handleChange("language", event.target.value)
-          }
-        />
+        {fields.select("paymentMode", "Payment Mode", [
+          "Bank Transfer",
+          "Cheque",
+          "Cash",
+        ])}
+        {fields.select("rounding", "Rounding Rule", [
+          "2 Decimal Places",
+          "Nearest Rupee",
+        ])}
+        {fields.select("language", "Payslip Language", ["English", "Hindi"])}
       </div>
 
-      <div className="rps-actions">
-        <FormButton
-          type="button"
-          variant="secondary"
-          onClick={handleCancel}
-          disabled={saving}
-        >
-          Cancel
-        </FormButton>
+      <fieldset>
+       <span className="hrms-offcanvas-title">Payroll Bank</span>
+       <hr />
 
-        <FormButton
-          type="button"
-          onClick={handleSave}
-          disabled={saving}
-        >
-          {saving ? "Saving..." : "Save"}
-        </FormButton>
-      </div>
+        <div className="rps-grid">
+          <div>
+           <FormInputSearch
+  name="ifscCode"
+  label="IFSC Code"
+  placeholder="Enter IFSC Code"
+  value={rules.ifscCode ?? ""}
+  onChange={handleIfscChange}
+  onSearch={handleBankSearch}
+  searching={searching}
+  searchLabel="Search IFSC"
+  searchingLabel="Searching for bank"
+  error={searchError || errors.ifscCode}
+  maxLength={11}
+  autoCapitalize="characters"
+  spellCheck={false}
+/>
+          </div>
 
-      {toast && (
-        <Toast
-          message={toast.message}
-          type={toast.type}
-          onClose={() => setToast(null)}
-        />
-      )}
-    </div>
+          <FormInput
+            name="bankName"
+            label="Bank Name"
+            value={rules.bankName ?? ""}
+            onChange={({ target }) => change("bankName", target.value)}
+          />
+
+          <FormInput
+            name="bankAddress"
+            label="Bank Address"
+            value={rules.bankAddress ?? ""}
+            onChange={({ target }) => change("bankAddress", target.value)}
+          />
+
+          <FormInput
+            name="accountNumber"
+            label="Account Number"
+            type="text"
+            inputMode="numeric"
+            value={rules.accountNumber ?? ""}
+            onChange={({ target }) => change("accountNumber", target.value)}
+            error={errors.accountNumber}
+          />
+        </div>
+      </fieldset>
+    </>
   );
 }
 
 export function validatePayrollRules(rules = {}) {
   const errors = {};
 
-  Object.keys(RULE_OPTIONS).forEach((field) => {
-    if (!rules[field]) {
-      errors[field] = "This field is required.";
-    } else if (!RULE_OPTIONS[field].includes(rules[field])) {
-      errors[field] = "Please select a valid option.";
-    }
+  requireFields(errors, rules, {
+    paymentMode: "Payment Mode",
+    rounding: "Rounding Rule",
+    language: "Payslip Language",
   });
+
+  const ifscCode = (rules.ifscCode ?? "").trim().toUpperCase();
+  if (ifscCode && !IFSC_PATTERN.test(ifscCode)) {
+    errors.ifscCode = "Enter a valid 11-character IFSC code.";
+  }
+
+  const accountNumber = (rules.accountNumber ?? "").trim();
+  if (accountNumber && !/^\d+$/.test(accountNumber)) {
+    errors.accountNumber = "Enter digits only.";
+  }
 
   return errors;
 }
