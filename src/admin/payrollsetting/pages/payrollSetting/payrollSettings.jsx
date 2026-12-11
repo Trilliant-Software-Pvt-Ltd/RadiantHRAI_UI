@@ -498,7 +498,16 @@ export default function PayrollSettings({
         );
 
       case "deductions":
-        return <DeductionBenefitForm editor={headEditor} />;
+
+        return (
+          <DeductionBenefitForm
+            editor={headEditor}
+  groupId={activeGroup?.id}
+  // onSaved={handleSaved}
+  // onCancel={handleCancel}
+          />
+        );
+
 
       case "heads":
       case "allHeads":

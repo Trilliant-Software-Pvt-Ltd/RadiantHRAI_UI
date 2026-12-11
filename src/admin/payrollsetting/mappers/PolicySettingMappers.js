@@ -140,4 +140,73 @@ export const mapPayrollHeadRatePartAPayload = ({
 
 
 
+// ============================================================
+// PAYROLL HEAD PART B PAYLOAD MAPPING
+// ============================================================
+
+const normalizeHeadPartB = (row = {}) => {
+  const calculation = row.calculation || "Fixed";
+
+  return {
+    isApplicable: true,
+    percentage: calculation === "Formula",
+    formula: String(row.formula ?? "").trim(),
+    name: String(row.details ?? row.head ?? "").trim(),
+  };
+};
+
+const mapSelectedPartBRows = (dto, sectionRows = []) => {
+  sectionRows
+    .filter((row) => row.selected === true)
+    .forEach((row) => {
+      const head = String(row.head ?? "").trim();
+
+      if (!head.startsWith("DedPayRate_")) { 
+        console.warn(`Skipping Part B pay head: ${head}`);
+        return;
+      }
+
+      const suffix = head.substring("DedPayRate_".length);
+
+      if (!/^[A-J]$/.test(suffix)) {
+        console.warn(`Invalid Part B pay head suffix: ${suffix}`);
+        return;
+      }
+
+      const apiField = `RatePartB_${suffix}`;
+      const normalized = normalizeHeadPartB(row);
+
+      dto[apiField] = normalized.name;
+      dto[`${apiField}_IsApplicable`] = normalized.isApplicable;
+      dto[`${apiField}_Percentage`] = normalized.percentage;
+      dto[`RatePartB_Formula_${suffix}`] = normalized.formula;
+    });
+};
+
+export const mapPayrollHeadRatePartBPayload = ({
+  groupId,
+  rows = {},
+}) => {
+  if (!groupId) {
+    throw new Error("Payroll Group ID is required.");
+  }
+
+  const dto = {
+    RDHR0000CLIVID: Number(groupId),
+  };
+
+  mapSelectedPartBRows(
+    dto,
+    Array.isArray(rows.headsB) ? rows.headsB : []
+  );
+
+  return {
+    RDHR0000CLIVID: Number(groupId),
+    Dto: dto,
+  };
+};
+
+
+
+
 
