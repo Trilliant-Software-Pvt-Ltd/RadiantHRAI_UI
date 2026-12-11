@@ -25,9 +25,6 @@ export default function ManagePayHeadsForm({
   const [message, setMessage] = useState("");
   const [messageType, setMessageType] = useState("");
 
-  const employeeName = useAuthStore((state) => state.employeeName);
-  const sourceID = useAuthStore((state) => state.sourceID);
-
   const rows = editor.rows ?? {};
   const errors = editor.errors ?? {};
 
@@ -133,7 +130,7 @@ export default function ManagePayHeadsForm({
         />
       )}
 
-      <div className="rps-actions">
+      <div className="rps-actions hrms-form-section-footer">
         <FormButton
           type="button"
           variant="primary"

@@ -92,7 +92,7 @@ export const createPayrollCycle = async (payload) => {
 };
 
 
-//================= Create Payroll Head ===============
+//================= Create Payroll Head Part A ===============
 
 
 export const updatePayrollHeadRatePartA = async (groupId, payload) => {
@@ -106,6 +106,26 @@ export const updatePayrollHeadRatePartA = async (groupId, payload) => {
 
   const response = await coreSettingsClient.patch(
     `/PayrollHead/UpdatePayrollHeadRatePartA/${groupId}`,
+    payload,
+    { module: "payroll" }
+  );
+
+  return response.data;
+};
+
+// =============== Update Payroll Head Part B ===============
+
+export const updatePayrollHeadRatePartB = async (groupId, payload) => {
+  if (!groupId) {
+    throw new Error("Payroll Group ID is required.");
+  }
+
+  if (!payload) {
+    throw new Error("Payroll Head data is required.");
+  }
+
+  const response = await coreSettingsClient.patch(
+    `/PayrollHead/UpdatePayrollHeadRatePartB/${groupId}`,
     payload,
     { module: "payroll" }
   );
