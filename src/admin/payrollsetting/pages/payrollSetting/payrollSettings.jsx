@@ -1336,28 +1336,6 @@ export default function PayrollSettings({
         </DashboardCard>
       </section>
 
-      {/* ================================================== */}
-      {/* MAIN SAVE BUTTON */}
-      {/* ================================================== */}
-
-      <form
-        className="rps-savebar"
-        onSubmit={save}
-      >
-        <FormButton
-          type="submit"
-          disabled={
-            typeof onSave !== "function" ||
-            !dirty ||
-            saving ||
-            Boolean(panel)
-          }
-        >
-          <FiSave aria-hidden="true" />
-
-          {saving ? "Saving…" : "Save Changes"}
-        </FormButton>
-      </form>
 
       {/* ================================================== */}
       {/* OFFCANVAS */}
