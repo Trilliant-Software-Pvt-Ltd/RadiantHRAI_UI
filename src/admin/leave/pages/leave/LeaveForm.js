@@ -1,5 +1,3 @@
-// it manages form values and validation
-
 import { useState } from "react";
 
 export const periods = [
@@ -10,19 +8,25 @@ export const periods = [
 export const sameId = (first, second) =>
   String(first ?? "") === String(second ?? "");
 
-export function useLeaveForm(
-  defaults,
-  { initialValues, onSave, onValidationError },
-) {
-  const [values, setValues] = useState(() =>
-    Object.fromEntries(
-      Object.entries(defaults).map(([key, fallback]) => [
-        key,
-        initialValues?.[key] ?? fallback,
-      ]),
-    ),
-  );
+export const toOptions = (rows, label) =>
+  rows.map((row) => ({
+    value: row.id,
+    label: label(row),
+  }));
 
+function makeDraft(defaults, initialValues) {
+  return Object.fromEntries(
+    Object.entries(defaults).map(([key, fallback]) => [
+      key,
+      initialValues?.[key] ?? fallback,
+    ]),
+  );
+}
+
+export function useLeaveForm(defaults, { initialValues } = {}) {
+  const [values, setValues] = useState(() =>
+    makeDraft(defaults, initialValues),
+  );
   const [errors, setErrors] = useState({});
 
   function change({ target }) {
@@ -40,15 +44,16 @@ export function useLeaveForm(
     setErrors({});
   }
 
-  function submit(
-    event,
-    required,
+  function reset() {
+    setValues(makeDraft(defaults, initialValues));
+    setErrors({});
+  }
+
+  function validateDraft({
+    required = [],
     numeric = [],
     validate = () => ({}),
-    normalize = (data) => data,
-  ) {
-    event.preventDefault();
-
+  } = {}) {
     const data = Object.fromEntries(
       Object.keys(defaults).map((key) => [
         key,
@@ -56,7 +61,7 @@ export function useLeaveForm(
       ]),
     );
 
-    const nextErrors = validate(data);
+    const nextErrors = { ...validate(data) };
 
     for (const key of required) {
       if (data[key] === "") {
@@ -67,23 +72,18 @@ export function useLeaveForm(
     for (const key of numeric) {
       if (data[key] === "") {
         data[key] = null;
-      } else {
-        data[key] = Number(data[key]);
+        continue;
+      }
 
-        if (!Number.isFinite(data[key]) || data[key] < 0) {
-          nextErrors[key] = "Enter a non-negative number.";
-        }
+      data[key] = Number(data[key]);
+
+      if (!Number.isFinite(data[key]) || data[key] < 0) {
+        nextErrors[key] = "Enter a non-negative number.";
       }
     }
 
     setErrors(nextErrors);
-
-    if (Object.keys(nextErrors).length) {
-      onValidationError("Please check the highlighted fields.");
-      return;
-    }
-
-    onSave(normalize(data));
+    return Object.keys(nextErrors).length ? null : data;
   }
 
   const field = (name) => ({
@@ -99,11 +99,5 @@ export function useLeaveForm(
     onChange: change,
   });
 
-  return { values, field, check, submit, change };
+  return { values, field, check, change, reset, validateDraft };
 }
-
-export const toOptions = (rows, label) =>
-  rows.map((row) => ({
-    value: row.id,
-    label: label(row),
-  }));

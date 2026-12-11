@@ -4,10 +4,10 @@ import {
   FiCalendar,
   FiChevronDown,
   FiChevronRight,
+  FiEdit2,
   FiGift,
   FiHome,
   FiPlus,
-  FiEdit2,
   FiShield,
   FiUsers,
   FiX,
@@ -38,9 +38,11 @@ const emptyRecords = {
 
 const demoOrganizationId = "demo-org";
 const demoEntityId = "demo-pune";
+
 const demoOrganizations = [
   { value: demoOrganizationId, label: "RadiantHR Demo" },
 ];
+
 const demoEntities = [
   {
     value: demoEntityId,
@@ -159,6 +161,7 @@ const displayDate = new Intl.DateTimeFormat("en-GB", {
   year: "numeric",
   timeZone: "UTC",
 });
+
 const displayDay = new Intl.DateTimeFormat("en-GB", {
   weekday: "long",
   timeZone: "UTC",
@@ -166,22 +169,27 @@ const displayDay = new Intl.DateTimeFormat("en-GB", {
 
 function dateText(value, format = displayDate) {
   if (!value) return "—";
+
   const date = new Date(`${String(value).slice(0, 10)}T00:00:00Z`);
   if (Number.isNaN(date.getTime())) return "—";
+
   const label = format.format(date);
   return format === displayDate ? label.replaceAll(" ", "-") : label;
 }
 
 function yearTitle(year) {
   if (year.label) return year.label;
+
   const from = String(year.fromDate ?? "").slice(0, 4);
   const to = String(year.toDate ?? "").slice(0, 4);
+
   if (!from || !to) return "Leave Year";
   return from === to ? from : `FY ${from}–${to.slice(-2)}`;
 }
 
 function status(active) {
   if (active == null) return "—";
+
   return (
     <span className={`ld-status${active ? " ld-active" : ""}`}>
       {active ? "Active" : "Inactive"}
@@ -240,6 +248,7 @@ function DashboardTable({
         addLabel={addLabel}
         onAdd={onAdd}
       />
+
       <div className="ld-table-scroll">
         <table className="ld-table" aria-label={title}>
           <thead>
@@ -289,6 +298,7 @@ function DashboardTable({
           </tbody>
         </table>
       </div>
+
       {pages > 1 && (
         <nav className="ld-pagination" aria-label={`${title} pages`}>
           {Array.from({ length: pages }, (_, index) => (
@@ -335,13 +345,18 @@ export default function Leave({
     organizations.length === 1 ? organizations[0].value : "",
   );
   const [panel, setPanel] = useState(null);
-  const [saving, setSaving] = useState(false);
+  const [formSaving, setFormSaving] = useState(false);
   const [toast, setToast] = useState(null);
-  const pending = useRef(false);
+  const drawerLocked = useRef(false);
   const drawer = useRef(null);
   const drawerTitleId = useId();
-  const notify = (message, type) => setToast({ message, type });
+  const dashboardId = useId();
+
   const closeToast = useCallback(() => setToast(null), []);
+  const handleSavingChange = useCallback((saving) => {
+    drawerLocked.current = saving;
+    setFormSaving(saving);
+  }, []);
 
   const forOrganization = (rows) =>
     rows.filter((row) => sameId(row.organizationId, organizationId));
@@ -351,74 +366,57 @@ export default function Leave({
   const holidays = forOrganization(records.holidays);
   const policies = forOrganization(records.policies);
   const currentYear = years.find((row) => row.active) ?? years[0];
+
   const findLabel = (rows, id, key) =>
     rows.find((row) => sameId(row.id, id))?.[key] ?? "—";
 
   function open(kind, record = null) {
     if (kind !== "types" && organizationId === "" && !record) {
-      notify("Select an organization first.", "warning");
+      setToast({ message: "Select an organization first.", type: "warning" });
       return;
     }
+
     if (!components) {
-      notify(
-        "Connect the shared form components to open this form.",
-        "warning",
-      );
+      setToast({
+        message: "Connect the shared form components to open this form.",
+        type: "warning",
+      });
       return;
     }
+
     setToast(null);
     setPanel({ kind, record });
   }
 
   function close() {
-    if (!pending.current) setPanel(null);
+    if (!drawerLocked.current) setPanel(null);
   }
 
-  async function handleSave(formData) {
-    if (!panel || pending.current) return;
+  function handleSaved(row, feedback) {
+    if (!panel) return;
+
     const { kind, record } = panel;
-    const data =
-      kind === "groups"
-        ? {
-            ...formData,
-            organizationId: record?.organizationId ?? organizationId,
-          }
-        : formData;
-    pending.current = true;
-    setSaving(true);
-    try {
-      const saved = saveRecord
-        ? await saveRecord({ kind, id: record?.id, data })
-        : { ...data, id: record?.id ?? globalThis.crypto.randomUUID() };
-      if (saved?.id == null || saved.id === "")
-        throw new Error("The save response did not include a record ID.");
-      const row = { ...record, ...data, ...saved };
-      setRecords((previous) => ({
-        ...previous,
-        [kind]: record
-          ? previous[kind].map((item) =>
-              sameId(item.id, record.id) ? row : item,
-            )
-          : [...previous[kind], row],
-      }));
-      if (row.organizationId != null) setOrganizationId(row.organizationId);
-      notify(
-        saveRecord
-          ? `${sections[kind].title} saved.`
-          : `${sections[kind].title} saved for this session.`,
-        "success",
-      );
-      setPanel(null);
-    } catch (error) {
-      notify(error?.message || "Unable to save. Please try again.", "error");
-    } finally {
-      pending.current = false;
-      setSaving(false);
+
+    setRecords((previous) => ({
+      ...previous,
+      [kind]: record
+        ? previous[kind].map((item) =>
+            sameId(item.id, record.id) ? row : item,
+          )
+        : [...previous[kind], row],
+    }));
+
+    if (row.organizationId != null) {
+      setOrganizationId(row.organizationId);
     }
+
+    setToast(feedback);
+    setPanel(null);
   }
 
   useEffect(() => {
     if (!panel) return;
+
     const dialog = drawer.current;
     dialog.showModal();
     return () => dialog.close();
@@ -431,7 +429,6 @@ export default function Leave({
     (row) => `${row.leaveType} (${row.shortName})`,
   );
 
-  const dashboardId = useId();
   const sectionId = (kind) => `${dashboardId}-${kind}`;
   const empty =
     organizationId === ""
@@ -439,10 +436,13 @@ export default function Leave({
       : "No records yet.";
   const yearRange = (year) =>
     `${dateText(year.fromDate)} to ${dateText(year.toDate)}`;
+
   const holidaysThisYear = currentYear
     ? holidays.filter((row) => {
-        if (!row.holidayDate || !currentYear.fromDate || !currentYear.toDate)
+        if (!row.holidayDate || !currentYear.fromDate || !currentYear.toDate) {
           return false;
+        }
+
         const date = String(row.holidayDate).slice(0, 10);
         return (
           date >= String(currentYear.fromDate).slice(0, 10) &&
@@ -450,6 +450,7 @@ export default function Leave({
         );
       })
     : holidays;
+
   const summary = [
     [
       "years",
@@ -508,6 +509,7 @@ export default function Leave({
       <div className="ld-summary">
         {summary.map(([kind, title, value, detail]) => {
           const { Icon } = sections[kind];
+
           return (
             <section className={`ld-summary-card ld-${kind}`} key={kind}>
               <Icon aria-hidden="true" />
@@ -544,6 +546,7 @@ export default function Leave({
             >
               {currentYear?.active != null && status(currentYear.active)}
             </CardHeading>
+
             {years.length ? (
               <ul className="ld-periods">
                 {years.map((year) => (
@@ -681,7 +684,7 @@ export default function Leave({
               type="button"
               aria-label="Close form"
               onClick={close}
-              disabled={saving}
+              disabled={formSaving}
             >
               <FiX />
             </button>
@@ -697,21 +700,15 @@ export default function Leave({
               groups={records.groups}
               types={typeOptions}
               initialValues={panel.record}
-              saving={saving}
-              onSave={handleSave}
+              saveRecord={saveRecord}
+              onSaved={handleSaved}
+              onSavingChange={handleSavingChange}
               onCancel={close}
-              onValidationError={(message) => notify(message, "warning")}
             />
           </div>
-          {toast && Toast && (
-            <Toast
-              message={toast.message}
-              type={toast.type}
-              onClose={closeToast}
-            />
-          )}
         </dialog>
       )}
+
       {toast &&
         !selected &&
         (Toast ? (

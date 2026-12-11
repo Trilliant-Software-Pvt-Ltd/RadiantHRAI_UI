@@ -1,53 +1,134 @@
-import React from "react";
-import { useLeaveForm, periods, sameId, toOptions } from "./LeaveForm";
+import React, { useRef, useState } from "react";
+import { periods, sameId, toOptions, useLeaveForm } from "./LeaveForm";
 
-export default function LeaveYearForm(props) {
-  const { FormSelect, FormDate, FormButton } = props.components;
-  const { values, field, submit } = useLeaveForm(
+const REQUIRED_FIELDS = [
+  "organizationId",
+  "entityId",
+  "period",
+  "fromDate",
+  "toDate",
+];
+
+function validateDateRange({ fromDate, toDate }) {
+  return fromDate && toDate && fromDate > toDate
+    ? { toDate: "To Date must be on or after From Date." }
+    : {};
+}
+
+export default function LeaveYearForm({
+  components,
+  organizationId,
+  organizations,
+  entities,
+  initialValues,
+  saveRecord,
+  onSaved,
+  onCancel,
+  onSavingChange,
+}) {
+  const { FormSelect, FormDate, FormButton, Toast } = components;
+  const { values, field, reset, validateDraft } = useLeaveForm(
     {
-      organizationId: props.organizationId,
+      organizationId: organizationId ?? "",
       entityId: "",
       period: "",
       fromDate: "",
       toDate: "",
     },
-    props,
+    { initialValues },
   );
-  const entities = toOptions(
-    props.entities.filter((row) =>
+
+  const [saving, setSaving] = useState(false);
+  const [feedback, setFeedback] = useState(null);
+  const pending = useRef(false);
+
+  const entityOptions = toOptions(
+    entities.filter((row) =>
       sameId(row.organizationId, values.organizationId),
     ),
     (row) => row.name,
   );
 
-  return (
-    <form
-      className="lc-form"
-      noValidate
-      onSubmit={(event) =>
-        submit(
-          event,
-          ["organizationId", "entityId", "period", "fromDate", "toDate"],
-          [],
-          (data) =>
-            data.fromDate && data.toDate && data.fromDate > data.toDate
-              ? { toDate: "To Date must be on or after From Date." }
-              : {},
-        )
+  async function handleSave(event) {
+    event.preventDefault();
+    if (pending.current) return;
+
+    const data = validateDraft({
+      required: REQUIRED_FIELDS,
+      validate: validateDateRange,
+    });
+
+    if (!data) {
+      setFeedback({
+        message: "Please check the highlighted fields.",
+        type: "warning",
+      });
+      return;
+    }
+
+    pending.current = true;
+    setSaving(true);
+    setFeedback(null);
+    onSavingChange?.(true);
+
+    const id = initialValues?.id;
+    let row;
+
+    try {
+      const saved = saveRecord
+        ? await saveRecord({ kind: "years", id, data })
+        : { ...data, id: id ?? globalThis.crypto.randomUUID() };
+
+      if (saved?.id == null || saved.id === "") {
+        throw new Error("The save response did not include a record ID.");
       }
-    >
-      <fieldset disabled={props.saving}>
+
+      row = { ...initialValues, ...data, ...saved };
+    } catch (error) {
+      setFeedback({
+        message: error?.message || "Unable to save. Please try again.",
+        type: "error",
+      });
+      return;
+    } finally {
+      pending.current = false;
+      setSaving(false);
+      onSavingChange?.(false);
+    }
+
+    const success = {
+      message: saveRecord
+        ? "Leave Year saved."
+        : "Leave Year saved for this session.",
+      type: "success",
+    };
+
+    setFeedback(success);
+    onSaved?.(row, success);
+  }
+
+  function handleCancel() {
+    if (pending.current) return;
+
+    reset();
+    setFeedback(null);
+    onCancel?.();
+  }
+
+  return (
+    <form className="lc-form" noValidate onSubmit={handleSave}>
+      <fieldset disabled={saving}>
         <div className="hrms-form-row">
           <FormSelect
             label="Organization"
             {...field("organizationId")}
-            options={props.organizations}
+            options={organizations}
             required
           />
           <FormSelect
             label="Entity"
             {...field("entityId")}
-            options={entities}
+            options={entityOptions}
             disabled={!values.organizationId}
             required
           />
@@ -71,19 +152,36 @@ export default function LeaveYearForm(props) {
           />
         </div>
       </fieldset>
+
       <div className="hrms-form-section-footer">
         <FormButton
           type="button"
           variant="secondary"
-          onClick={props.onCancel}
-          disabled={props.saving}
+          onClick={handleCancel}
+          disabled={saving}
         >
           Cancel
         </FormButton>
-        <FormButton type="submit" disabled={props.saving}>
-          {props.saving ? "Saving…" : "Save"}
+        <FormButton type="submit" disabled={saving}>
+          {saving ? "Saving…" : "Save"}
         </FormButton>
       </div>
+
+      {feedback &&
+        (Toast ? (
+          <Toast
+            message={feedback.message}
+            type={feedback.type}
+            onClose={() => setFeedback(null)}
+          />
+        ) : (
+          <p
+            className="ld-notice"
+            role={feedback.type === "success" ? "status" : "alert"}
+          >
+            {feedback.message}
+          </p>
+        ))}
     </form>
   );
 }

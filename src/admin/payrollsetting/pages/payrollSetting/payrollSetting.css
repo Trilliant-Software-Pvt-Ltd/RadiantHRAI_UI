@@ -551,3 +551,53 @@
 .rps-panel .rps-mapping-grid {
   grid-template-columns: minmax(0, 1fr);
 }
+
+.rps-page-heading-with-group {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.rps-dashboard-group {
+  display: grid;
+  gap: 0.375rem;
+  min-width: min(100%, 14rem);
+}
+
+.rps-mapping {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.rps-mapping-toggle {
+  display: inline-flex;
+  justify-self: start;
+  padding: 3px;
+  gap: 3px;
+  border: 1px solid #dce2ea;
+  border-radius: 8px;
+  background: #f4f7fb;
+}
+
+.rps-mapping-toggle button {
+  padding: 4px 16px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: #25364d;
+  font: inherit;
+  cursor: pointer;
+}
+
+.rps-mapping-toggle button[aria-pressed="true"] {
+  background: #227bdb;
+  color: #fff;
+}
+
+.rps-mapping-toggle button:focus-visible {
+  outline: 2px solid #2675c9;
+  outline-offset: 2px;
+}
