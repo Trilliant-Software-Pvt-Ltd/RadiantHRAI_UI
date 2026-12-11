@@ -1,3 +1,4 @@
+
 import { useEffect, useMemo, useState } from "react";
 import { FiTrash2 } from "react-icons/fi";
 
@@ -74,19 +75,22 @@ export default function PayrollGroupForm({
   onSaved,
   onCancel,
 }) {
-  // Master data and logged-in user information are owned by this form.
+  // Master data and logged-in user information.
   const { organizationOptions = [] } = useMasterData();
   const employeeId = useAuthStore((state) => state.employeeId);
-
+  const employeeName = useAuthStore((state) => state.employeeName);
   const organizations = useMemo(
     () =>
-      organizationOptions.map((item) => ({
-        id: String(item.value ?? ""),
-        name: item.label ?? "",
-      })).filter((item) => item.id && item.name),
+      (Array.isArray(organizationOptions) ? organizationOptions : [])
+        .map((item) => ({
+          id: String(item.value ?? ""),
+          name: item.label ?? "",
+        }))
+        .filter((item) => item.id && item.name),
     [organizationOptions],
   );
 
+  // Form state.
   const [value, setValue] = useState({
     organizationId: "",
     entityId: "",
@@ -103,7 +107,7 @@ export default function PayrollGroupForm({
     setToast({ message, type });
   }
 
-  // Select the first organization after master data has loaded.
+  // Automatically select the first organization.
   useEffect(() => {
     if (!organizations.length) return;
 
@@ -118,7 +122,7 @@ export default function PayrollGroupForm({
     });
   }, [organizations]);
 
-  // Load entities for the selected organization and select the first entity.
+  // Load entities whenever organization changes.
   useEffect(() => {
     if (!value.organizationId) {
       setEntities([]);
@@ -127,10 +131,12 @@ export default function PayrollGroupForm({
     }
 
     let isCurrent = true;
+
     const selectedOrganizationId = String(value.organizationId);
 
     setEntities([]);
     setEntitiesLoading(true);
+
     setValue((previous) => ({
       ...previous,
       entityId: "",
@@ -157,6 +163,7 @@ export default function PayrollGroupForm({
 
         setEntities(mappedEntities);
 
+        // Automatically select the first entity.
         setValue((previous) => ({
           ...previous,
           entityId: mappedEntities[0]?.id ?? "",
@@ -166,6 +173,7 @@ export default function PayrollGroupForm({
 
         if (isCurrent) {
           setEntities([]);
+
           setValue((previous) => ({
             ...previous,
             entityId: "",
@@ -173,6 +181,7 @@ export default function PayrollGroupForm({
 
           showToast(
             error?.response?.data?.message ||
+              error?.message ||
               "Unable to load entities for the selected organization.",
             "error",
           );
@@ -191,8 +200,11 @@ export default function PayrollGroupForm({
     };
   }, [value.organizationId, employeeId]);
 
+  // Organization dropdown change.
   function handleOrganizationChange(event) {
-    const organizationId = String(event?.target?.value ?? event ?? "");
+    const organizationId = String(
+      event?.target?.value ?? event ?? "",
+    );
 
     setValue((previous) => ({
       ...previous,
@@ -204,6 +216,7 @@ export default function PayrollGroupForm({
     setErrors({});
   }
 
+  // Entity dropdown change.
   function handleEntityChange(event) {
     const entityId = String(event?.target?.value ?? event ?? "");
 
@@ -215,6 +228,7 @@ export default function PayrollGroupForm({
     setErrors({});
   }
 
+  // Group name change.
   function handleGroupNameChange(index, newName) {
     setValue((previous) => ({
       ...previous,
@@ -229,6 +243,7 @@ export default function PayrollGroupForm({
     }));
   }
 
+  // Add another group name field.
   function addGroupName() {
     setValue((previous) => ({
       ...previous,
@@ -236,15 +251,19 @@ export default function PayrollGroupForm({
     }));
   }
 
+  // Remove group name field.
   function removeGroupName(index) {
     setValue((previous) => ({
       ...previous,
-      names: previous.names.filter((_, position) => position !== index),
+      names: previous.names.filter(
+        (_, position) => position !== index,
+      ),
     }));
 
     setErrors({});
   }
 
+  // Validate the complete form.
   function validateForm() {
     const nextErrors = {};
 
@@ -270,16 +289,21 @@ export default function PayrollGroupForm({
       groups
         .filter(
           (group) =>
-            String(group.organizationId) === String(value.organizationId) &&
+            String(group.organizationId) ===
+              String(value.organizationId) &&
             String(group.entityId) === String(value.entityId),
         )
-        .map((group) => String(group.name ?? "").trim().toLowerCase()),
+        .map((group) =>
+          String(group.name ?? "").trim().toLowerCase(),
+        ),
     );
 
     const submittedNames = new Set();
 
     value.names.forEach((name, index) => {
-      const normalizedName = String(name ?? "").trim().toLowerCase();
+      const normalizedName = String(name ?? "")
+        .trim()
+        .toLowerCase();
 
       if (!normalizedName) {
         nextErrors[`groupName-${index}`] = "Enter a group name.";
@@ -291,18 +315,21 @@ export default function PayrollGroupForm({
           "This group name is already used for the entity.";
       }
 
-      if (normalizedName) submittedNames.add(normalizedName);
+      if (normalizedName) {
+        submittedNames.add(normalizedName);
+      }
     });
 
     setErrors(nextErrors);
+
     return Object.keys(nextErrors).length === 0;
   }
 
-  // Keep the backend field names from the Payroll Group API contract.
+  // Preserve the existing Payroll Group API payload.
   function buildPayloads() {
     return value.names.map((name) => ({
-      IsDeactivated: true,
-      CreatedByUser: String(employeeId ?? "admin"),
+      IsDeactivated: false,
+      CreatedByUser: String(employeeName ?? "admin"),
       SourceID: "WEB",
       RDHR0000CLIVID_Encrypted: "",
       RDHR0000CLIVName: String(name).trim(),
@@ -311,6 +338,7 @@ export default function PayrollGroupForm({
     }));
   }
 
+  // Save payroll groups.
   async function handleSave() {
     if (saving) return;
 
@@ -324,7 +352,7 @@ export default function PayrollGroupForm({
 
       const payloads = buildPayloads();
 
-      // Create each payroll group separately.
+      // Create each group using the existing API.
       for (const payload of payloads) {
         await createPayrollGroup(payload);
       }
@@ -341,7 +369,9 @@ export default function PayrollGroupForm({
         id:
           typeof crypto !== "undefined" && crypto.randomUUID
             ? crypto.randomUUID()
-            : `${Date.now()}-${Math.random().toString(16).slice(2)}`,
+            : `${Date.now()}-${Math.random()
+                .toString(16)
+                .slice(2)}`,
         name: String(name).trim(),
         organizationId: String(value.organizationId),
         entityId: String(value.entityId),
@@ -353,9 +383,12 @@ export default function PayrollGroupForm({
             : cloneSettings(initialGroupSettings),
       }));
 
-      // Update the parent dashboard only after every API call succeeds.
-      // The parent handles the success toast and closes the offcanvas.
+      // Notify parent only after all API calls succeed.
+      // Parent should refresh/update dashboard data here.
       onSaved?.(newGroups);
+
+      // Success feedback belongs to this form.
+      showToast("Payroll groups saved successfully.", "success");
     } catch (error) {
       console.error("Payroll Group save error:", error);
 
@@ -463,7 +496,6 @@ export default function PayrollGroupForm({
         </FormButton>
       </div>
 
-      {/* Save and Cancel buttons - same footer style as FinancialYearForm */}
       <div className="rps-actions hrms-form-section-footer">
         <FormButton
           variant="secondary"
@@ -477,7 +509,11 @@ export default function PayrollGroupForm({
         <FormButton
           type="button"
           onClick={handleSave}
-          disabled={saving || entitiesLoading || !organizations.length}
+          disabled={
+            saving ||
+            entitiesLoading ||
+            !organizations.length
+          }
         >
           {saving ? "Saving..." : "Save"}
         </FormButton>
@@ -486,8 +522,7 @@ export default function PayrollGroupForm({
   );
 }
 
-// Keep this component exported because PayrollSettings.jsx uses it
-// for the other payroll configuration panels.
+// Keep this export for existing PayrollSettings imports.
 export function PayrollFormOffcanvas({
   title,
   onClose,
@@ -504,7 +539,11 @@ export function PayrollFormOffcanvas({
       onClose={onClose}
       width="min(100vw, 620px)"
     >
-      <form className="rps-panel" onSubmit={onApply} noValidate>
+      <form
+        className="rps-panel"
+        onSubmit={onApply}
+        noValidate
+      >
         {group && (
           <FormSelect
             label="Group"
@@ -521,7 +560,6 @@ export function PayrollFormOffcanvas({
             Correct the highlighted fields before applying.
           </p>
         )}
-
       </form>
     </FormOffcanvas>
   );

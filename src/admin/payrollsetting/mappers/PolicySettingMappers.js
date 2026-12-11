@@ -1,3 +1,5 @@
+// ================= Payroll Group Payload Mapping =================
+
 export const mapPayrollGroupPayload = ({
   name,
   organizationId,
@@ -15,10 +17,7 @@ export const mapPayrollGroupPayload = ({
   };
 };
 
-export const mapPayrollGroupListPayload = ({
-  configuration,
-  employeeId,
-}) => {
+export const mapPayrollGroupListPayload = ({ configuration, employeeId }) => {
   return (configuration.names ?? [])
     .filter((name) => String(name).trim())
     .map((name) =>
@@ -27,11 +26,9 @@ export const mapPayrollGroupListPayload = ({
         organizationId: configuration.organizationId,
         entityId: configuration.entityId,
         employeeId,
-      })
+      }),
     );
 };
-
-
 
 // ================= Financial Year Payload Mapping =================
 
@@ -69,3 +66,78 @@ export const mapFinancialYearPayload = ({
   PayrollFromDate: toApiDate(financial.payrollFrom),
   PayrollToDate: toApiDate(financial.payrollTo),
 });
+
+
+
+// ============================================================
+// PAYROLL HEAD PAYLOAD MAPPING
+// ============================================================
+
+const normalizeHead = (row = {}) => {
+  const calculation = row.calculation || "Fixed";
+
+  return {
+    isApplicable: true,
+    percentage: calculation === "Formula",
+    formula: String(row.formula ?? "").trim(),
+    name: String(row.details ?? row.head ?? "").trim(),
+  };
+};
+
+const mapSelectedPartARows = (dto, sectionRows = []) => {
+  sectionRows
+    .filter((row) => row.selected === true)
+    .forEach((row) => {
+      const head = String(row.head ?? "").trim();
+
+      if (!head.startsWith("ErnPayRate_")) {
+        console.warn(`Skipping Part A pay head: ${head}`);
+        return;
+      }
+
+      const suffix = head.substring("ErnPayRate_".length);
+
+      if (!suffix) return;
+
+      const apiField = `RatePartA_${suffix}`;
+      const normalized = normalizeHead(row);
+
+      dto[apiField] = normalized.name;
+
+      dto[`${apiField}_IsApplicable`] =
+        normalized.isApplicable;
+
+      dto[`${apiField}_Percentage`] =
+        normalized.percentage;
+
+      dto[`RatePartA_Formula_${suffix}`] =
+        normalized.formula;
+    });
+};
+
+export const mapPayrollHeadRatePartAPayload = ({
+  groupId,
+  rows = {},
+}) => {
+  if (!groupId) {
+    throw new Error("Payroll Group ID is required.");
+  }
+
+  const dto = {
+    RDHR0000CLIVID: Number(groupId),
+  };
+
+  mapSelectedPartARows(
+    dto,
+    Array.isArray(rows.headsA) ? rows.headsA : []
+  );
+
+  return {
+    RDHR0000CLIVID: Number(groupId),
+    Dto: dto,
+  };
+};
+
+
+
+
