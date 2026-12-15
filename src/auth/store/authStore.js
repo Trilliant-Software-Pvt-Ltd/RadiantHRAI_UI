@@ -106,6 +106,24 @@ const useAuthStore = create((set) => ({
   isInitialized: false,
   authMethod: null,
 
+  // Temporary in-memory MFA challenge. Never persisted to browser storage.
+  mfaChallenge: null,
+  authPhase: "unauthenticated",
+
+  setMfaChallenge: (challenge) => {
+    set({
+      mfaChallenge: challenge,
+      authPhase: challenge ? "mfa-challenge" : "unauthenticated",
+    });
+  },
+
+  clearMfaChallenge: () => {
+    set({
+      mfaChallenge: null,
+      authPhase: "unauthenticated",
+    });
+  },
+
   /* =========================================================
      LOGIN
   ========================================================= */
@@ -169,6 +187,8 @@ const useAuthStore = create((set) => ({
       workspace: "user",
       isInitialized: true,
       authMethod,
+      mfaChallenge: null,
+      authPhase: "authenticated",
     });
   },
 
@@ -280,6 +300,8 @@ const useAuthStore = create((set) => ({
       workspace: "user",
       isInitialized: true,
       authMethod: null,
+      mfaChallenge: null,
+      authPhase: "unauthenticated",
     });
   },
 
@@ -352,6 +374,8 @@ const useAuthStore = create((set) => ({
           isInitialized: true,
           authMethod:
             sessionStorage.getItem("authMethod") || "password",
+          mfaChallenge: null,
+          authPhase: "authenticated",
         });
 
         return;
@@ -380,6 +404,8 @@ const useAuthStore = create((set) => ({
       isAuthenticated: false,
       workspace: "user",
       isInitialized: true,
+      mfaChallenge: null,
+      authPhase: "unauthenticated",
     });
   },
 }));

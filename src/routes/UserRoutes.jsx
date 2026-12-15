@@ -9,6 +9,7 @@ import AttendanceDashboard from "../user/me/pages/Attendance/AttendanceDashboard
 import LeaveDashboard from "../user/me/pages/Leave/LeaveDashboard";
 import Dashboard from "../user/dashboard/pages/Dashboard/Dashboard";
 import ESSOnboardingDashboard from "../user/ESSOnboarding/pages/Dashboard/ESSOnboardingDashboard";
+import EmployeeSecuritySettings from "../auth/mfa/EmployeeSecuritySettings";
 
 // =====================================================
 // USER PAGES
@@ -114,6 +115,7 @@ const UserRoutes = (
     {/* ESS ONBOARDING */}
 
     <Route path="/ess-onboarding" element={<ESSOnboardingDashboard />} />
+    <Route path="/security/mfa" element={<EmployeeSecuritySettings />} />
   </Route>
 );
 

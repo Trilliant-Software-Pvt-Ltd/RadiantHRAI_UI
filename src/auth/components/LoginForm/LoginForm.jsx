@@ -10,13 +10,37 @@ import useAuthStore from "../../store/authStore";
 import getClientIp from "../../services/getClientIP";
 import useMicrosoftLogin from "../../hooks/useMicrosoftLogin";
 import MicrosoftLogo from "../MicrosoftLogo";
+import {
+  normalizeAuthResult,
+  normalizeChallenge,
+} from "../../mfa/mfaUtils";
 
 const LoginForm = () => {
   const navigate = useNavigate();
-  const { login: loginApiCall, loading, error } = useLogin();
+
+  const {
+    login: loginApiCall,
+    loading,
+    error,
+  } = useLogin();
+
   const login = useAuthStore((state) => state.login);
+
+  const setMfaChallenge = useAuthStore(
+    (state) => state.setMfaChallenge
+  );
+
+  const clearMfaChallenge = useAuthStore(
+    (state) => state.clearMfaChallenge
+  );
+
+  const logout = useAuthStore((state) => state.logout);
+
   const microsoftEnabled =
-    String(import.meta.env.VITE_MICROSOFT_SSO_ENABLED).toLowerCase() === "true";
+    String(
+      import.meta.env.VITE_MICROSOFT_SSO_ENABLED
+    ).toLowerCase() === "true";
+
   const {
     login: microsoftLogin,
     loading: microsoftLoading,
@@ -25,9 +49,15 @@ const LoginForm = () => {
 
   const [showPassword, setShowPassword] = useState(false);
   const [fetchingIp, setFetchingIp] = useState(false);
+  const [mfaError, setMfaError] = useState("");
+
+  /* =========================================================
+     CLIENT IDENTIFICATION
+  ========================================================= */
 
   const getClientIdFromUrl = () => {
     const hostname = window.location.hostname;
+
     if (hostname === "localhost") {
       return import.meta.env.VITE_CLIENT_ID || "";
     }
@@ -41,8 +71,13 @@ const LoginForm = () => {
     isweb: true,
   });
 
+  /* =========================================================
+     FORM CHANGE HANDLER
+  ========================================================= */
+
   const handleChange = (e) => {
     const { name, value } = e.target;
+    setMfaError("");
 
     setFormData((prev) => ({
       ...prev,
@@ -50,16 +85,157 @@ const LoginForm = () => {
     }));
   };
 
+  /* =========================================================
+     COMMON MFA CHALLENGE HANDLER
+     Supports Password Login and Microsoft SSO
+  ========================================================= */
+  const handleMfaChallenge = (
+    normalized,
+    authenticationSource,
+    originalResult
+  ) => {
+    const result = normalized.result ?? originalResult;
+
+    const user =
+      result?.User ??
+      result?.user ??
+      originalResult?.User ??
+      originalResult?.user;
+
+    const challenge = normalizeChallenge(
+      result,
+      authenticationSource
+    );
+
+    // Resolve Client ID
+    challenge.clientId =
+      result?.ClientId ??
+      result?.ClientID ??
+      result?.clientId ??
+      originalResult?.ClientId ??
+      originalResult?.ClientID ??
+      originalResult?.clientId ??
+      challenge.clientId ??
+      formData.clientId;
+
+    // Resolve Employee ID
+    challenge.employeeId =
+      result?.EmployeeID ??
+      result?.EmployeeId ??
+      result?.employeeId ??
+      originalResult?.EmployeeID ??
+      originalResult?.EmployeeId ??
+      originalResult?.employeeId ??
+      user?.EmployeeID ??
+      user?.EmployeeId ??
+      user?.employeeId ??
+      challenge.employeeId ??
+      null;
+
+    // Resolve MFA Challenge ID
+    challenge.challengeId =
+      result?.MFAChallengeId ??
+      result?.mfaChallengeId ??
+      result?.ChallengeId ??
+      result?.challengeId ??
+      originalResult?.MFAChallengeId ??
+      originalResult?.mfaChallengeId ??
+      originalResult?.ChallengeId ??
+      originalResult?.challengeId ??
+      user?.MFAChallengeId ??
+      user?.mfaChallengeId ??
+      user?.ChallengeId ??
+      user?.challengeId ??
+      challenge.challengeId ??
+      null;
+
+    // Resolve MFA Challenge Token
+    challenge.challengeToken =
+      result?.ChallengeToken ??
+      result?.challengeToken ??
+      originalResult?.ChallengeToken ??
+      originalResult?.challengeToken ??
+      user?.ChallengeToken ??
+      user?.challengeToken ??
+      challenge.challengeToken ??
+      null;
+
+    // Preserve authentication source
+    challenge.authenticationSource = authenticationSource;
+
+    /* =====================================================
+       VALIDATE MFA CHALLENGE
+    ===================================================== */
+
+    const missingFields = [];
+
+    if (!challenge.clientId) {
+      missingFields.push("Client ID");
+    }
+
+    if (!challenge.employeeId) {
+      missingFields.push("Employee ID");
+    }
+
+    if (!challenge.challengeId) {
+      missingFields.push("Challenge ID");
+    }
+
+    if (!challenge.challengeToken) {
+      missingFields.push("Challenge Token");
+    }
+
+    if (missingFields.length > 0) {
+      clearMfaChallenge();
+
+      setMfaError(
+        `Unable to initialize MFA. Missing ${missingFields.join(
+          ", "
+        )}. Please sign in again.`
+      );
+
+      return;
+    }
+
+    // Store MFA challenge temporarily in memory
+    setMfaChallenge(challenge);
+
+    // Navigate based on authentication state
+    if (normalized.type === "MFAEnrollmentRequired") {
+      navigate("/mfa/enroll", {
+        replace: true,
+      });
+
+      return;
+    }
+
+    if (normalized.type === "MFARequired") {
+      navigate("/mfa/verify", {
+        replace: true,
+      });
+    }
+  };
+
+  /* =========================================================
+     PASSWORD LOGIN
+  ========================================================= */
+
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    if (!formData.id || !formData.pass) {
+    if (
+      !formData.id ||
+      !formData.pass ||
+      loading ||
+      fetchingIp ||
+      microsoftLoading
+    ) {
       return;
     }
 
-    if (loading || fetchingIp) {
-      return;
-    }
+    setMfaError("");
+    clearMfaChallenge();
+    logout();
 
     setFetchingIp(true);
 
@@ -67,13 +243,12 @@ const LoginForm = () => {
       // Fetch client IP address
       const clientIp = await getClientIp();
 
-      // Update sourceID in form state
       setFormData((prev) => ({
         ...prev,
         sourceID: clientIp,
       }));
 
-      // Pass client IP directly as sourceID
+      // Execute password login
       const response = await loginApiCall({
         clientId: formData.clientId,
         id: formData.id,
@@ -85,70 +260,185 @@ const LoginForm = () => {
         return;
       }
 
-      // Support both Axios response and direct API response
+      // Support Axios response and direct API response
       const result = response?.data ?? response;
 
-      // Extract actual API response properties
-      const user = result?.User;
-      const token = result?.Token;
+      const normalized = normalizeAuthResult(result);
 
-      if (!user || !token) {
-        console.error("Invalid login response:", result);
+      /* ===================================================
+         MFA VERIFICATION OR ENROLLMENT REQUIRED
+      =================================================== */
+
+      if (
+        normalized.type === "MFARequired" ||
+        normalized.type === "MFAEnrollmentRequired"
+      ) {
+        handleMfaChallenge(
+          normalized,
+          "password",
+          result
+        );
+
         return;
       }
 
-      // Save user and menus in Zustand
+      /* ===================================================
+         SUCCESSFUL AUTHENTICATION
+      =================================================== */
+
+      if (normalized.type !== "Authenticated") {
+        return;
+      }
+
+      const user =
+        normalized.result?.User ??
+        normalized.result?.user;
+
+      const token =
+        normalized.result?.Token ??
+        normalized.result?.token;
+
+      if (!user || !token) {
+        setMfaError(
+          "Authentication response is incomplete. Please sign in again."
+        );
+
+        return;
+      }
+
       login(
         {
           ...user,
           id: formData.id,
           sourceID: clientIp,
         },
-        token,
+        token
       );
 
       navigate("/dashboard", {
         replace: true,
       });
+    } catch {
+      setMfaError(
+        "Unable to complete sign in. Please try again."
+      );
     } finally {
       setFetchingIp(false);
     }
   };
 
+  /* =========================================================
+     MICROSOFT SSO LOGIN
+  ========================================================= */
+
   const handleMicrosoftLogin = async () => {
-    if (!microsoftEnabled || microsoftLoading || loading || fetchingIp) return;
-
-    const result = await microsoftLogin({
-      clientId: formData.clientId,
-    });
-
-    if (!result) return;
-
-    const user = result?.User;
-    const token = result?.Token;
-
-    if (!user || !token) {
+    if (
+      !microsoftEnabled ||
+      microsoftLoading ||
+      loading ||
+      fetchingIp
+    ) {
       return;
     }
 
-    login(
-      {
-        ...user,
-        id: user?.Id || user?.EmployeeID || "",
-        sourceID: user?.SourceID || "",
-      },
-      token,
-      "microsoft",
-    );
+    setMfaError("");
+    clearMfaChallenge();
+    logout();
 
-    navigate("/dashboard", { replace: true });
+    try {
+      const response = await microsoftLogin({
+        clientId: formData.clientId,
+      });
+
+      if (!response) {
+        return;
+      }
+
+      // Support Axios response and direct API response
+      const result = response?.data ?? response;
+
+      const normalized = normalizeAuthResult(result);
+
+      /* ===================================================
+         MFA VERIFICATION OR ENROLLMENT REQUIRED
+      =================================================== */
+
+      if (
+        normalized.type === "MFARequired" ||
+        normalized.type === "MFAEnrollmentRequired"
+      ) {
+        handleMfaChallenge(
+          normalized,
+          "microsoft",
+          result
+        );
+
+        return;
+      }
+
+      /* ===================================================
+         SUCCESSFUL MICROSOFT AUTHENTICATION
+      =================================================== */
+
+      if (normalized.type !== "Authenticated") {
+        return;
+      }
+
+      const user =
+        normalized.result?.User ??
+        normalized.result?.user;
+
+      const token =
+        normalized.result?.Token ??
+        normalized.result?.token;
+
+      if (!user || !token) {
+        setMfaError(
+          "Microsoft authentication response is incomplete. Please sign in again."
+        );
+
+        return;
+      }
+
+      login(
+        {
+          ...user,
+          id:
+            user?.Id ??
+            user?.id ??
+            user?.EmployeeID ??
+            user?.employeeId ??
+            "",
+          sourceID:
+            user?.SourceID ??
+            user?.sourceID ??
+            "",
+        },
+        token,
+        "microsoft"
+      );
+
+      navigate("/dashboard", {
+        replace: true,
+      });
+    } catch {
+      setMfaError(
+        "Unable to complete Microsoft sign in. Please try again."
+      );
+    }
   };
+
+  /* =========================================================
+     LOGIN UI
+  ========================================================= */
 
   return (
     <div className="login-form-wrapper">
       <h1>Welcome!</h1>
 
-      <p className="subtitle">Sign in to your Account</p>
+      <p className="subtitle">
+        Sign in to your Account
+      </p>
 
       <form onSubmit={handleSubmit}>
         {/* Username */}
@@ -163,6 +453,7 @@ const LoginForm = () => {
             placeholder="Enter Username"
             value={formData.id}
             onChange={handleChange}
+            autoComplete="username"
           />
         </div>
 
@@ -178,12 +469,20 @@ const LoginForm = () => {
             placeholder="Enter Password"
             value={formData.pass}
             onChange={handleChange}
+            autoComplete="current-password"
           />
 
           <button
             type="button"
             className="eye-btn"
-            onClick={() => setShowPassword((prev) => !prev)}
+            aria-label={
+              showPassword
+                ? "Hide password"
+                : "Show password"
+            }
+            onClick={() =>
+              setShowPassword((prev) => !prev)
+            }
           >
             {showPassword ? <FiEyeOff /> : <FiEye />}
           </button>
@@ -194,37 +493,66 @@ const LoginForm = () => {
           <a href="#">Forgot Password?</a>
         </div>
 
-        {/* Login Error */}
-        {error && <p className="login-error">{error}</p>}
-        {microsoftError && <p className="login-error">{microsoftError}</p>}
+        {/* Login Errors */}
+        {error && (
+          <p className="login-error">{error}</p>
+        )}
+
+        {microsoftError && (
+          <p className="login-error">
+            {microsoftError}
+          </p>
+        )}
+
+        {mfaError && (
+          <p className="login-error" role="alert">
+            {mfaError}
+          </p>
+        )}
 
         {/* Login Button */}
         <div className="button-group">
           <button
             type="submit"
             className="signin-btn"
-            disabled={loading || fetchingIp}
+            disabled={
+              loading ||
+              fetchingIp ||
+              microsoftLoading
+            }
           >
-            {loading || fetchingIp ? "SIGNING IN..." : "SIGN IN"}
+            {loading || fetchingIp
+              ? "SIGNING IN..."
+              : "SIGN IN"}
           </button>
         </div>
 
+        {/* Microsoft Login */}
         {microsoftEnabled && (
           <button
             type="button"
             className="microsoft-signin-btn"
             onClick={handleMicrosoftLogin}
-            disabled={microsoftLoading || loading || fetchingIp}
+            disabled={
+              microsoftLoading ||
+              loading ||
+              fetchingIp
+            }
           >
             <MicrosoftLogo />
+
             <span>
-              {microsoftLoading ? "SIGNING IN..." : "Sign in with Microsoft"}
+              {microsoftLoading
+                ? "SIGNING IN..."
+                : "Sign in with Microsoft"}
             </span>
           </button>
         )}
 
         {/* Download Apps */}
-        <div className="divider">DOWNLOAD OUR APP</div>
+        <div className="divider">
+          DOWNLOAD OUR APP
+        </div>
 
         <div className="store-buttons">
           <a

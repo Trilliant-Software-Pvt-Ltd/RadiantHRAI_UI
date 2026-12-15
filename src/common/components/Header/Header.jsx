@@ -61,6 +61,11 @@ function Header({ setMobileOpen }) {
   });
 };
 
+  const handleMfaSettings = () => {
+    setProfileOpen(false);
+    navigate("/security/mfa");
+  };
+
   // =====================================================
   // LOGOUT
   // =====================================================
@@ -221,6 +226,17 @@ function Header({ setMobileOpen }) {
               </button>
 
               <div className="profile-dropdown-divider" />
+
+              {/* MFA SECURITY SETTINGS */}
+
+              <button
+                type="button"
+                className="profile-dropdown-reset"
+                onClick={handleMfaSettings}
+              >
+                <FiLock size={17} />
+                <span>Security & MFA</span>
+              </button>
 
               {/* RESET PASSWORD */}
 

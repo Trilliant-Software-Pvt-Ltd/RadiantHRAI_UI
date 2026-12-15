@@ -79,6 +79,11 @@ import SiteRegistrationList from "../admin/attendance/pages/SiteRegistration/Sit
 //Payroll Setting
 import PayrollSettings from "../admin/payrollsetting/pages/payrollSetting/payrollSettings.jsx";
 import Compliance from "../admin/payrollsetting/pages/compliances/Compliance.jsx";
+import {
+  MfaPolicyConfiguration,
+  EmployeeMfaManagement,
+  MfaAuditLogs,
+} from "../auth/mfa/MfaAdministration";
 
 //Leave
 import AdminLeave from "../admin/leave/pages/leave/Leave.jsx";
@@ -505,6 +510,31 @@ const AdminRoutes = (
     <Route
       path="/admin/system-configuration/roles"
       element={<AdminRolesPermissions />}
+    />
+
+    <Route
+      path="/admin/security/mfa-policies"
+      element={
+        <ProtectedRoute allowedPermissions={["Mfa.Policy.Manage"]}>
+          <MfaPolicyConfiguration />
+        </ProtectedRoute>
+      }
+    />
+    <Route
+      path="/admin/security/mfa-employees"
+      element={
+        <ProtectedRoute allowedPermissions={["Mfa.Reset"]}>
+          <EmployeeMfaManagement />
+        </ProtectedRoute>
+      }
+    />
+    <Route
+      path="/admin/security/mfa-audit"
+      element={
+        <ProtectedRoute allowedPermissions={["Mfa.Audit.View"]}>
+          <MfaAuditLogs />
+        </ProtectedRoute>
+      }
     />
   </Route>
 );

@@ -1,6 +1,9 @@
 import { Route } from "react-router-dom";
 
 import Login from "../pages/Login/Login";
+import MfaVerification from "../mfa/MfaVerification";
+import MfaEnrollment from "../mfa/MfaEnrollment";
+import PublicRoute from "../../routes/PublicRoute";
 // import PublicRoute from "../../routes/PublicRoute";
 
 const authRoutes = (
@@ -8,11 +11,14 @@ const authRoutes = (
         <Route
             path="/login"
             element={
-                // <PublicRoute>
+                <PublicRoute>
                     <Login />
-                // </PublicRoute>
+                </PublicRoute>
             }
         />
+        <Route path="/mfa/verify" element={<MfaVerification />} />
+        <Route path="/mfa/enroll" element={<MfaEnrollment />} />
+        <Route path="/mfa/replace" element={<MfaEnrollment />} />
     </>
 );
 
