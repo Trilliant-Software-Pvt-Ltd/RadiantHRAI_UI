@@ -1,17 +1,21 @@
-import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
-import { resolve } from 'node:path'
+import { fileURLToPath, URL } from 'node:url';
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
 
-// https://vite.dev/config/
 export default defineConfig({
   plugins: [react()],
-
-  build: {
-    rolldownOptions: {
-      input: {
-        main: resolve(import.meta.dirname, 'index.html'),
-        redirect: resolve(import.meta.dirname, 'redirect.html'),
-      },
+  resolve: {
+    alias: {
+      '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
   },
-})
+  build: {
+    sourcemap: false,
+  },
+  test: {
+    environment: 'jsdom',
+    setupFiles: './tests/setup.js',
+    include: ['tests/**/*.test.js'],
+    exclude: ['tests/e2e/**', 'node_modules/**', 'dist/**'],
+  },
+});

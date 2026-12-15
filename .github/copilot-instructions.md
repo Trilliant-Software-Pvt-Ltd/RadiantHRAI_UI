@@ -1,0 +1,22 @@
+# Copilot Instructions
+
+- Keep the feature-based architecture: application, workspaces, features, shared, core, and config.
+- Use JavaScript and JSX only; do not introduce TypeScript.
+- Use `@/` absolute imports.
+- Presentation components must not call Axios or `fetch`.
+- Follow the flow: page/component -> feature hook -> feature API -> centralized `apiClient` -> gateway.
+- Do not invent backend routes or response properties.
+- Keep backend field names in API boundary mappers.
+- Use TanStack Query for server state and Zustand only for shared client state.
+- Use React Hook Form plus Zod for forms.
+- Preserve role and permission decisions from verified backend contracts.
+- Never log or persist passwords, tokens, MFA secrets, recovery codes, or sensitive employee data.
+- Do not add another state library, HTTP client, component library, or API abstraction.
+- Inspect existing shared components before creating a new one.
+- Inspect existing feature implementations before introducing patterns.
+- Never hardcode API routes or backend properties without a verified contract.
+- Record verified endpoints in docs/BACKEND_CONTRACTS.md.
+- Never call setAuthenticated or bypass an auth/MFA/permission guard as a development shortcut.
+- Never inject an unverified tenant header.
+- Use tenant-aware and user-aware query keys for authenticated server data.
+- Run lint, format check, tests, build, E2E, and audit before reporting completion.

@@ -11,6 +11,12 @@ node_modules
 dist
 dist-ssr
 *.local
+playwright-report
+test-results
+.env
+.env.*
+!.env.example
+!.env.development
 
 # SVN metadata and local environment files
 .svn/
