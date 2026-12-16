@@ -1,3 +1,5 @@
+import { Button } from '@/shared/components/ui/Button';
+
 export function ConfirmationDialog({
   open,
   title,
@@ -21,17 +23,12 @@ export function ConfirmationDialog({
         <h2 id="confirmation-title">{title}</h2>
         {description ? <p>{description}</p> : null}
         <div className="dialog__actions">
-          <button
-            className="button button--secondary"
-            type="button"
-            onClick={onCancel}
-            disabled={busy}
-          >
+          <Button variant="secondary" type="button" onClick={onCancel} disabled={busy}>
             {cancelText}
-          </button>
-          <button className="button" type="button" onClick={onConfirm} disabled={busy}>
-            {busy ? 'Please wait...' : confirmText}
-          </button>
+          </Button>
+          <Button type="button" onClick={onConfirm} loading={busy}>
+            {confirmText}
+          </Button>
         </div>
       </section>
     </div>

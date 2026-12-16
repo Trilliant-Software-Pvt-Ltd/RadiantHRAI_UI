@@ -1,0 +1,315 @@
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Button } from '@/shared/components/ui/Button';
+import { AICopilotButton } from '@/shared/components/ui/AICopilotButton';
+import { PageHeader } from '@/shared/components/ui/PageHeader';
+import { organizationUnits, setupSteps } from '@/admin/feature/core-settings/data/coreSettingsData';
+
+const routeByStep = {
+  'company-profile': '/core-settings/company-profile',
+  entities: '/core-settings/entities',
+  departments: '/core-settings/departments',
+  cells: '/core-settings/setup#cells',
+  designations: '/core-settings/designations',
+  'countries-states': '/core-settings/countries-states',
+};
+
+const stepDetails = {
+  'company-profile': {
+    detail: 'Northwind Logistics · Sample profile',
+    action: 'Edit',
+  },
+  entities: {
+    description:
+      'Legal or operating units under the organization, each with its own address and branding.',
+    detail: '3 entities · 3 sub-entities',
+    action: 'Manage',
+  },
+  departments: {
+    description:
+      'Functional teams. Each department can hold sub-departments and a department head.',
+    detail: '6 departments · 2 have no head yet',
+    action: 'Continue',
+  },
+  cells: {
+    description: 'Small working groups inside an entity, such as a shift team or a project pod.',
+    detail: 'Not started',
+    action: 'Set up',
+  },
+  designations: { detail: 'Not started', action: 'Set up' },
+  'countries-states': {
+    description: 'Country defaults and the states you operate in, with PT and LWF rules.',
+    detail: 'India · 1 state',
+    action: 'Review',
+  },
+};
+
+const iconPaths = {
+  'company-profile': (
+    <>
+      <rect x="5" y="3" width="14" height="18" rx="1" />
+      <path d="M9 7h1m4 0h1M9 11h1m4 0h1M9 15h1m4 0h1m-4 6v-3h2v3" />
+    </>
+  ),
+  entities: (
+    <>
+      <circle cx="12" cy="5" r="2" />
+      <circle cx="5" cy="18" r="2" />
+      <circle cx="19" cy="18" r="2" />
+      <path d="M12 7v5M5 16v-4h14v4" />
+    </>
+  ),
+  departments: (
+    <>
+      <path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5" />
+    </>
+  ),
+  cells: (
+    <>
+      <circle cx="9" cy="8" r="3" />
+      <circle cx="17" cy="9" r="2" />
+      <path d="M3 20v-2a6 6 0 0 1 12 0v2m1-6a4 4 0 0 1 5 4v2" />
+    </>
+  ),
+  designations: (
+    <>
+      <rect x="4" y="7" width="16" height="13" rx="2" />
+      <path d="M9 7V5a3 3 0 0 1 6 0v2" />
+    </>
+  ),
+  'countries-states': (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18M5 7h14M5 17h14" />
+    </>
+  ),
+  locked: (
+    <>
+      <rect x="6" y="10" width="12" height="10" rx="2" />
+      <path d="M9 10V7a3 3 0 0 1 6 0v3" />
+    </>
+  ),
+  trophy: (
+    <>
+      <path d="M8 3h8v5a4 4 0 0 1-8 0V3ZM8 5H5v2a4 4 0 0 0 3 4m8-6h3v2a4 4 0 0 1-3 4M12 12v5m-4 3h8m-7-3h6" />
+    </>
+  ),
+  upload: <path d="M12 16V4m-4 4 4-4 4 4M5 15v4h14v-4" />,
+  download: <path d="M12 4v12m-4-4 4 4 4-4M5 17v3h14v-3" />,
+};
+
+function SetupIcon({ name }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {iconPaths[name]}
+    </svg>
+  );
+}
+
+const previewChildren = new Set(['product-engineering', 'cloud-ops', 'shared-services']);
+
+export default function SetupOverviewPage() {
+  const navigate = useNavigate();
+  const [notice, setNotice] = useState('');
+
+  return (
+    <section className="core-page core-page--overview">
+      <PageHeader
+        title="Set up Northwind Logistics"
+        description="Complete these steps once. They feed employee records, payroll and compliance across your workspace."
+        actions={
+          <Button size="small" onClick={() => navigate('/core-settings/first-login')}>
+            ＋ Add organization
+          </Button>
+        }
+      />
+
+      <p className="core-muted">
+        Preview only: setup progress is sample data. No organization was created or saved.
+      </p>
+      <section className="core-progress-card" aria-label="Setup progress">
+        <div className="core-progress-ring">
+          <strong>50%</strong>
+          <span>setup score</span>
+        </div>
+        <div className="core-progress-card__body">
+          <div className="core-progress-card__labels">
+            <span className="core-pill core-pill--blue">⚑ Level 3</span>
+            <span className="core-pill core-pill--warning">⚡ 300 / 600 pts</span>
+          </div>
+          <p className="core-progress-card__title">3 of 6 steps done. Halfway there.</p>
+          <p className="core-muted">
+            Next badge: <strong>Team mapper</strong> · Assign heads to 2 departments to earn it.
+          </p>
+          <Button size="small" onClick={() => navigate('/core-settings/departments')}>
+            Continue step 3 ›
+          </Button>
+        </div>
+        <div className="core-badge-row" aria-label="Setup badges">
+          {setupSteps.map((step) => (
+            <div
+              className={`core-badge core-badge--${step.status} core-badge--${step.id}`}
+              key={step.id}
+            >
+              <span className="core-badge__icon">
+                <SetupIcon name={step.status === 'locked' ? 'locked' : step.id} />
+              </span>
+              <strong>{step.badge}</strong>
+              <small>
+                {step.status === 'done'
+                  ? 'Earned'
+                  : step.status === 'in-progress'
+                    ? 'In progress'
+                    : 'Locked'}
+              </small>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <div className="core-overview-grid">
+        <section className="core-panel core-steps-panel">
+          <header className="core-panel__header">
+            <div>
+              <h2>Setup steps</h2>
+              <p>Do them in order. You can come back and edit any step later.</p>
+            </div>
+          </header>
+          <div className="core-step-list">
+            {setupSteps.map((step) => (
+              <article className="core-step" id={step.id} key={step.id}>
+                <span className={`core-step__number core-step__number--${step.id}`}>
+                  <SetupIcon name={step.id} />
+                  {step.status === 'done' ? <span className="core-step__check">✓</span> : null}
+                </span>
+                <div className="core-step__content">
+                  <div className="core-step__heading">
+                    <span>STEP {step.number} ·</span>
+                    <strong>{step.title}</strong>
+                    <span className={`core-pill core-pill--${step.status}`}>
+                      {step.id === 'cells'
+                        ? 'Optional'
+                        : step.status === 'done'
+                          ? 'Done'
+                          : step.status === 'in-progress'
+                            ? 'In progress'
+                            : 'Not started'}
+                    </span>
+                    <span
+                      className={`core-step__points ${step.status === 'done' ? 'core-step__points--earned' : ''}`}
+                    >
+                      <SetupIcon name="trophy" /> +{step.points} pts
+                      {step.status === 'done' ? ' earned' : ''}
+                    </span>
+                  </div>
+                  <p>{stepDetails[step.id].description || step.description}</p>
+                  <small>{stepDetails[step.id].detail}</small>
+                </div>
+                <Button
+                  variant={step.status === 'in-progress' ? 'primary' : 'secondary'}
+                  size="small"
+                  onClick={() => navigate(routeByStep[step.id])}
+                >
+                  {stepDetails[step.id].action}
+                </Button>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <aside className="core-overview-aside">
+          <section className="core-panel core-structure-panel">
+            <header className="core-panel__header">
+              <div>
+                <h2>Organization structure</h2>
+                <p>Preview of your sample setup</p>
+              </div>
+              <Link to="/core-settings/entities">Open</Link>
+            </header>
+            <div className="core-structure-tree">
+              <div className="core-structure-tree__row core-structure-tree__root">
+                <span className="core-structure-tree__icon">
+                  <SetupIcon name="company-profile" />
+                </span>
+                <strong>Northwind Logistics</strong>
+                <small>Organization</small>
+              </div>
+              {organizationUnits.map((unit) => (
+                <div key={unit.id}>
+                  <div className="core-structure-tree__row core-structure-tree__entity">
+                    <span className="core-structure-tree__icon">
+                      <SetupIcon name="entities" />
+                    </span>
+                    <strong>{unit.name}</strong>
+                    <small>{unit.kind}</small>
+                  </div>
+                  {unit.children
+                    .filter((child) => previewChildren.has(child.id))
+                    .map((child) => (
+                      <div
+                        className={`core-structure-tree__row core-structure-tree__child${child.kind === 'Cell' ? ' core-structure-tree__cell' : ''}`}
+                        key={child.id}
+                      >
+                        <span className="core-structure-tree__icon">
+                          <SetupIcon name={child.kind === 'Cell' ? 'cells' : 'entities'} />
+                        </span>
+                        <strong>{child.name}</strong>
+                        <small>{child.kind}</small>
+                      </div>
+                    ))}
+                </div>
+              ))}
+            </div>
+          </section>
+
+          <section className="core-panel core-import-panel">
+            <span className="core-import-panel__label">✦ AI assist</span>
+            <h2>Import your structure from a spreadsheet</h2>
+            <p>
+              Upload your existing list of departments, sub-departments and designations. AI assist
+              matches the columns, flags duplicates and shows you a preview before anything is
+              saved.
+            </p>
+            <div className="core-import-panel__actions">
+              <Button
+                size="small"
+                variant="secondary"
+                icon={<SetupIcon name="upload" />}
+                onClick={() => setNotice('Spreadsheet import is not available in this preview.')}
+              >
+                Upload Excel or CSV
+              </Button>
+              <Button
+                size="small"
+                variant="text"
+                icon={<SetupIcon name="download" />}
+                onClick={() =>
+                  setNotice('The spreadsheet template is not available in this preview.')
+                }
+              >
+                Template
+              </Button>
+            </div>
+          </section>
+          {notice ? (
+            <p className="core-inline-notice" role="status">
+              {notice}
+            </p>
+          ) : null}
+        </aside>
+      </div>
+      <AICopilotButton
+        className="core-overview-copilot"
+        onClick={() => setNotice('AI Copilot is not available in this preview.')}
+      />
+    </section>
+  );
+}

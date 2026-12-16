@@ -8,6 +8,7 @@ import {
   clearSessionState,
 } from '@/core/auth/sessionLifecycle';
 import { useAuthStore, AUTH_STATES } from '@/core/auth/authStore';
+import { useThemeStore } from '@/core/theme/themeStore';
 
 export function AppProviders({ children }) {
   const [queryClient] = useState(createQueryClient);
@@ -15,6 +16,23 @@ export function AppProviders({ children }) {
     registerSessionQueryClient(queryClient);
     initializeSecureSession();
   }, [queryClient]);
+
+  useEffect(() => {
+    const applyTheme = ({ mode, colorTheme }) => {
+      document.documentElement.dataset.colorMode = mode;
+      document.documentElement.dataset.colorTheme = colorTheme;
+    };
+
+    applyTheme(useThemeStore.getState());
+    const unsubscribe = useThemeStore.subscribe(applyTheme);
+    const media = window.matchMedia?.('(prefers-color-scheme: dark)');
+    const handleChange = () => useThemeStore.getState().syncSystemMode();
+    media?.addEventListener('change', handleChange);
+    return () => {
+      unsubscribe();
+      media?.removeEventListener('change', handleChange);
+    };
+  }, []);
 
   useEffect(
     () =>

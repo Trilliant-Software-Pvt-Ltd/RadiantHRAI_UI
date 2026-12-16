@@ -10,6 +10,16 @@ This document records only contract evidence found in the repository. It does no
 
 ## Username and Password Login
 
+Backend Swagger at `http://192.168.3.2:8183/swagger/v1/swagger.json` describes:
+
+- Method and service route: `POST /api/Login/login`
+- Request DTO: `LoginDTO`, with nullable string properties `ClientId`, `Id`, `Pass`, and `SourceID`
+- Response: Swagger lists HTTP 200 without a response schema. A user-provided successful response contains `Status`, `Token`, and `User` with `EmployeeID` and `EmployeeName`.
+- Security: Swagger declares a global Bearer requirement; the login operation does not override it.
+- Status: The direct service route and a successful response have been confirmed. Error, MFA, session restoration and logout contracts remain unverified.
+- Local development uses `ClientId: "ai"` and the temporary `SourceID: "1"` requested by the user; this is not an IPv4 address. Login must be explicitly enabled with `VITE_LOGIN_ENABLED=true` and a configured `VITE_API_BASE_URL` ending in `/api`.
+- The provided development service uses HTTP. Credentials and tokens sent to it are unencrypted; use HTTPS outside the explicitly approved development network.
+
 Evidence found in the existing UI reference:
 
 - Method: POST
@@ -19,7 +29,7 @@ Evidence found in the existing UI reference:
 - Source: tracked existing `src/auth/services/loginApi.js`
 - Status: Reference evidence only; backend DTO and response contract require cross-checking before implementation.
 
-Do not implement a login screen against this route until the backend controller and response model are verified.
+The older gateway route is not used by the direct-service login integration and remains unverified.
 
 ## Microsoft SSO Redemption
 
@@ -47,6 +57,9 @@ Evidence found in the existing UI reference:
 - Status: Reference evidence only; verify against controller/DTO/Swagger before integration.
 
 The reference feature is intentionally blocked because no Swagger or backend repository is available in this workspace.
+
+The organization setup screens are a session-only preview. Creating an organization, determining
+whether setup is needed at login, and restoring setup progress require verified backend contracts.
 
 ## Missing Contracts
 

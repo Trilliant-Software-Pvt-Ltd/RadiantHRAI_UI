@@ -1,5 +1,5 @@
 export const routeRegistry = Object.freeze({
   login: '/login',
-  dashboard: '/dashboard',
+  coreSettings: '/core-settings/setup',
   unauthorized: '/unauthorized',
 });
