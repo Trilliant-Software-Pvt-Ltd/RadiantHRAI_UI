@@ -16,7 +16,7 @@ test('shows the designed login screen without submitting credentials', async ({ 
 });
 
 test('signs in only after a successful login response', async ({ page }) => {
-  await page.route('**/Login/login', async (route) => {
+  await page.route('**/api/auth/login', async (route) => {
     if (route.request().method() === 'OPTIONS') {
       await route.fulfill({
         status: 204,
@@ -365,7 +365,7 @@ test('signs in only after a successful login response', async ({ page }) => {
 });
 
 test('does not grant access when the login response lacks a session', async ({ page }) => {
-  await page.route('**/Login/login', async (route) => {
+  await page.route('**/api/auth/login', async (route) => {
     if (route.request().method() === 'OPTIONS') {
       await route.fulfill({
         status: 204,

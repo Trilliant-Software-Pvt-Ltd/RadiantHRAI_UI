@@ -23,7 +23,7 @@ describe('login API', () => {
       user: { employeeId: 42, name: 'Test User' },
     });
     expect(post).toHaveBeenCalledWith(
-      '/Login/login',
+      '/auth/login',
       { ClientId: 'ai', Id: 'test', Pass: 'example', SourceID: '1' },
       { authMode: 'public', withCredentials: false },
     );
