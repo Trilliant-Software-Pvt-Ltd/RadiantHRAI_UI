@@ -1,0 +1,100 @@
+# Backend Contract Register
+
+This document records only contract evidence found in the repository. It does not claim backend verification unless Swagger, backend source, or gateway behavior confirms the route.
+
+## Development Gateway
+
+- Gateway reference: `https://aiapi.radianthr.in/api`
+- Verification source: user confirmation that the public gateway exposes `POST /api/auth/login` with the same request and response format as the direct service.
+- Status: Gateway login route and format confirmed by the user; a live credentialed login has not been tested.
+
+## Username and Password Login
+
+Backend Swagger at `http://192.168.3.2:8183/swagger/v1/swagger.json` describes:
+
+- Method and service route: `POST /api/Login/login`
+- Request DTO: `LoginDTO`, with nullable string properties `ClientId`, `Id`, `Pass`, and `SourceID`
+- Response: Swagger lists HTTP 200 without a response schema. A user-provided successful response contains `Status`, `Token`, and `User` with `EmployeeID` and `EmployeeName`.
+- Security: Swagger declares a global Bearer requirement; the login operation does not override it.
+- Status: The direct service route and a successful response have been confirmed. Error, MFA, session restoration and logout contracts remain unverified.
+- The UI uses gateway route `POST /api/auth/login` with the same request and response format, as confirmed by the user.
+- Local development uses `ClientId: "ai"` and the temporary `SourceID: "1"` requested by the user; this is not an IPv4 address. Login must be explicitly enabled with `VITE_LOGIN_ENABLED=true` and a configured `VITE_API_BASE_URL` ending in `/api`.
+- The provided development service uses HTTP. Credentials and tokens sent to it are unencrypted; use HTTPS outside the explicitly approved development network.
+
+Evidence found in the existing UI reference:
+
+- Method: POST
+- Gateway route: `/auth/login`
+- Payload fields observed: `clientId`, `id`, `pass`, `sourceID`
+- Auth requirement: public
+- Source: tracked existing `src/auth/services/loginApi.js`
+- Status: Historical reference only; the user confirmed the gateway uses the direct-service request and response format described above.
+
+The historical reference's payload casing has not been independently verified.
+
+## Password Recovery
+
+The direct-service Swagger documents `POST /api/ForgotPassword/forgotpassword`,
+`POST /api/ForgotPassword/generateandsendotp`, `POST /api/ForgotPassword/verify-otp`, and
+`POST /api/ForgotPassword/reset-password`. It does not document their response bodies.
+The gateway routes, successful response formats, sequence, and expiry or lockout rules remain
+unverified. The password recovery screens are UI previews only; they do not call these endpoints,
+send emails, or verify codes.
+
+## Authenticator UI Preview
+
+Sign in uses the verified gateway username/password contract. A separate "Preview 2FA" button
+opens the UI-only authenticator screen for a work email, user name, or login ID. The six-digit code
+represents a Google Authenticator or Microsoft Authenticator code, not email verification or
+password recovery. This preview makes no login or verification requests, clears the password
+before opening the code screen, and never creates an authenticated session or grants workspace
+access. Any six digits can demonstrate the UI, but are not accepted as authentication.
+Required 2FA needs verified backend challenge and verification contracts.
+
+After a successful gateway login, an additional cosmetic 2FA demo shows sample code `123456`
+and a "Continue to workspace" button. Authentication is complete before this step; it is not an
+MFA challenge or a security gate. No verification endpoint is called and no authentication or MFA
+guard is changed. The sample code only illustrates the future UI flow.
+
+## Microsoft SSO Redemption
+
+Evidence found in the existing UI reference:
+
+- Method: POST
+- Gateway route: `/auth/microsoft`
+- Payload field observed: `clientId`
+- Header observed: `Authorization: Bearer <Microsoft access token>`
+- Source: tracked existing `src/auth/services/microsoftLoginApi.js`
+- Status: Reference evidence only; exact gateway route and redemption response require backend verification.
+
+The Microsoft access token is distinct from the RadiantHRAI session token.
+
+## Organization Reference
+
+Evidence found in the existing UI reference:
+
+- List: `GET /Organization/GetAllOrganization`
+- Dropdown: `GET /Organization/GetOrganisationList`
+- Create: `POST /Organization/CreateOrganization`
+- Update: `PATCH /Organization/UpdateOrganization/{encryptedId}`
+- Delete: `PATCH /Organization/DeleteOrganization/{encryptedId}`
+- Source: tracked existing organization services and mappers
+- Status: Reference evidence only; verify against controller/DTO/Swagger before integration.
+
+The reference feature is intentionally blocked because no Swagger or backend repository is available in this workspace.
+
+The organization setup screens are a session-only preview. Creating an organization, determining
+whether setup is needed at login, and restoring setup progress require verified backend contracts.
+
+## Missing Contracts
+
+- MFA challenge and verification models
+- Recovery code and authenticator replacement models
+- Session initialization and restoration
+- Logout/session revocation
+- JWT claims and tenant/client resolution
+- Tenant header or claim mechanism
+- Dynamic menu response
+- Screen permission identifiers
+- Operation permission identifiers
+- SignalR hub and event names

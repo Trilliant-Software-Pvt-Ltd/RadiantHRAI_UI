@@ -1,0 +1,21 @@
+.theme-toggle {
+  display: inline-flex;
+  min-height: 34px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.theme-toggle > span:first-child {
+  font-size: 16px;
+}
+.theme-toggle[aria-pressed='true'] {
+  border-color: var(--border-strong);
+}

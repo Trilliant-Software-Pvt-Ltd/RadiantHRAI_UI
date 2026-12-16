@@ -1,141 +1,132 @@
-
 trigger:
   branches:
     include:
       - main
 
 stages:
+  # ==========================================
+  # STAGE 1: BUILD REACT APPLICATION
+  # ==========================================
+  - stage: Build
+    displayName: Build React UI
 
-# ==========================================
-# STAGE 1: BUILD REACT APPLICATION
-# ==========================================
-- stage: Build
-  displayName: Build React UI
+    jobs:
+      - job: BuildUI
+        displayName: Build and Publish UI
 
-  jobs:
-  - job: BuildUI
-    displayName: Build and Publish UI
+        pool:
+          name: Default
+          demands:
+            - Agent.Name -equals RadiantHRAI-Dev-IIS-Agent
 
-    pool:
-      name: Default
-      demands:
-        - Agent.Name -equals RadiantHRAI-Dev-IIS-Agent
+        steps:
+          - checkout: self
 
-    steps:
-    - checkout: self
-
-    - task: NodeTool@0
-      displayName: Install Node.js 22
-      inputs:
-        versionSpec: '22.x'
-
-    - script: npm ci
-      displayName: Install Dependencies
-
-    - script: npm run build
-      displayName: Build React Application
-      env:
-        VITE_API_BASE_URL_LOGIN: 'https://aiapi.radianthr.in/api'
-        VITE_API_BASE_URL_MODULES: 'https://aiapi.radianthr.in/api/core-settings'
-        VITE_API_BASE_URL_ONBOARDING: 'https://aiapi.radianthr.in/api/onboarding'
-        VITE_API_BASE_URL: 'https://aiapi.radianthr.in/api/screen-config'
-        VITE_API_BASE_URL_MENU: 'https://aiapi.radianthr.in/api/authorization'
-        VITE_API_BASE_URL_ADMIN_ATTENDANCE: 'https://aiapi.radianthr.in/api/attendance'
-        VITE_API_BASE_URL_PAYROLL: 'https://aiapi.radianthr.in/api/payroll'
-        VITE_CLIENT_ID: 'AI'
-
-    - task: PublishPipelineArtifact@1
-      displayName: Publish React dist
-      inputs:
-        targetPath: '$(Build.SourcesDirectory)/dist'
-        artifact: 'ui-drop'
-        publishLocation: 'pipeline'
-
-
-# ==========================================
-# STAGE 2: DEPLOY TO IIS
-# ==========================================
-- stage: Deploy
-  displayName: Deploy React UI to IIS
-  dependsOn: Build
-  condition: succeeded()
-
-  jobs:
-  - deployment: DeployUI
-    displayName: Deploy UI to IIS Server
-
-    environment: RadiantHRAI-Dev-UI
-
-    pool:
-      name: Default
-      demands:
-        - Agent.Name -equals RadiantHRAI-Dev-IIS-Agent
-
-    strategy:
-      runOnce:
-        deploy:
-          steps:
-
-          - download: current
-            artifact: ui-drop
-
-          - task: PowerShell@2
-            displayName: Deploy React UI to IIS
+          - task: NodeTool@0
+            displayName: Install Node.js 22
             inputs:
-              targetType: inline
-              script: |
-                Import-Module WebAdministration
-                $ErrorActionPreference = "Stop"
+              versionSpec: '22.x'
 
-                $siteName = "RadiantHRAI-Dev-UI"
-                $appPool = "RadiantHRAI-Dev-UI"
+          - script: npm ci
+            displayName: Install Dependencies
 
-                $source = "$(Pipeline.Workspace)\ui-drop"
-                $destination = "C:\inetpub\wwwroot\RadiantHRAI-Dev\UI"
+          - script: npm run build
+            displayName: Build React Application
+            env:
+              VITE_APP_NAME: 'RadiantHRAI'
+              VITE_API_BASE_URL: 'https://aiapi.radianthr.in/api'
+              VITE_MICROSOFT_SSO_ENABLED: 'false'
 
-                # Validate build
-                if (!(Test-Path "$source\index.html")) {
-                    throw "React index.html not found!"
-                }
+          - task: PublishPipelineArtifact@1
+            displayName: Publish React dist
+            inputs:
+              targetPath: '$(Build.SourcesDirectory)/dist'
+              artifact: 'ui-drop'
+              publishLocation: 'pipeline'
 
-                if (!(Test-Path "$source\web.config")) {
-                    throw "web.config not found!"
-                }
+  # ==========================================
+  # STAGE 2: DEPLOY TO IIS
+  # ==========================================
+  - stage: Deploy
+    displayName: Deploy React UI to IIS
+    dependsOn: Build
+    condition: succeeded()
 
-                # Validate destination
-                if (!(Test-Path $destination)) {
-                    New-Item -ItemType Directory -Path $destination -Force | Out-Null
-                }
+    jobs:
+      - deployment: DeployUI
+        displayName: Deploy UI to IIS Server
 
-                # Deploy without stopping IIS
-                Write-Host "Copying React files to IIS..."
+        environment: RadiantHRAI-Dev-UI
 
-                & robocopy $source $destination /MIR /R:3 /W:5
-                $copyResult = $LASTEXITCODE
+        pool:
+          name: Default
+          demands:
+            - Agent.Name -equals RadiantHRAI-Dev-IIS-Agent
 
-                if ($copyResult -ge 8) {
-                    throw "Robocopy failed with exit code: $copyResult"
-                }
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - download: current
+                  artifact: ui-drop
 
-                Write-Host "React files copied successfully."
+                - task: PowerShell@2
+                  displayName: Deploy React UI to IIS
+                  inputs:
+                    targetType: inline
+                    script: |
+                      Import-Module WebAdministration
+                      $ErrorActionPreference = "Stop"
 
-                # Check application pool
-                $poolState = (Get-WebAppPoolState -Name $appPool).Value
-                Write-Host "Application Pool State: $poolState"
+                      $siteName = "RadiantHRAI-Dev-UI"
+                      $appPool = "RadiantHRAI-Dev-UI"
 
-                if ($poolState -eq "Stopped") {
-                    Write-Host "Starting application pool..."
-                    Start-WebAppPool -Name $appPool
-                }
+                      $source = "$(Pipeline.Workspace)\ui-drop"
+                      $destination = "C:\inetpub\wwwroot\RadiantHRAI-Dev\UI"
 
-                # Check website
-                $siteState = (Get-Website -Name $siteName).State
-                Write-Host "Website State: $siteState"
+                      # Validate build
+                      if (!(Test-Path "$source\index.html")) {
+                          throw "React index.html not found!"
+                      }
 
-                if ($siteState -ne "Started") {
-                    Write-Host "Starting IIS website..."
-                    Start-WebSite -Name $siteName
-                }
+                      if (!(Test-Path "$source\web.config")) {
+                          throw "web.config not found!"
+                      }
 
-                Write-Host "Deployment completed successfully."
-                exit 0
+                      # Validate destination
+                      if (!(Test-Path $destination)) {
+                          New-Item -ItemType Directory -Path $destination -Force | Out-Null
+                      }
+
+                      # Deploy without stopping IIS
+                      Write-Host "Copying React files to IIS..."
+
+                      & robocopy $source $destination /MIR /R:3 /W:5
+                      $copyResult = $LASTEXITCODE
+
+                      if ($copyResult -ge 8) {
+                          throw "Robocopy failed with exit code: $copyResult"
+                      }
+
+                      Write-Host "React files copied successfully."
+
+                      # Check application pool
+                      $poolState = (Get-WebAppPoolState -Name $appPool).Value
+                      Write-Host "Application Pool State: $poolState"
+
+                      if ($poolState -eq "Stopped") {
+                          Write-Host "Starting application pool..."
+                          Start-WebAppPool -Name $appPool
+                      }
+
+                      # Check website
+                      $siteState = (Get-Website -Name $siteName).State
+                      Write-Host "Website State: $siteState"
+
+                      if ($siteState -ne "Started") {
+                          Write-Host "Starting IIS website..."
+                          Start-WebSite -Name $siteName
+                      }
+
+                      Write-Host "Deployment completed successfully."
+                      exit 0

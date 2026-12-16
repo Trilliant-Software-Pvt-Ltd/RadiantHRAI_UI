@@ -1,16 +1,45 @@
-# React + Vite
+# RadiantHRAI React Foundation
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+RadiantHRAI is a React 19, Vite, and JavaScript SPA foundation for the enterprise HRMS.
 
-Currently, two official plugins are available:
+## Commands
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- `npm run dev`
+- `npm run build`
+- `npm run preview`
+- `npm run lint`
+- `npm run format`
+- `npm run test`
+- `npm run test:e2e`
 
-## React Compiler
+Copy `.env.example` to `.env.local` for local configuration. Vite variables are public and must not contain secrets.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+The existing Azure DevOps and IIS deployment configuration is preserved. Backend business routes and remaining authentication contracts must be supplied and verified before feature integration.
 
-## Expanding the ESLint configuration
+## Local setup
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+1. Install Node.js 22.
+2. Run `npm ci`.
+3. Run `npm run dev`; `.env.development` supplies the public development gateway by default.
+4. Override values in `.env.local` only when needed.
+
+The gateway login is opt-in via `VITE_LOGIN_ENABLED=true`, with `VITE_API_BASE_URL` set to the gateway's `/api` base URL. The current development login uses client `ai` and temporary source `1`; it keeps the session in memory only, so refreshing signs the user out. MFA, session restoration, and logout are not integrated. Use HTTPS except on an explicitly approved development network.
+
+Sign in uses the backend-validated username/password login. After successful authentication,
+a clearly labeled 2FA UI demo shows the sample code `123456`; "Continue to workspace" opens the
+workspace. The session is already authenticated before this cosmetic step, which does not verify
+or enforce 2FA. The separate "Preview 2FA" button remains an unauthenticated, isolated UI preview
+and cannot grant access. Required 2FA needs verified backend challenge and verification contracts.
+
+Production builds still require the pipeline to provide `VITE_API_BASE_URL`. Never put secrets in Vite environment files.
+
+## Verification
+
+```text
+npm run lint
+npm run format:check
+npm run test
+npm run build
+npm run test:e2e
+npm audit
+```
