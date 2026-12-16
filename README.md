@@ -25,6 +25,12 @@ The existing Azure DevOps and IIS deployment configuration is preserved. Backend
 
 The gateway login is opt-in via `VITE_LOGIN_ENABLED=true`, with `VITE_API_BASE_URL` set to the gateway's `/api` base URL. The current development login uses client `ai` and temporary source `1`; it keeps the session in memory only, so refreshing signs the user out. MFA, session restoration, and logout are not integrated. Use HTTPS except on an explicitly approved development network.
 
+Sign in uses the backend-validated username/password login. After successful authentication,
+a clearly labeled 2FA UI demo shows the sample code `123456`; "Continue to workspace" opens the
+workspace. The session is already authenticated before this cosmetic step, which does not verify
+or enforce 2FA. The separate "Preview 2FA" button remains an unauthenticated, isolated UI preview
+and cannot grant access. Required 2FA needs verified backend challenge and verification contracts.
+
 Production builds still require the pipeline to provide `VITE_API_BASE_URL`. Never put secrets in Vite environment files.
 
 ## Verification

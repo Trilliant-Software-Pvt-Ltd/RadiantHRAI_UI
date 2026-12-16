@@ -7,15 +7,167 @@ async function expectFieldHeight(field) {
 
 test('shows the designed login screen without submitting credentials', async ({ page }) => {
   await page.goto('/login');
-  await expect(page.getByRole('heading', { name: 'Welcome!' })).toBeVisible();
-  await expectFieldHeight(page.getByRole('textbox', { name: 'Username' }));
-  await expectFieldHeight(page.getByLabel('Password', { exact: true }));
-  await page.getByRole('button', { name: 'SIGN IN', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+  const logo = page.getByRole('img', { name: 'Trilliant Software Pvt. Ltd.' });
+  await expect(logo).toBeVisible();
+  expect(await logo.evaluate((image) => image.naturalWidth)).toBeGreaterThan(0);
+  const illustration = page.locator('.login-visual__image');
+  await expect(illustration).toBeVisible();
+  expect(await illustration.evaluate((image) => image.naturalWidth)).toBeGreaterThan(0);
+  await expectFieldHeight(
+    page.getByRole('textbox', { name: /Work Email \/ User Name \/ Login ID/ }),
+  );
+  await expectFieldHeight(page.getByLabel(/^Password/));
+  await page.getByRole('button', { name: 'Show password' }).click();
+  await expect(page.getByLabel(/^Password/)).toHaveAttribute('type', 'text');
+  await page.getByRole('button', { name: 'Hide password' }).click();
+  await expect(page.getByLabel(/Keep me signed in/)).toBeDisabled();
+  await page.getByRole('button', { name: 'Google', exact: true }).click();
+  await expect(page.getByRole('status')).toContainText('Google sign-in is not available yet.');
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page.getByText('Enter your username.')).toBeVisible();
   await expect(page.getByText('Enter your password.')).toBeVisible();
+  await page.setViewportSize({ width: 320, height: 700 });
+  await expect(
+    page.getByRole('textbox', { name: /Work Email \/ User Name \/ Login ID/ }),
+  ).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('fits desktop login, validation errors and notices without scrolling', async ({ page }) => {
+  for (const viewport of [
+    { width: 1366, height: 768 },
+    { width: 1366, height: 600 },
+    { width: 1024, height: 600 },
+  ]) {
+    await page.setViewportSize(viewport);
+    await page.goto('/login');
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+    await expect(page.getByText('Enter your username.')).toBeVisible();
+    await expect(page.getByText('Enter your password.')).toBeVisible();
+    await page.getByRole('button', { name: 'Google', exact: true }).click();
+    await expect(page.getByRole('status')).toBeVisible();
+
+    expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(
+      viewport.height,
+    );
+    const header = await page.locator('.login-panel__header').boundingBox();
+    const content = await page.locator('.login-panel__content').boundingBox();
+    expect(content.y).toBeGreaterThanOrEqual(header.y + header.height);
+    expect(content.y + content.height).toBeLessThanOrEqual(viewport.height);
+  }
+});
+
+test('previews password recovery without sending email or verifying a code', async ({ page }) => {
+  const posts = [];
+  page.on('request', (request) => {
+    if (request.method() === 'POST') posts.push(request.url());
+  });
+  await page.goto('/login');
+  await page
+    .getByRole('textbox', { name: /Work Email \/ User Name \/ Login ID/ })
+    .fill('person@example.test');
+  await page.getByRole('button', { name: 'Forgot password?' }).click();
+  await expect(page.getByRole('heading', { name: 'Reset your password' })).toBeVisible();
+  await expect(page.getByRole('note')).toContainText('No reset email will be sent');
+  await expect(page.getByRole('textbox', { name: 'Work email' })).toHaveValue(
+    'person@example.test',
+  );
+  await page.getByRole('textbox', { name: 'Work email' }).fill('not-an-email');
+  await page.getByRole('button', { name: 'Send reset link' }).click();
+  await expect(page.getByText('Enter a valid work email.')).toBeVisible();
+  await page.getByRole('textbox', { name: 'Work email' }).fill('person@example.test');
+  await page.getByRole('button', { name: 'Send reset link' }).click();
+  await expect(page.getByRole('heading', { name: 'Check your email' })).toBeVisible();
+  await expect(
+    page.getByText('Preview only: no email has been sent.', { exact: false }),
+  ).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Preview code verification' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Change email' }).click();
+  await expect(page.getByRole('textbox', { name: 'Work email' })).toHaveValue(
+    'person@example.test',
+  );
+  await page.getByRole('button', { name: /Back to sign in/ }).click();
+  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+  expect(posts).toEqual([]);
+});
+
+test('previews authenticator 2FA separately without authenticating', async ({ page }) => {
+  const posts = [];
+  page.on('request', (request) => {
+    if (request.method() === 'POST') posts.push(request.url());
+  });
+  await page.goto('/login');
+  await page.getByRole('textbox', { name: /Work Email \/ User Name \/ Login ID/ }).fill('login-id');
+  await page.getByLabel(/^Password/).fill('example');
+  await page.getByRole('button', { name: 'Preview 2FA', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Two-factor authentication' })).toBeVisible();
+  await expect(page.getByText(/Google Authenticator or Microsoft Authenticator/)).toBeVisible();
+  await expect(page.getByRole('note')).toContainText('Do not enter a real authenticator code');
+  await page.getByRole('button', { name: 'Verify and continue' }).click();
+  await expect(page.getByText('Enter a 6-digit code.')).toBeVisible();
+  await page.getByLabel(/^Authenticator code/).fill('123456');
+  await expect(page.locator('.login-recovery__slots span').last()).toHaveClass(
+    'login-recovery__slot--active',
+  );
+  for (const width of [1280, 320]) {
+    await page.setViewportSize({ width, height: 720 });
+    const slots = page.locator('.login-recovery__slots span');
+    await expect(slots).toHaveText(['1', '2', '3', '4', '5', '6']);
+    const inputBox = await page.getByLabel(/^Authenticator code/).boundingBox();
+    const buttonBox = await page.getByRole('button', { name: 'Verify and continue' }).boundingBox();
+    expect(buttonBox.x).toBeCloseTo(inputBox.x, 1);
+    expect(buttonBox.width).toBeCloseTo(inputBox.width, 1);
+    const panelBox = await page.locator('.login-panel').boundingBox();
+    const contentBox = await page.locator('.login-panel__content').boundingBox();
+    expect(contentBox.y + contentBox.height / 2).toBeCloseTo(panelBox.y + panelBox.height / 2, 1);
+    for (const element of [
+      page.getByRole('button', { name: 'Verify and continue' }),
+      page.getByRole('button', { name: 'Back to sign in', exact: true }),
+      page.getByRole('navigation', { name: 'Support information' }),
+    ]) {
+      const box = await element.boundingBox();
+      expect(box.x + box.width / 2).toBeCloseTo(panelBox.x + panelBox.width / 2, 1);
+    }
+    await expect(page.getByLabel(/^Authenticator code/)).toHaveCSS('box-shadow', 'none');
+    let highlighted = 0;
+    for (let index = 0; index < 6; index += 1) {
+      await expect(slots.nth(index)).toBeVisible();
+      const box = await slots.nth(index).boundingBox();
+      expect(box.x).toBeGreaterThanOrEqual(inputBox.x);
+      expect(box.x + box.width).toBeLessThanOrEqual(inputBox.x + inputBox.width + 0.1);
+      if (
+        (await slots.nth(index).evaluate((slot) => getComputedStyle(slot).boxShadow)) !== 'none'
+      ) {
+        highlighted += 1;
+      }
+    }
+    expect(highlighted).toBe(1);
+  }
+  await page.getByLabel(/^Authenticator code/).press('Backspace');
+  await expect(page.locator('.login-recovery__slots span').last()).toBeEmpty();
+  await page.getByLabel(/^Authenticator code/).fill('123456');
+  const fourthSlot = await page.locator('.login-recovery__slots span').nth(3).boundingBox();
+  await page.mouse.click(fourthSlot.x + fourthSlot.width / 2, fourthSlot.y + fourthSlot.height / 2);
+  await expect(page.locator('.login-recovery__slots span').nth(3)).toHaveClass(
+    'login-recovery__slot--active',
+  );
+  await page.getByLabel(/^Authenticator code/).press('Backspace');
+  await expect(page.getByLabel(/^Authenticator code/)).toHaveValue('12456');
+  await page.getByLabel(/^Authenticator code/).fill('123456');
+  await page.getByRole('button', { name: 'Verify and continue' }).click();
+  await expect(page.getByRole('status')).toContainText('no access was granted');
+  await expect(page.getByLabel(/^Authenticator code/)).toBeEmpty();
+  await page.getByRole('button', { name: /Back to sign in/ }).click();
+  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+  await expect(page.getByLabel(/^Password/)).toBeEmpty();
+  expect(posts).toEqual([]);
+  await page.goto('/core-settings/setup');
+  await expect(page).toHaveURL(/\/login$/);
 });
 
 test('signs in only after a successful login response', async ({ page }) => {
+  let loginRequests = 0;
   await page.route('**/api/auth/login', async (route) => {
     if (route.request().method() === 'OPTIONS') {
       await route.fulfill({
@@ -29,6 +181,7 @@ test('signs in only after a successful login response', async ({ page }) => {
       return;
     }
 
+    loginRequests += 1;
     await route.fulfill({
       status: 200,
       headers: { 'Access-Control-Allow-Origin': '*' },
@@ -41,10 +194,20 @@ test('signs in only after a successful login response', async ({ page }) => {
   });
 
   await page.goto('/login');
-  await page.getByRole('textbox', { name: 'Username' }).fill('test');
-  await page.getByLabel('Password', { exact: true }).fill('example');
-  await page.getByRole('button', { name: 'SIGN IN', exact: true }).click();
+  await page.getByRole('textbox', { name: /Work Email \/ User Name \/ Login ID/ }).fill('test');
+  await page.getByLabel(/^Password/).fill('example');
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Two-factor authentication (demo)', exact: true }),
+  ).toBeVisible();
+  await expect(page.getByRole('note')).toContainText(
+    'already signed in with backend-validated credentials',
+  );
+  await expect(page.getByLabel(/^Authenticator code/)).toHaveValue('123456');
+  expect(loginRequests).toBe(1);
+  await page.getByRole('button', { name: 'Continue to workspace', exact: true }).click();
   await expect(page).toHaveURL(/\/core-settings\/setup$/);
+  expect(loginRequests).toBe(1);
   await expect(page.locator('.core-rail')).toHaveCount(0);
   await expect(page.locator('.core-topbar')).toBeVisible();
   await expect(
@@ -81,9 +244,11 @@ test('signs in only after a successful login response', async ({ page }) => {
   await expect(page).toHaveURL(/\/login$/);
   await page.goto('/core-settings/setup');
   await expect(page).toHaveURL(/\/login$/);
-  await page.getByRole('textbox', { name: 'Username' }).fill('test');
-  await page.getByLabel('Password', { exact: true }).fill('example');
-  await page.getByRole('button', { name: 'SIGN IN', exact: true }).click();
+  await page.getByRole('textbox', { name: /Work Email \/ User Name \/ Login ID/ }).fill('test');
+  await page.getByLabel(/^Password/).fill('example');
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page.getByLabel(/^Authenticator code/)).toHaveValue('123456');
+  await page.getByRole('button', { name: 'Continue to workspace', exact: true }).click();
   await expect(page).toHaveURL(/\/core-settings\/setup$/);
 
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -364,7 +529,26 @@ test('signs in only after a successful login response', async ({ page }) => {
   await expect(page.locator('html')).toHaveAttribute('data-color-mode', 'dark');
 });
 
-test('does not grant access when the login response lacks a session', async ({ page }) => {
+test('does not request a session in the authenticator preview', async ({ page }) => {
+  const posts = [];
+  page.on('request', (request) => {
+    if (request.method() === 'POST') posts.push(request.url());
+  });
+
+  for (const loginId of ['test@example.test', 'test-user', '12345']) {
+    await page.goto('/login');
+    await page.getByRole('textbox', { name: /Work Email \/ User Name \/ Login ID/ }).fill(loginId);
+    await page.getByLabel(/^Password/).fill('example');
+    await page.getByRole('button', { name: 'Preview 2FA', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Two-factor authentication' })).toBeVisible();
+    await expect(page.getByText(loginId, { exact: true })).toBeVisible();
+  }
+  expect(posts).toEqual([]);
+  await page.goto('/core-settings/setup');
+  await expect(page).toHaveURL(/\/login$/);
+});
+
+test('rejects a login response without a session', async ({ page }) => {
   await page.route('**/api/auth/login', async (route) => {
     if (route.request().method() === 'OPTIONS') {
       await route.fulfill({
@@ -377,19 +561,20 @@ test('does not grant access when the login response lacks a session', async ({ p
       });
       return;
     }
-
     await route.fulfill({
       status: 200,
       headers: { 'Access-Control-Allow-Origin': '*' },
       json: { Status: 200, User: { EmployeeID: 42, EmployeeName: 'Test User' } },
     });
   });
-
   await page.goto('/login');
-  await page.getByRole('textbox', { name: 'Username' }).fill('test');
-  await page.getByLabel('Password', { exact: true }).fill('example');
-  await page.getByRole('button', { name: 'SIGN IN', exact: true }).click();
-  await expect(page.getByRole('status')).toContainText('unexpected response');
+  await page.getByRole('textbox', { name: /Work Email \/ User Name \/ Login ID/ }).fill('test');
+  await page.getByLabel(/^Password/).fill('example');
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText('unexpected response');
+  await expect(page.getByRole('heading', { name: 'Two-factor authentication (demo)' })).toHaveCount(
+    0,
+  );
   await page.goto('/core-settings/setup');
   await expect(page).toHaveURL(/\/login$/);
 });

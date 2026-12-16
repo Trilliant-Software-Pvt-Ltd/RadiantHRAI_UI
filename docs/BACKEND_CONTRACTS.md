@@ -32,6 +32,30 @@ Evidence found in the existing UI reference:
 
 The historical reference's payload casing has not been independently verified.
 
+## Password Recovery
+
+The direct-service Swagger documents `POST /api/ForgotPassword/forgotpassword`,
+`POST /api/ForgotPassword/generateandsendotp`, `POST /api/ForgotPassword/verify-otp`, and
+`POST /api/ForgotPassword/reset-password`. It does not document their response bodies.
+The gateway routes, successful response formats, sequence, and expiry or lockout rules remain
+unverified. The password recovery screens are UI previews only; they do not call these endpoints,
+send emails, or verify codes.
+
+## Authenticator UI Preview
+
+Sign in uses the verified gateway username/password contract. A separate "Preview 2FA" button
+opens the UI-only authenticator screen for a work email, user name, or login ID. The six-digit code
+represents a Google Authenticator or Microsoft Authenticator code, not email verification or
+password recovery. This preview makes no login or verification requests, clears the password
+before opening the code screen, and never creates an authenticated session or grants workspace
+access. Any six digits can demonstrate the UI, but are not accepted as authentication.
+Required 2FA needs verified backend challenge and verification contracts.
+
+After a successful gateway login, an additional cosmetic 2FA demo shows sample code `123456`
+and a "Continue to workspace" button. Authentication is complete before this step; it is not an
+MFA challenge or a security gate. No verification endpoint is called and no authentication or MFA
+guard is changed. The sample code only illustrates the future UI flow.
+
 ## Microsoft SSO Redemption
 
 Evidence found in the existing UI reference:
