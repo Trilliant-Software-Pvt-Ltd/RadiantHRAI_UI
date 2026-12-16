@@ -3,6 +3,7 @@ const value = (key, fallback = '') => import.meta.env[key] ?? fallback;
 export const env = Object.freeze({
   appName: value('VITE_APP_NAME', 'RadiantHRAI'),
   apiBaseUrl: value('VITE_API_BASE_URL', ''),
+  loginEnabled: value('VITE_LOGIN_ENABLED', 'false') === 'true',
   microsoftSsoEnabled: value('VITE_MICROSOFT_SSO_ENABLED', 'false') === 'true',
   microsoftClientId: value('VITE_MICROSOFT_CLIENT_ID', ''),
   microsoftAuthority: value('VITE_MICROSOFT_AUTHORITY', ''),

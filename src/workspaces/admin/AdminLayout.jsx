@@ -7,7 +7,8 @@ export default function AdminLayout() {
       <aside className="workspace__sidebar">
         <strong>{env.appName}</strong>
         <nav aria-label="Admin navigation">
-          <NavLink to="/dashboard">Dashboard</NavLink>
+          <NavLink to="/core-settings/setup">Home</NavLink>
+          <NavLink to="/core-settings/setup">Core settings</NavLink>
         </nav>
       </aside>
       <main className="workspace__main">

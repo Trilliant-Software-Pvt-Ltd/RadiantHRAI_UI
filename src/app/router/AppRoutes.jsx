@@ -7,7 +7,56 @@ const LoginPage = lazy(() => import('@/features/auth/pages/LoginPage'));
 const MfaPage = lazy(() => import('@/features/auth/pages/MfaPage'));
 const AdminLayout = lazy(() => import('@/workspaces/admin/AdminLayout'));
 const EmployeeLayout = lazy(() => import('@/workspaces/employee/EmployeeLayout'));
-const DashboardPage = lazy(() => import('@/features/dashboard/pages/DashboardPage'));
+const CoreSettingsLayout = lazy(
+  () => import('@/admin/feature/core-settings/components/CoreSettingsLayout'),
+);
+const SetupOverviewRoute = lazy(() =>
+  import('@/admin/feature/core-settings/pages/OrganizationSetupPages').then((module) => ({
+    default: module.SetupOverviewRoute,
+  })),
+);
+const SetupCompletePage = lazy(
+  () => import('@/admin/feature/core-settings/pages/SetupCompletePage'),
+);
+const CompanyProfilePage = lazy(
+  () => import('@/admin/feature/core-settings/pages/CompanyProfilePage'),
+);
+const EntitiesPage = lazy(() => import('@/admin/feature/core-settings/pages/EntitiesPage'));
+const FirstLoginPage = lazy(() =>
+  import('@/admin/feature/core-settings/pages/OrganizationSetupPages').then((module) => ({
+    default: module.FirstLoginPage,
+  })),
+);
+const GstinStepPage = lazy(() =>
+  import('@/admin/feature/core-settings/pages/OrganizationSetupPages').then((module) => ({
+    default: module.GstinStepPage,
+  })),
+);
+const ConfirmOrganizationPage = lazy(() =>
+  import('@/admin/feature/core-settings/pages/OrganizationSetupPages').then((module) => ({
+    default: module.ConfirmOrganizationPage,
+  })),
+);
+const OrganizationDonePage = lazy(() =>
+  import('@/admin/feature/core-settings/pages/OrganizationSetupPages').then((module) => ({
+    default: module.OrganizationDonePage,
+  })),
+);
+const DepartmentsPage = lazy(() =>
+  import('@/admin/feature/core-settings/pages/SetupCatalogPages').then((module) => ({
+    default: module.DepartmentsPage,
+  })),
+);
+const DesignationsPage = lazy(() =>
+  import('@/admin/feature/core-settings/pages/SetupCatalogPages').then((module) => ({
+    default: module.DesignationsPage,
+  })),
+);
+const CountriesStatesPage = lazy(() =>
+  import('@/admin/feature/core-settings/pages/SetupCatalogPages').then((module) => ({
+    default: module.CountriesStatesPage,
+  })),
+);
 const UnauthorizedPage = lazy(() => import('@/shared/components/feedback/UnauthorizedPage'));
 const NotFoundPage = lazy(() => import('@/shared/components/feedback/NotFoundPage'));
 
@@ -28,14 +77,31 @@ export function AppRoutes() {
         </Route>
         <Route element={<AuthGuard />}>
           <Route element={<AdminLayout />}>
-            <Route path="/dashboard" element={<DashboardPage />} />
+            <Route path="/dashboard" element={<Navigate to="/core-settings/setup" replace />} />
           </Route>
           <Route element={<EmployeeLayout />}>
-            <Route path="/me" element={<DashboardPage />} />
+            <Route path="/me" element={<Navigate to="/core-settings/setup" replace />} />
+          </Route>
+          <Route element={<CoreSettingsLayout />}>
+            <Route path="/core-settings" element={<Navigate to="/core-settings/setup" replace />} />
+            <Route path="/core-settings/setup" element={<SetupOverviewRoute />} />
+            <Route path="/core-settings/company-profile" element={<CompanyProfilePage />} />
+            <Route path="/core-settings/entities" element={<EntitiesPage />} />
+            <Route path="/core-settings/departments" element={<DepartmentsPage />} />
+            <Route path="/core-settings/designations" element={<DesignationsPage />} />
+            <Route path="/core-settings/countries-states" element={<CountriesStatesPage />} />
+            <Route path="/core-settings/complete" element={<SetupCompletePage />} />
+            <Route path="/core-settings/first-login" element={<FirstLoginPage />} />
+            <Route path="/core-settings/organization/gstin" element={<GstinStepPage />} />
+            <Route
+              path="/core-settings/organization/confirm"
+              element={<ConfirmOrganizationPage />}
+            />
+            <Route path="/core-settings/organization/done" element={<OrganizationDonePage />} />
           </Route>
         </Route>
         <Route path="/unauthorized" element={<UnauthorizedPage />} />
-        <Route path="/" element={<Navigate to="/dashboard" replace />} />
+        <Route path="/" element={<Navigate to="/core-settings/setup" replace />} />
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </Suspense>
