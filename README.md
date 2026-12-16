@@ -23,7 +23,7 @@ The existing Azure DevOps and IIS deployment configuration is preserved. Backend
 3. Run `npm run dev`; `.env.development` supplies the public development gateway by default.
 4. Override values in `.env.local` only when needed.
 
-The direct-service login is opt-in via `VITE_LOGIN_ENABLED=true`, with `VITE_API_BASE_URL` set to the verified service's `/api` base URL. The current development login uses client `ai` and temporary source `1`; it keeps the session in memory only, so refreshing signs the user out. MFA, session restoration, and logout are not integrated. Use HTTPS except on an explicitly approved development network.
+The gateway login is opt-in via `VITE_LOGIN_ENABLED=true`, with `VITE_API_BASE_URL` set to the gateway's `/api` base URL. The current development login uses client `ai` and temporary source `1`; it keeps the session in memory only, so refreshing signs the user out. MFA, session restoration, and logout are not integrated. Use HTTPS except on an explicitly approved development network.
 
 Production builds still require the pipeline to provide `VITE_API_BASE_URL`. Never put secrets in Vite environment files.
 

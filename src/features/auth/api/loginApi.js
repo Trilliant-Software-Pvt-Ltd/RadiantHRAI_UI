@@ -17,7 +17,7 @@ export async function login({ username, password }) {
   }
 
   const response = await apiClient.post(
-    '/Login/login',
+    '/auth/login',
     { ClientId: 'ai', Id: username, Pass: password, SourceID: '1' },
     { authMode: 'public', withCredentials: false },
   );

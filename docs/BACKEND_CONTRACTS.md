@@ -5,8 +5,8 @@ This document records only contract evidence found in the repository. It does no
 ## Development Gateway
 
 - Gateway reference: `https://aiapi.radianthr.in/api`
-- Verification source: user confirmation that the public gateway exposes `POST /api/Login/login`
-- Status: Gateway login route confirmed by the user; a live credentialed login has not been tested.
+- Verification source: user confirmation that the public gateway exposes `POST /api/auth/login` with the same request and response format as the direct service.
+- Status: Gateway login route and format confirmed by the user; a live credentialed login has not been tested.
 
 ## Username and Password Login
 
@@ -17,6 +17,7 @@ Backend Swagger at `http://192.168.3.2:8183/swagger/v1/swagger.json` describes:
 - Response: Swagger lists HTTP 200 without a response schema. A user-provided successful response contains `Status`, `Token`, and `User` with `EmployeeID` and `EmployeeName`.
 - Security: Swagger declares a global Bearer requirement; the login operation does not override it.
 - Status: The direct service route and a successful response have been confirmed. Error, MFA, session restoration and logout contracts remain unverified.
+- The UI uses gateway route `POST /api/auth/login` with the same request and response format, as confirmed by the user.
 - Local development uses `ClientId: "ai"` and the temporary `SourceID: "1"` requested by the user; this is not an IPv4 address. Login must be explicitly enabled with `VITE_LOGIN_ENABLED=true` and a configured `VITE_API_BASE_URL` ending in `/api`.
 - The provided development service uses HTTP. Credentials and tokens sent to it are unencrypted; use HTTPS outside the explicitly approved development network.
 
@@ -27,9 +28,9 @@ Evidence found in the existing UI reference:
 - Payload fields observed: `clientId`, `id`, `pass`, `sourceID`
 - Auth requirement: public
 - Source: tracked existing `src/auth/services/loginApi.js`
-- Status: Reference evidence only; backend DTO and response contract require cross-checking before implementation.
+- Status: Historical reference only; the user confirmed the gateway uses the direct-service request and response format described above.
 
-The older gateway route is not used by the direct-service login integration and remains unverified.
+The historical reference's payload casing has not been independently verified.
 
 ## Microsoft SSO Redemption
 
