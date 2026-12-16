@@ -4,15 +4,15 @@ import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 
-import { env } from '@/config/env';
 import { TextInput } from '@/shared/components/forms/TextInput';
 import { Button } from '@/shared/components/ui/Button';
 import { ThemeToggle } from '@/shared/components/ui/ThemeToggle';
+import { AuthenticatorPreview } from '@/features/auth/pages/AuthenticatorPreview';
+import { PasswordRecoveryPreview } from '@/features/auth/pages/PasswordRecoveryPreview';
 import { useLogin } from '@/features/auth/hooks/useLogin';
 
 import './login-page.css';
 
-// Login validation schema
 const loginSchema = z.object({
   username: z.string().trim().min(1, 'Enter your username.'),
   password: z.string().min(1, 'Enter your password.'),
@@ -21,277 +21,223 @@ const loginSchema = z.object({
 export default function LoginPage() {
   const navigate = useNavigate();
   const login = useLogin();
-
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [notice, setNotice] = useState('');
-
+  const [loginError, setLoginError] = useState('');
+  const [showRecovery, setShowRecovery] = useState(false);
+  const [mfaLoginId, setMfaLoginId] = useState('');
+  const [demoLoginId, setDemoLoginId] = useState('');
   const {
     register,
     handleSubmit,
+    getValues,
+    resetField,
     formState: { errors },
   } = useForm({
     resolver: zodResolver(loginSchema),
   });
 
-  // Display message for unavailable functionality
-  const showUnavailableMessage = () => {
-    setNotice('Sign-in is not configured yet. Contact your administrator.');
+  const showUnavailableMessage = (feature) => {
+    setNotice(`${feature} is not available yet. Contact your administrator.`);
   };
 
   const handleLogin = async (credentials) => {
     setNotice('');
+    setLoginError('');
     try {
       await login.mutateAsync(credentials);
-      navigate('/core-settings/setup', { replace: true });
+      resetField('password');
+      setDemoLoginId(credentials.username);
     } catch (error) {
-      setNotice(error.message || 'Sign-in failed. Please try again.');
+      setLoginError(error.message || 'Sign-in failed. Please try again.');
     } finally {
       login.reset();
     }
   };
 
+  const openMfaPreview = () => {
+    setNotice('');
+    setLoginError('');
+    resetField('password');
+    setMfaLoginId(getValues('username').trim() || 'your account');
+  };
+
   return (
     <main className="login-page">
-      <ThemeToggle className="login-theme-toggle" />
-
-      {/* LEFT SIDE VISUAL SECTION */}
-      <section className="login-visual" aria-hidden="true">
-        <div className="login-visual__scene">
-          <div className="login-visual__glow login-visual__glow--mint" />
-
-          <div className="login-visual__glow login-visual__glow--gold" />
-
-          {/* Employee Profiles */}
-          <div className="login-feature login-feature--employees">
-            <span className="login-feature__icon login-feature__icon--blue">♙</span>
-
-            <strong>
-              Employee
-              <br />
-              Profiles
-            </strong>
-          </div>
-
-          {/* Payroll */}
-          <div className="login-feature login-feature--payroll">
-            <span className="login-feature__icon login-feature__icon--green">₹</span>
-
-            <strong>Payroll</strong>
-          </div>
-
-          {/* Attendance */}
-          <div className="login-feature login-feature--attendance">
-            <span className="login-feature__icon login-feature__icon--orange">✓</span>
-
-            <strong>Attendance</strong>
-          </div>
-
-          {/* Security */}
-          <div className="login-feature login-feature--security">
-            <span className="login-feature__icon login-feature__icon--violet">◆</span>
-
-            <strong>Security</strong>
-          </div>
-
-          {/* Phone Illustration */}
-          <div className="login-phone">
-            <div className="login-phone__notch" />
-
-            <div className="login-phone__avatar">
-              <span />
-            </div>
-
-            <div className="login-phone__line login-phone__line--wide" />
-
-            <div className="login-phone__line" />
-
-            <div className="login-phone__credential">
-              <span />
-              <span />
-              <span />
-              <span />
-              <span />
-              <span />
-              <span />
-            </div>
-
-            <div className="login-phone__row">
-              <i />
-              <b />
-              <b />
-            </div>
-
-            <div className="login-phone__row login-phone__row--lavender">
-              <i />
-              <b />
-              <b />
-            </div>
-
-            <div className="login-phone__row login-phone__row--green">
-              <i />
-              <b />
-              <b />
-            </div>
-          </div>
-
-          {/* Person Illustration */}
-          <div className="login-person">
-            <span className="login-person__head" />
-
-            <span className="login-person__body" />
-
-            <span className="login-person__arm" />
-
-            <span className="login-person__leg login-person__leg--left" />
-
-            <span className="login-person__leg login-person__leg--right" />
-          </div>
-
-          {/* Left Plant */}
-          <div className="login-plant login-plant--left">
-            <i />
-            <i />
-            <i />
-            <b />
-          </div>
-
-          {/* Right Plant */}
-          <div className="login-plant login-plant--right">
-            <i />
-            <i />
-            <b />
-          </div>
+      <section className="login-visual" aria-label="Trilliant Software">
+        <div className="login-brand">
+          <img src="/trilliant-logo.png" alt="Trilliant Software Pvt. Ltd." />
         </div>
+        <img className="login-visual__image" src="/employee-dashboard-illustration.png" alt="" />
+        <p className="login-visual__footer">
+          © 2026 Trilliant Software Pvt. Ltd. · Innovations, Simplified.
+        </p>
       </section>
 
-      {/* RIGHT SIDE LOGIN SECTION */}
-      <section className="login-panel" aria-labelledby="login-heading">
-        <div className="login-panel__content">
-          <h1 id="login-heading">Welcome!</h1>
-
-          <p className="login-panel__subtitle">Sign in to your Account</p>
-
-          {/* Login Form */}
-          <form className="login-form" onSubmit={handleSubmit(handleLogin)} noValidate>
-            {/* Username */}
-            <div className="login-input">
-              <span className="login-input__icon" aria-hidden="true">
-                ♙
-              </span>
-
-              <TextInput
-                {...register('username')}
-                className="login-input__control"
-                placeholder="Enter Username"
-                autoComplete="username"
-                aria-label="Username"
-                error={errors.username?.message}
-              />
-            </div>
-
-            {/* Password */}
-            <div className="login-input">
-              <span className="login-input__icon login-input__icon--lock" aria-hidden="true">
-                ▣
-              </span>
-
-              <TextInput
-                {...register('password')}
-                className="login-input__control"
-                type={passwordVisible ? 'text' : 'password'}
-                placeholder="Enter Password"
-                autoComplete="current-password"
-                aria-label="Password"
-                error={errors.password?.message}
-              />
-
-              {/* Show / Hide Password */}
+      <section
+        className={`login-panel${mfaLoginId || demoLoginId ? ' login-panel--authenticator' : ''}`}
+        aria-labelledby="login-heading"
+      >
+        <header className="login-panel__header">
+          <ThemeToggle />
+          {!showRecovery && !mfaLoginId && !demoLoginId ? (
+            <>
+              <span>New here?</span>
               <button
-                className="login-password-toggle"
                 type="button"
-                aria-label={passwordVisible ? 'Hide password' : 'Show password'}
-                aria-pressed={passwordVisible}
-                onClick={() => setPasswordVisible((visible) => !visible)}
+                className="login-create"
+                onClick={() => showUnavailableMessage('Account creation')}
               >
-                ◉
+                Create account
               </button>
-            </div>
-
-            {/* Forgot Password */}
-            <div className="login-form__help">
-              <button type="button" onClick={showUnavailableMessage}>
-                Forgot Password?
-              </button>
-            </div>
-
-            {/* Sign In Button */}
-            <Button className="login-submit" type="submit" loading={login.isPending}>
-              SIGN IN
-            </Button>
-          </form>
-
-          {/* Microsoft Sign In */}
-          <button
-            className="login-microsoft"
-            type="button"
-            disabled={!env.microsoftSsoEnabled}
-            onClick={showUnavailableMessage}
-          >
-            <span className="microsoft-mark" aria-hidden="true">
-              <i />
-              <i />
-              <i />
-              <i />
-            </span>
-            Sign in with Microsoft
-          </button>
-
-          {!env.microsoftSsoEnabled ? (
-            <p className="login-sso-note">Microsoft sign-in is not configured.</p>
+            </>
           ) : null}
+        </header>
 
-          {/* Mobile App Download */}
-          <p className="login-download-label">DOWNLOAD OUR APP</p>
+        <div className="login-panel__content">
+          {demoLoginId ? (
+            <AuthenticatorPreview
+              loginId={demoLoginId}
+              onFinishDemo={() => navigate('/core-settings/setup', { replace: true })}
+            />
+          ) : mfaLoginId ? (
+            <AuthenticatorPreview loginId={mfaLoginId} onBack={() => setMfaLoginId('')} />
+          ) : showRecovery ? (
+            <PasswordRecoveryPreview
+              initialEmail={getValues('username') || ''}
+              onBack={() => setShowRecovery(false)}
+            />
+          ) : (
+            <>
+              <h1 id="login-heading">Sign in</h1>
+              <p className="login-panel__subtitle">
+                Use your work email, user name or login ID to sign in.
+              </p>
 
-          <div className="login-store-badges" aria-label="Mobile app stores">
-            <span className="login-store-badge">
-              <b>▶</b>
+              {loginError ? (
+                <p className="login-error" role="alert">
+                  {loginError}
+                </p>
+              ) : null}
 
-              <span>
-                GET IT ON
-                <strong>Google Play</strong>
-              </span>
-            </span>
+              <div className="login-providers" aria-label="Other sign-in options">
+                <button type="button" onClick={() => showUnavailableMessage('Google sign-in')}>
+                  <span className="login-google-mark" aria-hidden="true">
+                    G
+                  </span>{' '}
+                  Google
+                </button>
+                <button type="button" onClick={() => showUnavailableMessage('Microsoft sign-in')}>
+                  <span className="microsoft-mark" aria-hidden="true">
+                    <i />
+                    <i />
+                    <i />
+                    <i />
+                  </span>
+                  Microsoft
+                </button>
+                <button type="button" onClick={() => showUnavailableMessage('Company SSO')}>
+                  <svg viewBox="0 0 16 16" aria-hidden="true">
+                    <path
+                      d="M8 1.5 13 3.4v4.1c0 3-2.1 5.3-5 6.9-2.9-1.6-5-3.9-5-6.9V3.4L8 1.5Z"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.2"
+                    />
+                  </svg>
+                  Company SSO
+                </button>
+              </div>
+              <div className="login-divider">
+                <span>or use your email</span>
+              </div>
 
-            <span className="login-store-badge">
-              <b>●</b>
+              <form className="login-form" onSubmit={handleSubmit(handleLogin)} noValidate>
+                <TextInput
+                  {...register('username')}
+                  label="Work Email / User Name / Login ID"
+                  required
+                  autoComplete="username"
+                  error={errors.username?.message}
+                />
+                <div className="login-password">
+                  <TextInput
+                    {...register('password')}
+                    label="Password"
+                    required
+                    type={passwordVisible ? 'text' : 'password'}
+                    autoComplete="current-password"
+                    error={errors.password?.message}
+                  />
+                  <button
+                    className="login-forgot"
+                    type="button"
+                    onClick={() => {
+                      setNotice('');
+                      setShowRecovery(true);
+                    }}
+                  >
+                    Forgot password?
+                  </button>
+                  <button
+                    className="login-password-toggle"
+                    type="button"
+                    aria-label={passwordVisible ? 'Hide password' : 'Show password'}
+                    aria-pressed={passwordVisible}
+                    onClick={() => setPasswordVisible((visible) => !visible)}
+                  >
+                    <svg viewBox="0 0 20 20" aria-hidden="true">
+                      <path
+                        d="M2 10s3-4.5 8-4.5 8 4.5 8 4.5-3 4.5-8 4.5S2 10 2 10Z"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.4"
+                      />
+                      <circle
+                        cx="10"
+                        cy="10"
+                        r="2"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.4"
+                      />
+                    </svg>
+                  </button>
+                </div>
+                <label className="login-remember" title="Persistent sign-in is not available">
+                  <input type="checkbox" disabled />
+                  Keep me signed in on this device <span>(unavailable)</span>
+                </label>
+                <Button className="login-submit" type="submit" loading={login.isPending}>
+                  Sign in
+                </Button>
+              </form>
 
-              <span>
-                Download on the
-                <strong>App Store</strong>
-              </span>
-            </span>
-          </div>
-
-          {/* Powered By */}
-          <div className="login-powered">
-            <span className="login-powered__mark" aria-hidden="true">
-              R
-            </span>
-
-            <span>
-              RadiantHR Powered By
-              <br />
-              Trilliant Software Pvt. Ltd
-            </span>
-          </div>
-
-          {/* Notification Message */}
+              <p className="login-recovery__secondary">
+                <button type="button" onClick={openMfaPreview} disabled={login.isPending}>
+                  Preview 2FA
+                </button>
+              </p>
+              <p className="login-signup">
+                New to the platform?{' '}
+                <button type="button" onClick={() => showUnavailableMessage('Account creation')}>
+                  Create an account
+                </button>
+              </p>
+            </>
+          )}
           {notice ? (
             <p className="login-notice" role="status">
               {notice}
             </p>
           ) : null}
+          <nav className="login-links" aria-label="Support information">
+            {['Privacy', 'Terms', 'Help centre'].map((label) => (
+              <button key={label} type="button" onClick={() => showUnavailableMessage(label)}>
+                {label}
+              </button>
+            ))}
+          </nav>
         </div>
       </section>
     </main>
