@@ -5,8 +5,8 @@ This document records only contract evidence found in the repository. It does no
 ## Development Gateway
 
 - Gateway reference: `https://aiapi.radianthr.in/api`
-- Verification source: existing environment and pipeline configuration
-- Status: Gateway origin identified; route behavior is not live-verified.
+- Verification source: user confirmation that the public gateway exposes `POST /api/Login/login`
+- Status: Gateway login route confirmed by the user; a live credentialed login has not been tested.
 
 ## Username and Password Login
 
