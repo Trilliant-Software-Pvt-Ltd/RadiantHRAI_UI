@@ -73,6 +73,10 @@ export default function CompanyProfilePage() {
     outletContext?.setShowSetupPreview?.(true);
     navigate('/core-settings/setup');
   };
+  const saveAndGoToOverview = handleSubmit(() => {
+    setNotice('Preview only: profile changes were not sent or saved.');
+    openSetupOverview();
+  });
 
   return (
     <form className="core-page core-page--profile" onSubmit={showPreviewNotice} noValidate>
@@ -325,7 +329,7 @@ export default function CompanyProfilePage() {
             <Button size="small" variant="secondary" onClick={openSetupOverview}>
               Cancel
             </Button>
-            <Button size="small" variant="secondary" onClick={openSetupOverview}>
+            <Button size="small" variant="secondary" onClick={saveAndGoToOverview}>
               Save and go to overview
             </Button>
             <Button size="small" type="submit">

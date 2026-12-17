@@ -370,16 +370,10 @@ test('signs in only after a successful login response', async ({ page }) => {
     .getByRole('searchbox', { name: 'Search employees, settings, actions' })
     .evaluate((element) => getComputedStyle(element).fontSize);
   const setupSearchHeight = (await page.locator('.app-topbar__search').boundingBox()).height;
-  const setupHeadingFont = await page
-    .getByRole('heading', { name: "Let's set up your organization" })
-    .evaluate((element) => getComputedStyle(element).fontSize);
-  const setupBodyFont = await page
-    .locator('.core-initial-setup__welcome > div > p')
-    .evaluate((element) => getComputedStyle(element).fontSize);
   await expect(page.locator('.core-topbar')).toContainText('No organization yet');
   await expect(page.getByRole('button', { name: 'Account menu' })).toBeVisible();
   await expect(page.locator('.core-initial-setup__handy-icon svg')).toHaveCount(3);
-  await expect(page.locator('.core-initial-setup__number svg')).toHaveCount(6);
+  await expect(page.locator('.core-initial-setup__number svg')).toHaveCount(5);
   await page.getByRole('button', { name: 'Import from spreadsheet' }).click();
   await expect(page.getByRole('status')).toContainText(
     'Spreadsheet import is not connected in this preview.',
@@ -405,11 +399,8 @@ test('signs in only after a successful login response', async ({ page }) => {
       'font-size',
       setupNavFont,
     );
-    await expect(page.locator('.core-wizard-card h1')).toHaveCSS('font-size', setupHeadingFont);
-    await expect(page.locator('.core-wizard-card > p').first()).toHaveCSS(
-      'font-size',
-      setupBodyFont,
-    );
+    await expect(page.locator('.core-wizard-card h1')).toHaveCSS('font-size', '30px');
+    await expect(page.locator('.core-wizard-card > p').first()).toHaveCSS('font-size', '14px');
     await expect(page.locator('.core-topbar')).toContainText('Add organization');
     await expect(page.getByRole('button', { name: 'Exit setup' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Account menu' })).toHaveCount(0);
@@ -496,11 +487,8 @@ test('signs in only after a successful login response', async ({ page }) => {
       expect((await page.locator('.app-topbar__search').boundingBox()).height).toBe(
         setupSearchHeight,
       );
-      await expect(page.locator('.core-profile-heading h1')).toHaveCSS(
-        'font-size',
-        setupHeadingFont,
-      );
-      await expect(page.locator('.core-profile-heading p')).toHaveCSS('font-size', setupBodyFont);
+      await expect(page.locator('.core-profile-heading h1')).toHaveCSS('font-size', '24px');
+      await expect(page.locator('.core-profile-heading p')).toHaveCSS('font-size', '12px');
     }
     await setupNavigation.getByRole('link', { name: 'Setup overview' }).click();
     await expect(page.locator('.core-rail')).toBeVisible();

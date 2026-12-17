@@ -171,23 +171,32 @@ function SubDepartmentsPanel({ department }) {
   const [rows, setRows] = useState(() =>
     department.id === 'engineering'
       ? [
-          { name: 'Frontend', head: 'Sneha Patil', people: 34 },
-          { name: 'Backend', head: 'Vikram Joshi', people: 46 },
-          { name: 'DevOps', head: 'Not assigned', people: 32 },
+          { id: 'frontend', name: 'Frontend', head: 'Sneha Patil', people: 34 },
+          { id: 'backend', name: 'Backend', head: 'Vikram Joshi', people: 46 },
+          { id: 'devops', name: 'DevOps', head: 'Not assigned', people: 32 },
         ]
       : [],
   );
   const saveSubDepartment = () => {
     if (editingRow) {
-      if (!name.trim()) {
+      const trimmedName = name.trim();
+      if (!trimmedName) {
         setNotice('Enter a sub-department name.');
+        return;
+      }
+      if (
+        rows.some(
+          (row) => row.id !== editingRow && row.name.toLowerCase() === trimmedName.toLowerCase(),
+        )
+      ) {
+        setNotice('A sub-department with this name already exists.');
         return;
       }
 
       setRows((current) =>
         current.map((row) =>
-          row.name === editingRow
-            ? { ...row, name: name.trim(), head: head.trim() || 'Not assigned' }
+          row.id === editingRow
+            ? { ...row, name: trimmedName, head: head.trim() || 'Not assigned' }
             : row,
         ),
       );
@@ -224,7 +233,7 @@ function SubDepartmentsPanel({ department }) {
           aria-label={`Edit ${row.name}`}
           title={`Edit ${row.name}`}
           onClick={() => {
-            setEditingRow(row.name);
+            setEditingRow(row.id);
             setName(row.name);
             setHead(row.head);
             setNotice('');
@@ -247,7 +256,7 @@ function SubDepartmentsPanel({ department }) {
       <DataTable
         columns={columns}
         rows={rows}
-        rowKey="name"
+        rowKey="id"
         caption="Sample sub-departments"
         emptyMessage="Sub-department details are unavailable in this preview."
       />
@@ -437,9 +446,11 @@ function RangeField({
   suffix,
   helper,
   error,
+  minimumError,
+  maximumError,
   className = '',
 }) {
-  const renderControl = (name, end) => (
+  const renderControl = (name, end, fieldError) => (
     <div className="core-range-input">
       {prefix ? <span aria-hidden="true">{prefix}</span> : null}
       <TextInput
@@ -447,6 +458,8 @@ function RangeField({
         aria-label={`${label} ${end}`}
         inputMode={type === 'text' ? 'numeric' : undefined}
         type={type}
+        hint={helper}
+        error={fieldError}
       />
       {suffix ? <span>{suffix}</span> : null}
     </div>
@@ -456,11 +469,10 @@ function RangeField({
     <div className={`core-range-field ${className}`.trim()}>
       <span className="field__label">{label}</span>
       <div className="core-range-field__controls">
-        {renderControl(minimumName, 'minimum')}
+        {renderControl(minimumName, 'minimum', minimumError)}
         <span className="core-range-field__separator">to</span>
-        {renderControl(maximumName, 'maximum')}
+        {renderControl(maximumName, 'maximum', maximumError)}
       </div>
-      {helper ? <p className="core-field-hint">{helper}</p> : null}
       {error ? <p className="field__error">{error}</p> : null}
     </div>
   );
@@ -554,7 +566,8 @@ function DesignationEditor({ designation, isNew = false, notice, onNotice, onCan
           register={register}
           type="text"
           prefix="₹"
-          error={errors.minimum?.message || errors.maximum?.message}
+          minimumError={errors.minimum?.message}
+          maximumError={errors.maximum?.message}
           className="core-designation-salary-range"
         />
         <div className="core-salary-band">

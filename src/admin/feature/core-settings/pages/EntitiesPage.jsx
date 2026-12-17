@@ -96,15 +96,15 @@ function getDefaults(kind, node, parent) {
     return {
       name: node?.name ?? 'Baner',
       code: node?.code ?? 'NWL-BNR',
-      sameAddress: false,
-      address: node?.address?.split(',')[0] ?? 'Level 5, Baner Business Bay, Baner Road',
+      sameAddress: node?.address === 'Same as Northwind Logistics',
+      address: node?.address ?? 'Level 5, Baner Business Bay, Baner Road',
       pinCode: node?.pinCode ?? '411045',
       city: node?.city ?? 'Pune',
       state: node?.stateCode ?? 'MH',
       phone: node?.phone ?? '+91 98220 41567',
       email: node?.email ?? 'baner@northwindlogistics.in',
-      useOrganizationBranding: true,
-      website: '',
+      useOrganizationBranding: node?.useOrganizationBranding ?? true,
+      website: node?.website ?? '',
     };
   }
 
@@ -228,7 +228,9 @@ export default function EntitiesPage() {
       setExpandedCardId(null);
     } else if (action.type === 'newDraft') {
       const parentPath = action.parentId ? findPath(units, action.parentId) : [];
-      openDraft(action.kind, parentPath[parentPath.length - 1], null);
+      const targetPath = action.nodeId ? findPath(units, action.nodeId) : [];
+      const targetNode = targetPath[targetPath.length - 1] ?? null;
+      openDraft(action.kind, parentPath[parentPath.length - 1], targetNode);
       return;
     }
     setActiveDraft(null);
@@ -248,7 +250,12 @@ export default function EntitiesPage() {
 
   const requestOpenDraft = (kind, parent, node) => {
     if (activeDraft && isDirty) {
-      setPendingAction({ type: 'newDraft', kind, parentId: parent?.id ?? null });
+      setPendingAction({
+        type: 'newDraft',
+        kind,
+        parentId: parent?.id ?? null,
+        nodeId: node?.id ?? null,
+      });
       return;
     }
     openDraft(kind, parent, node);
