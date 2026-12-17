@@ -225,7 +225,7 @@ select.field__control {
 .field__hint,
 .field__error {
   font-size: var(--text-caption-size);
-  line-height: 17px;
+  line-height: var(--text-caption-line);
 }
 
 .field__hint {

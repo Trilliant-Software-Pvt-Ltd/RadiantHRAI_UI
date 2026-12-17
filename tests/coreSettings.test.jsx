@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Outlet, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   CountriesStatesPage,
@@ -9,6 +9,8 @@ import {
 import EntitiesPage from '@/admin/feature/core-settings/pages/EntitiesPage';
 import CompanyProfilePage from '@/admin/feature/core-settings/pages/CompanyProfilePage';
 import SetupOverviewPage from '@/admin/feature/core-settings/pages/SetupOverviewPage';
+import { SetupOverviewRoute } from '@/admin/feature/core-settings/pages/OrganizationSetupPages';
+import { organizationUnits, setupSteps } from '@/admin/feature/core-settings/data/coreSettingsData';
 import { ThemeToggle } from '@/shared/components/ui/ThemeToggle';
 import { useThemeStore } from '@/core/theme/themeStore';
 
@@ -66,6 +68,65 @@ describe('Core Settings screens', () => {
     expect(screen.getByRole('heading', { name: 'Departments screen' })).toBeInTheDocument();
   });
 
+  it('keeps cells inside the entity step and uses a five-step setup flow', () => {
+    expect(setupSteps).toHaveLength(5);
+    expect(setupSteps.some((step) => step.id === 'cells')).toBe(false);
+    expect(organizationUnits.find((unit) => unit.id === 'baner').children[0].children[0].kind).toBe(
+      'Cell',
+    );
+
+    render(
+      <MemoryRouter initialEntries={['/core-settings/setup#cells']}>
+        <Routes>
+          <Route element={<Outlet context={{ showSetupPreview: false }} />}>
+            <Route path="/core-settings/setup" element={<SetupOverviewRoute />} />
+            <Route path="/core-settings/entities" element={<EntitiesPage />} />
+          </Route>
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('region', { name: 'Sample setup progress' })).toHaveTextContent(
+      'Step 2 of 5',
+    );
+    expect(screen.getByRole('region', { name: 'Sample setup progress' })).toHaveTextContent(
+      '300 / 500 pts',
+    );
+    expect(screen.getByRole('heading', { name: 'Entities, sub-entities and cells' })).toBeVisible();
+
+    cleanup();
+    render(
+      <MemoryRouter>
+        <DepartmentsPage />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('region', { name: 'Sample setup progress' })).toHaveTextContent(
+      'Step 3 of 5',
+    );
+    expect(screen.getByRole('button', { name: /Designations/ })).toBeInTheDocument();
+
+    cleanup();
+    render(
+      <MemoryRouter>
+        <DesignationsPage />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('region', { name: 'Sample setup progress' })).toHaveTextContent(
+      'Step 4 of 5',
+    );
+    expect(screen.getByRole('button', { name: /Countries and states/ })).toBeInTheDocument();
+
+    cleanup();
+    render(
+      <MemoryRouter>
+        <CountriesStatesPage />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('region', { name: 'Sample setup progress' })).toHaveTextContent(
+      'Step 5 of 5',
+    );
+    expect(screen.getByRole('button', { name: /Complete setup/ })).toBeInTheDocument();
+  });
+
   it('highlights the current profile section and reports that changes are not saved', async () => {
     render(
       <MemoryRouter initialEntries={['/core-settings/company-profile#profile-4']}>
@@ -88,7 +149,11 @@ describe('Core Settings screens', () => {
   });
 
   it('keeps state tax toggles local and reports that they are not saved', () => {
-    render(<CountriesStatesPage />);
+    render(
+      <MemoryRouter>
+        <CountriesStatesPage />
+      </MemoryRouter>,
+    );
 
     const professionalTax = screen.getByRole('switch', {
       name: 'Professional tax for Maharashtra',
@@ -100,7 +165,7 @@ describe('Core Settings screens', () => {
     expect(screen.getByRole('status')).toHaveTextContent('not saved');
   });
 
-  it('opens the entity drawer and clearly reports preview-only submission', async () => {
+  it('opens the inline entity editor and clearly reports preview-only submission', async () => {
     render(
       <MemoryRouter>
         <EntitiesPage />
@@ -108,12 +173,12 @@ describe('Core Settings screens', () => {
     );
 
     fireEvent.click(screen.getByRole('button', { name: /Add entity/ }));
-    expect(screen.getByRole('dialog', { name: 'Add entity' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Add entity' })).toBeInTheDocument();
 
-    fireEvent.change(screen.getByPlaceholderText('e.g. Baner'), {
+    fireEvent.change(screen.getByLabelText(/Entity name/), {
       target: { value: 'Central office' },
     });
-    fireEvent.change(screen.getByPlaceholderText('e.g. NWL-PUN'), {
+    fireEvent.change(screen.getByLabelText(/Entity code/), {
       target: { value: 'NWL-CEN' },
     });
     fireEvent.click(screen.getByRole('checkbox', { name: 'Same address as organization' }));
@@ -122,11 +187,11 @@ describe('Core Settings screens', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save entity' }));
 
     await waitFor(() => {
-      expect(screen.getAllByRole('status')[0]).toHaveTextContent('was not added or saved');
+      expect(screen.getByRole('status')).toHaveTextContent('was not saved to the server');
     });
   });
 
-  it('shows sub-entities for the selected entity and opens the add panel', () => {
+  it('shows nested sub-entities and cells and opens the inline sub-entity form', () => {
     render(
       <MemoryRouter>
         <EntitiesPage />
@@ -136,14 +201,33 @@ describe('Core Settings screens', () => {
     expect(screen.getByRole('region', { name: 'Sample setup progress' })).toHaveTextContent(
       'Structure builder',
     );
-    const table = screen.getByRole('table', { name: 'Sample sub-entities' });
-    expect(within(table).getByText('Product Engineering')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /Kharadi/ }));
-    expect(within(table).getByText('Shared Services')).toBeInTheDocument();
-    expect(within(table).queryByText('Product Engineering')).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: '＋ Add' }));
-    expect(screen.getByRole('dialog', { name: 'Add sub-entity' })).toHaveTextContent(
-      'Under Kharadi',
+    expect(screen.getByRole('button', { name: /Fleet Control/ })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Kharadi' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Expand' }));
+    fireEvent.click(screen.getByRole('button', { name: '＋ Add sub-entity' }));
+    expect(screen.getByRole('heading', { name: 'Add sub-entity' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Entity')).toHaveValue('Northwind Logistics › Kharadi');
+  });
+
+  it('guards unsaved cell edits before switching structure nodes', () => {
+    render(
+      <MemoryRouter>
+        <EntitiesPage />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'Expand' })[2]);
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    fireEvent.change(screen.getByLabelText(/Cell name/), {
+      target: { value: 'Fleet Control West' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Pimpri-Chinchwad' }));
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Save or discard your changes');
+    fireEvent.click(screen.getByRole('button', { name: 'Discard changes' }));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.getByRole('navigation', { name: 'Entity path' })).toHaveTextContent(
+      'Pimpri-Chinchwad',
     );
   });
 
@@ -182,6 +266,24 @@ describe('Core Settings screens', () => {
     expect(screen.getByRole('table', { name: 'Sample sub-departments' })).toHaveTextContent(
       'Frontend',
     );
+    expect(screen.getByRole('table', { name: 'Sample sub-departments' })).toHaveTextContent(
+      'Sneha Patil',
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Frontend' }));
+    expect(screen.getByRole('textbox', { name: 'New sub-department name' })).toHaveValue(
+      'Frontend',
+    );
+    expect(screen.getByRole('textbox', { name: 'Search employee' })).toHaveValue('Sneha Patil');
+    fireEvent.change(screen.getByRole('textbox', { name: 'New sub-department name' }), {
+      target: { value: 'Frontend Platform' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save', exact: true }));
+    expect(screen.getByRole('table', { name: 'Sample sub-departments' })).toHaveTextContent(
+      'Frontend Platform',
+    );
+    expect(
+      screen.getByText('Preview only: sub-department changes are shown locally and not saved.'),
+    ).toBeVisible();
     fireEvent.change(screen.getByRole('textbox', { name: 'New sub-department name' }), {
       target: { value: 'Design' },
     });
@@ -189,23 +291,82 @@ describe('Core Settings screens', () => {
     expect(
       screen.getByText('Preview only: the sub-department was not added or saved.'),
     ).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Add both' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Add both' }));
+    expect(
+      screen.getByText('Preview only: suggested sub-departments were not added or saved.'),
+    ).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
-    expect(screen.queryByText(/Example suggestions/)).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/Companies in IT services often add QA and Data Engineering/),
+    ).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Finance/ }));
     expect(
       screen.getByText('Sub-department details are unavailable in this preview.'),
     ).toBeVisible();
   });
 
-  it('opens the designation and country/state add panels', () => {
-    const { unmount } = render(<DesignationsPage />);
+  it('adds a cell under its sub-entity in the local preview', async () => {
+    render(
+      <MemoryRouter>
+        <EntitiesPage />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Operations' }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Expand' })[1]);
+    fireEvent.click(screen.getByRole('button', { name: '＋ Add cell' }));
+    fireEvent.change(screen.getByLabelText(/Cell name/), {
+      target: { value: 'Dispatch' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save cell' }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('status')).toHaveTextContent('not saved to the server');
+    });
+    expect(
+      screen.getByText(
+        (content, element) => element?.tagName === 'P' && content.includes('3 cells'),
+      ),
+    ).toBeVisible();
+    expect(screen.getByRole('navigation', { name: 'Entity path' })).toHaveTextContent('Dispatch');
+  });
+
+  it('opens the designation and country/state add panels', async () => {
+    const { unmount } = render(
+      <MemoryRouter>
+        <DesignationsPage />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText('Senior Software Engineer · used by 18 employees')).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Eligibility criteria' })).toBeVisible();
+    expect(
+      screen.getByRole('textbox', { name: 'Salary range (CTC per year) minimum' }),
+    ).toHaveValue('12,00,000');
+    expect(screen.getByRole('spinbutton', { name: 'Age minimum' })).toHaveValue(23);
+    fireEvent.click(screen.getByRole('button', { name: 'Save designation' }));
+    await waitFor(() => {
+      expect(screen.getByRole('status')).toHaveTextContent(
+        'Preview only: designation changes were not sent or saved.',
+      );
+    });
     fireEvent.click(screen.getByRole('button', { name: /Add designation/ }));
     expect(screen.getByRole('dialog', { name: 'Add designation' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Close panel' }));
     unmount();
 
-    render(<CountriesStatesPage />);
+    render(
+      <MemoryRouter>
+        <CountriesStatesPage />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('button', { name: 'India Default' })).toBeVisible();
+    expect(screen.getByRole('button', { name: /Another country/ })).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Country details' })).toBeVisible();
+    expect(screen.getByRole('checkbox', { name: 'Default country' })).toBeChecked();
+    expect(screen.getByRole('button', { name: 'Edit Maharashtra' })).toBeVisible();
+    expect(
+      screen.getByText(/PT and LWF are switched on from the latest state rules/),
+    ).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: /Add country/ }));
     expect(screen.getByRole('dialog', { name: 'Add country' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Close panel' }));

@@ -50,11 +50,11 @@
 }
 .account-menu__identity strong {
   overflow-wrap: anywhere;
-  font-size: 14px;
+  font-size: var(--text-label-size);
 }
 .account-menu__identity span:not(.account-menu__avatar) {
   color: var(--text-3);
-  font-size: 12px;
+  font-size: var(--text-caption-size);
 }
 .account-menu__group {
   padding: 4px 0;
@@ -70,7 +70,7 @@
   border: 0;
   background: transparent;
   color: var(--text-2);
-  font-size: 14px;
+  font-size: var(--text-label-size);
   text-align: left;
   cursor: pointer;
 }
@@ -92,7 +92,7 @@
 }
 .account-menu__appearance > strong {
   color: var(--text-3);
-  font-size: 11px;
+  font-size: var(--text-caption-size);
   text-transform: uppercase;
 }
 .account-menu__modes {
@@ -163,7 +163,7 @@
   border: 0;
   background: transparent;
   color: var(--primary);
-  font-size: 13px;
+  font-size: var(--text-caption-size);
   font-weight: 600;
   text-align: left;
   cursor: pointer;
@@ -173,5 +173,5 @@
   padding: 10px 22px;
   border-top: 1px solid var(--border);
   color: var(--text-2);
-  font-size: 12px;
+  font-size: var(--text-caption-size);
 }

@@ -1,7 +1,17 @@
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { useLocation, useNavigate, useOutletContext } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate, useOutletContext } from 'react-router-dom';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { Icon } from '@iconify/react';
+import briefcaseBusiness from '@iconify-icons/lucide/briefcase-business';
+import building2 from '@iconify-icons/lucide/building-2';
+import globe from '@iconify-icons/lucide/globe';
+import layers from '@iconify-icons/lucide/layers';
+import lockKeyhole from '@iconify-icons/lucide/lock-keyhole';
+import network from '@iconify-icons/lucide/network';
+import plus from '@iconify-icons/lucide/plus';
+import upload from '@iconify-icons/lucide/upload';
+import usersRound from '@iconify-icons/lucide/users-round';
 import { Button } from '@/shared/components/ui/Button';
 import { AICopilotButton } from '@/shared/components/ui/AICopilotButton';
 import { Select } from '@/shared/components/forms/Select';
@@ -18,6 +28,15 @@ const industryOptions = [
   { value: 'manufacturing', label: 'Manufacturing' },
   { value: 'other', label: 'Other' },
 ];
+
+const stepIcons = {
+  'company-profile': building2,
+  entities: network,
+  departments: layers,
+  cells: usersRound,
+  designations: briefcaseBusiness,
+  'countries-states': globe,
+};
 
 export function FirstLoginPage() {
   const navigate = useNavigate();
@@ -37,11 +56,15 @@ export function FirstLoginPage() {
             compliance. This setup is a preview; no information is saved.
           </p>
           <div className="core-button-row">
-            <Button onClick={() => navigate('/core-settings/organization/gstin')}>
-              ＋ Add organization
+            <Button
+              icon={<Icon icon={plus} />}
+              onClick={() => navigate('/core-settings/organization/gstin')}
+            >
+              Add organization
             </Button>
             <Button
               variant="secondary"
+              icon={<Icon icon={upload} />}
               onClick={() => setNotice('Spreadsheet import is not connected in this preview.')}
             >
               Import from spreadsheet
@@ -51,18 +74,33 @@ export function FirstLoginPage() {
         <aside className="core-initial-setup__handy">
           <h2>Keep these handy</h2>
           <div>
-            <p>
-              <strong>Company basics</strong>
-              <span>Name, industry and date of incorporation.</span>
-            </p>
-            <p>
-              <strong>GSTIN or PAN</strong>
-              <span>Registry lookup is not connected in this preview.</span>
-            </p>
-            <p>
-              <strong>Logo and stamp</strong>
-              <span>PNG files can be added later.</span>
-            </p>
+            <div className="core-initial-setup__handy-item">
+              <span className="core-initial-setup__handy-icon" aria-hidden="true">
+                <Icon icon={building2} />
+              </span>
+              <p>
+                <strong>Company basics</strong>
+                <span>Name, industry and date of incorporation.</span>
+              </p>
+            </div>
+            <div className="core-initial-setup__handy-item">
+              <span className="core-initial-setup__handy-icon" aria-hidden="true">
+                <Icon icon={briefcaseBusiness} />
+              </span>
+              <p>
+                <strong>GSTIN or PAN</strong>
+                <span>Registry lookup is not connected in this preview.</span>
+              </p>
+            </div>
+            <div className="core-initial-setup__handy-item">
+              <span className="core-initial-setup__handy-icon" aria-hidden="true">
+                <Icon icon={upload} />
+              </span>
+              <p>
+                <strong>Logo and stamp</strong>
+                <span>PNG files can be added later.</span>
+              </p>
+            </div>
           </div>
         </aside>
       </section>
@@ -73,7 +111,12 @@ export function FirstLoginPage() {
         </header>
         {setupSteps.map((step) => (
           <div className="core-initial-setup__step" key={step.id}>
-            <span className="core-initial-setup__number">{step.number}</span>
+            <span
+              className={`core-initial-setup__number core-initial-setup__number--${step.id}`}
+              aria-hidden="true"
+            >
+              <Icon icon={stepIcons[step.id]} />
+            </span>
             <div>
               <strong>
                 {step.number}. {step.title}
@@ -81,7 +124,10 @@ export function FirstLoginPage() {
               <small>Badge: {step.badge}</small>
             </div>
             <span className="core-pill core-pill--warning">+{step.points} pts</span>
-            <small>After adding an organization</small>
+            <small className="core-initial-setup__locked">
+              <Icon icon={lockKeyhole} aria-hidden="true" />
+              Unlocks after you add an organization
+            </small>
           </div>
         ))}
       </section>
@@ -102,35 +148,29 @@ export function SetupOverviewRoute() {
   const { showSetupPreview } = useOutletContext();
   const location = useLocation();
 
-  return showSetupPreview || location.hash === '#cells' ? (
-    <SetupOverviewPage />
-  ) : (
-    <FirstLoginPage />
-  );
+  if (location.hash === '#cells') {
+    return <Navigate to="/core-settings/entities" replace />;
+  }
+
+  return showSetupPreview ? <SetupOverviewPage /> : <FirstLoginPage />;
 }
 
-function OrganizationWizardHeader({ currentStep }) {
-  const navigate = useNavigate();
+function OrganizationWizardProgress({ currentStep }) {
   const steps = ['Find your company', 'Confirm details', 'Done'];
 
   return (
-    <header className="core-wizard-header">
-      <div>
-        <strong>Add organization</strong>
-        <span className="core-pill core-pill--blue">Earn your first badge: Identity set</span>
-      </div>
-      <button type="button" onClick={() => navigate('/core-settings/setup')}>
-        × Exit setup
-      </button>
-      <div className="core-wizard-progress" aria-label={`Step ${currentStep} of 3`}>
-        {steps.map((step, index) => (
-          <span className={index + 1 <= currentStep ? 'is-current' : ''} key={step}>
-            <i>{index + 1}</i>
-            {step}
-          </span>
-        ))}
-      </div>
-    </header>
+    <nav className="core-wizard-progress" aria-label={`Step ${currentStep} of 3`}>
+      {steps.map((step, index) => (
+        <span
+          className={index + 1 <= currentStep ? 'is-current' : ''}
+          aria-current={index + 1 === currentStep ? 'step' : undefined}
+          key={step}
+        >
+          <i>{index + 1}</i>
+          {step}
+        </span>
+      ))}
+    </nav>
   );
 }
 
@@ -146,7 +186,7 @@ export function GstinStepPage() {
 
   return (
     <section className="core-page core-wizard-page">
-      <OrganizationWizardHeader currentStep={1} />
+      <OrganizationWizardProgress currentStep={1} />
       <div className="core-wizard-card">
         <h1>Start with your GSTIN</h1>
         <p>
@@ -177,8 +217,8 @@ export function GstinStepPage() {
             </button>
           </div>
         </form>
-        <p className="core-wizard-footnote">Your progress is not saved in this preview.</p>
       </div>
+      <p className="core-wizard-footnote">Your progress is not saved in this preview.</p>
     </section>
   );
 }
@@ -203,7 +243,7 @@ export function ConfirmOrganizationPage() {
 
   return (
     <section className="core-page core-wizard-page">
-      <OrganizationWizardHeader currentStep={2} />
+      <OrganizationWizardProgress currentStep={2} />
       <div className="core-wizard-card core-wizard-card--wide">
         <h1>Confirm your details</h1>
         <p>
@@ -284,7 +324,7 @@ export function OrganizationDonePage() {
 
   return (
     <section className="core-page core-wizard-page">
-      <OrganizationWizardHeader currentStep={3} />
+      <OrganizationWizardProgress currentStep={3} />
       <div className="core-wizard-card core-wizard-card--success">
         <span className="core-done-mark" aria-hidden="true">
           ✓

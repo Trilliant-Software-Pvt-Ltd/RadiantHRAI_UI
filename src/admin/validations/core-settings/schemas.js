@@ -40,6 +40,13 @@ export const entitySchema = z
     }
   });
 
+export const structureChildSchema = z.object({
+  name: z.string().trim().min(2, 'Enter a name.'),
+  code: z.string().trim().min(2, 'Enter a code.'),
+  head: z.string().trim().optional(),
+  active: z.boolean(),
+});
+
 export const gstinSchema = z.object({
   gstin: z
     .string()
@@ -60,12 +67,17 @@ export const departmentSchema = z.object({
   code: z.string().trim().min(2, 'Enter a department code.'),
 });
 
+const designationSalarySchema = z.preprocess(
+  (value) => (typeof value === 'string' ? value.replace(/,/g, '') : value),
+  z.coerce.number().positive('Enter a positive salary amount.'),
+);
+
 export const designationSchema = z
   .object({
     name: z.string().trim().min(2, 'Enter a designation name.'),
     code: z.string().trim().min(2, 'Enter a designation code.'),
-    minimum: z.coerce.number().positive('Enter a positive salary amount.'),
-    maximum: z.coerce.number().positive('Enter a positive salary amount.'),
+    minimum: designationSalarySchema,
+    maximum: designationSalarySchema,
   })
   .refine((value) => value.maximum >= value.minimum, {
     path: ['maximum'],
