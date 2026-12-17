@@ -45,7 +45,7 @@ stages:
               VITE_APP_NAME: 'RadiantHRAI'
               VITE_API_BASE_URL: 'https://aiapi.radianthr.in/api'
               VITE_LOGIN_ENABLED: 'true'
-              VITE_MICROSOFT_SSO_ENABLED: 'false'
+              VITE_MICROSOFT_SSO_ENABLED: 'true'
 
           - task: PowerShell@2
             displayName: Validate React Build
@@ -62,6 +62,10 @@ stages:
 
                 if (!(Test-Path "$dist\web.config")) {
                     throw "React web.config not found!"
+                }
+
+                if (!(Test-Path "$dist\redirect.html")) {
+                    throw "Microsoft SSO redirect.html not found!"
                 }
 
                 Write-Host "React build validation successful."
