@@ -16,6 +16,8 @@ import SetupCompletePage from '@/admin/feature/core-settings/pages/SetupComplete
 import {
   FirstLoginPage,
   GstinStepPage,
+  ConfirmOrganizationPage,
+  OrganizationDonePage,
   SetupOverviewRoute,
 } from '@/admin/feature/core-settings/pages/OrganizationSetupPages';
 import { organizationUnits, setupSteps } from '@/admin/feature/core-settings/data/coreSettingsData';
@@ -105,6 +107,74 @@ describe('Core Settings screens', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: /Upload Excel or CSV/ }));
     expect(screen.getByRole('status')).toHaveTextContent('not available in this preview');
+  });
+
+  it('locks other setup tabs on the welcome screen until the organization preview is completed', async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={['/core-settings/setup']}>
+        <Routes>
+          <Route element={<CoreSettingsLayout />}>
+            <Route path="/core-settings/setup" element={<SetupOverviewRoute />} />
+            <Route path="/core-settings/organization/gstin" element={<GstinStepPage />} />
+            <Route
+              path="/core-settings/organization/confirm"
+              element={<ConfirmOrganizationPage />}
+            />
+            <Route path="/core-settings/organization/done" element={<OrganizationDonePage />} />
+            <Route path="/core-settings/company-profile" element={<h1>Company profile</h1>} />
+          </Route>
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    const navigation = screen.getByRole('navigation', { name: 'Core settings sections' });
+    expect(within(navigation).getByRole('link', { name: 'Setup overview' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    for (const name of [
+      'Company profile',
+      'Entities',
+      'Departments',
+      'Designations',
+      'Countries and states',
+    ]) {
+      const tab = within(navigation).getByRole('button', { name });
+      expect(tab).toBeDisabled();
+      await user.click(tab);
+      expect(within(navigation).queryByRole('link', { name })).not.toBeInTheDocument();
+    }
+    expect(screen.getByRole('heading', { name: "Let's set up your organization" })).toBeVisible();
+
+    await user.click(screen.getByRole('button', { name: 'Add organization' }));
+    expect(screen.getByLabelText('Step 1 of 3').querySelectorAll('.is-complete')).toHaveLength(0);
+    await user.click(screen.getByRole('button', { name: 'No GSTIN? Enter details manually' }));
+    expect(screen.getByLabelText('Step 2 of 3').querySelectorAll('.is-complete')).toHaveLength(1);
+    await user.type(screen.getByLabelText(/Organization name/), 'Preview Company');
+    await user.type(screen.getByLabelText(/Short name/), 'PREV');
+    await user.selectOptions(screen.getByLabelText(/Industry type/), 'information-technology');
+    await user.click(screen.getByRole('button', { name: 'Create organization' }));
+    const progress = await screen.findByLabelText('Step 3 of 3');
+    expect(progress.querySelectorAll('.is-complete')).toHaveLength(2);
+    expect(within(progress).getByText('Done')).toHaveAttribute('aria-current', 'step');
+    expect(screen.getByText('Your progress is not saved in this preview.')).toBeVisible();
+    await user.click(await screen.findByRole('button', { name: 'Go to setup overview' }));
+
+    const unlockedNavigation = screen.getByRole('navigation', { name: 'Core settings sections' });
+    for (const name of [
+      'Company profile',
+      'Entities',
+      'Departments',
+      'Designations',
+      'Countries and states',
+    ]) {
+      expect(
+        within(unlockedNavigation).getByRole('link', { name: new RegExp(`^${name}`) }),
+      ).toHaveAttribute('href');
+    }
+    await user.click(within(unlockedNavigation).getByRole('link', { name: /^Company profile/ }));
+    expect(screen.getByRole('heading', { name: 'Company profile' })).toBeVisible();
   });
 
   it.each([

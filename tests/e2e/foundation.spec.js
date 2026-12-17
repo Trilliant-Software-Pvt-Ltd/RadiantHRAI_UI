@@ -378,6 +378,58 @@ test('opens appearance settings and applies personal preferences', async ({ page
     .getByRole('button', { name: 'Home' })
     .click();
   await expect(page).toHaveURL(/\/core-settings\/setup$/);
+  const initialSetupNavigation = page.getByRole('navigation', { name: 'Core settings sections' });
+  for (const section of [
+    'Company profile',
+    'Entities',
+    'Departments',
+    'Designations',
+    'Countries and states',
+  ]) {
+    await expect(initialSetupNavigation.getByRole('button', { name: section })).toBeDisabled();
+  }
+  await page.setViewportSize({ width: 800, height: 900 });
+  await page.getByRole('button', { name: 'Add organization' }).click();
+  await page.getByRole('button', { name: 'No GSTIN? Enter details manually' }).click();
+  const checkConfirmAlignment = async () => {
+    for (const [first, second] of [
+      ['Organization name', 'Short name'],
+      ['Industry type', 'Established date'],
+    ]) {
+      const [firstBox, secondBox] = await Promise.all([
+        page.getByLabel(first, { exact: false }).boundingBox(),
+        page.getByLabel(second, { exact: false }).boundingBox(),
+      ]);
+      expect(Math.abs(firstBox.y - secondBox.y)).toBeLessThan(1);
+    }
+  };
+  await checkConfirmAlignment();
+  await page.getByRole('button', { name: 'Create organization' }).click();
+  await expect(page.getByLabel('Industry type', { exact: false })).toHaveAttribute(
+    'aria-invalid',
+    'true',
+  );
+  await checkConfirmAlignment();
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await checkConfirmAlignment();
+  await page.getByLabel('Organization name', { exact: false }).fill('Preview Organization');
+  await page.getByLabel('Short name', { exact: false }).fill('PREV');
+  await page.getByLabel('Industry type', { exact: false }).selectOption('information-technology');
+  await page.getByRole('button', { name: 'Create organization' }).click();
+  const doneCard = page.locator('.core-wizard-card--success');
+  const doneProgress = page.getByRole('navigation', { name: 'Step 3 of 3' });
+  await expect(doneProgress.locator('.is-complete')).toHaveCount(2);
+  await expect(doneProgress.locator('[aria-current="step"]')).toContainText('Done');
+  await expect(doneCard.locator('.core-done-mark')).toHaveCSS(
+    'background-color',
+    'rgb(229, 246, 238)',
+  );
+  expect((await doneCard.boundingBox()).width).toBe(740);
+  await expect(page.getByText('Your progress is not saved in this preview.')).toBeVisible();
+  await page.setViewportSize({ width: 320, height: 900 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.getByRole('button', { name: 'Go to setup overview' }).click();
   await page
     .getByRole('navigation', { name: 'Core settings sections' })
     .getByRole('link', { name: 'Designations' })
@@ -519,7 +571,10 @@ test('signs in only after a successful login response', async ({ page }) => {
       'font-size',
       setupNavFont,
     );
-    await expect(page.locator('.core-wizard-card h1')).toHaveCSS('font-size', '30px');
+    await expect(page.locator('.core-wizard-card h1')).toHaveCSS(
+      'font-size',
+      step === 3 ? '18px' : '30px',
+    );
     await expect(page.locator('.core-wizard-card > p').first()).toHaveCSS('font-size', '14px');
     await expect(page.locator('.core-topbar')).toContainText('Add organization');
     await expect(page.getByRole('button', { name: 'Exit setup' })).toBeVisible();
