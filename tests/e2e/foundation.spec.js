@@ -18,12 +18,19 @@ test('shows the designed login screen without submitting credentials', async ({ 
     page.getByRole('textbox', { name: /Work Email \/ User Name \/ Login ID/ }),
   );
   await expectFieldHeight(page.getByLabel(/^Password/));
+  await expect(page.getByRole('button', { name: 'Show password' }).locator('svg path')).toHaveCount(
+    1,
+  );
   await page.getByRole('button', { name: 'Show password' }).click();
   await expect(page.getByLabel(/^Password/)).toHaveAttribute('type', 'text');
+  await expect(page.getByRole('button', { name: 'Hide password' }).locator('svg path')).toHaveCount(
+    2,
+  );
   await page.getByRole('button', { name: 'Hide password' }).click();
+  await expect(page.getByLabel(/^Password/)).toHaveAttribute('type', 'password');
   await expect(page.getByLabel(/Keep me signed in/)).toBeDisabled();
-  await page.getByRole('button', { name: 'Google', exact: true }).click();
-  await expect(page.getByRole('status')).toContainText('Google sign-in is not available yet.');
+  await page.getByRole('button', { name: 'Microsoft', exact: true }).click();
+  await expect(page.getByRole('status')).toContainText('Microsoft sign-in is not available yet.');
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page.getByText('Enter your username.')).toBeVisible();
   await expect(page.getByText('Enter your password.')).toBeVisible();
@@ -32,6 +39,52 @@ test('shows the designed login screen without submitting credentials', async ({ 
     page.getByRole('textbox', { name: /Work Email \/ User Name \/ Login ID/ }),
   ).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('switches between mobile and company sign-in without submitting an unverified mobile login', async ({
+  page,
+}) => {
+  const posts = [];
+  page.on('request', (request) => {
+    if (request.method() === 'POST') posts.push(request.url());
+  });
+  await page.goto('/login');
+  await page.getByRole('button', { name: 'Mobile', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Mobile', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  const mobile = page.getByRole('textbox', { name: 'Mobile' });
+  await expect(mobile).toHaveAttribute('type', 'tel');
+  await expect(mobile).toHaveAttribute('inputmode', 'numeric');
+  await mobile.pressSequentially('a1b2');
+  await expect(mobile).toHaveValue('12');
+  await mobile.fill('9a8-7');
+  await expect(mobile).toHaveValue('987');
+  await mobile.clear();
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page.getByText('Enter your mobile number.')).toBeVisible();
+  await mobile.fill('9876543210');
+  await page.getByLabel(/^Password/).fill('example');
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page.getByRole('status')).toContainText('Mobile sign-in is not available yet.');
+  expect(posts).toEqual([]);
+
+  await page.getByRole('button', { name: 'Company SSO', exact: true }).click();
+  await expect(
+    page.getByRole('textbox', { name: /Work Email \/ User Name \/ Login ID/ }),
+  ).toHaveValue('');
+  await page
+    .getByRole('textbox', { name: /Work Email \/ User Name \/ Login ID/ })
+    .fill('person@example.test');
+  await expect(
+    page.getByRole('textbox', { name: /Work Email \/ User Name \/ Login ID/ }),
+  ).toHaveValue('person@example.test');
+  await expect(page.getByRole('button', { name: 'Company SSO', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(page.getByRole('status')).toHaveCount(0);
 });
 
 test('fits desktop login, validation errors and notices without scrolling', async ({ page }) => {
@@ -45,7 +98,7 @@ test('fits desktop login, validation errors and notices without scrolling', asyn
     await page.getByRole('button', { name: 'Sign in', exact: true }).click();
     await expect(page.getByText('Enter your username.')).toBeVisible();
     await expect(page.getByText('Enter your password.')).toBeVisible();
-    await page.getByRole('button', { name: 'Google', exact: true }).click();
+    await page.getByRole('button', { name: 'Microsoft', exact: true }).click();
     await expect(page.getByRole('status')).toBeVisible();
 
     expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(

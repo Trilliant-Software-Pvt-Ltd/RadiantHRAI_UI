@@ -18,9 +18,14 @@ const loginSchema = z.object({
   password: z.string().min(1, 'Enter your password.'),
 });
 
+const mobileLoginSchema = loginSchema.extend({
+  username: z.string().min(1, 'Enter your mobile number.').regex(/^\d+$/, 'Enter only numbers.'),
+});
+
 export default function LoginPage() {
   const navigate = useNavigate();
   const login = useLogin();
+  const [loginMethod, setLoginMethod] = useState('company');
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [notice, setNotice] = useState('');
   const [loginError, setLoginError] = useState('');
@@ -34,7 +39,7 @@ export default function LoginPage() {
     resetField,
     formState: { errors },
   } = useForm({
-    resolver: zodResolver(loginSchema),
+    resolver: zodResolver(loginMethod === 'mobile' ? mobileLoginSchema : loginSchema),
   });
 
   const showUnavailableMessage = (feature) => {
@@ -44,6 +49,10 @@ export default function LoginPage() {
   const handleLogin = async (credentials) => {
     setNotice('');
     setLoginError('');
+    if (loginMethod === 'mobile') {
+      showUnavailableMessage('Mobile sign-in');
+      return;
+    }
     try {
       await login.mutateAsync(credentials);
       resetField('password');
@@ -53,6 +62,15 @@ export default function LoginPage() {
     } finally {
       login.reset();
     }
+  };
+
+  const selectLoginMethod = (method) => {
+    if (method !== loginMethod) {
+      resetField('username');
+      setLoginMethod(method);
+    }
+    setNotice('');
+    setLoginError('');
   };
 
   const openMfaPreview = () => {
@@ -82,14 +100,14 @@ export default function LoginPage() {
           <ThemeToggle />
           {!showRecovery && !mfaLoginId && !demoLoginId ? (
             <>
-              <span>New here?</span>
+              {/* <span>New here?</span>
               <button
                 type="button"
                 className="login-create"
                 onClick={() => showUnavailableMessage('Account creation')}
               >
                 Create account
-              </button>
+              </button> */}
             </>
           ) : null}
         </header>
@@ -104,14 +122,16 @@ export default function LoginPage() {
             <AuthenticatorPreview loginId={mfaLoginId} onBack={() => setMfaLoginId('')} />
           ) : showRecovery ? (
             <PasswordRecoveryPreview
-              initialEmail={getValues('username') || ''}
+              initialEmail={loginMethod === 'company' ? getValues('username') || '' : ''}
               onBack={() => setShowRecovery(false)}
             />
           ) : (
             <>
               <h1 id="login-heading">Sign in</h1>
               <p className="login-panel__subtitle">
-                Use your work email, user name or login ID to sign in.
+                {loginMethod === 'mobile'
+                  ? 'Use your mobile number to sign in.'
+                  : 'Use your work email, user name or login ID to sign in.'}
               </p>
 
               {loginError ? (
@@ -121,11 +141,26 @@ export default function LoginPage() {
               ) : null}
 
               <div className="login-providers" aria-label="Other sign-in options">
-                <button type="button" onClick={() => showUnavailableMessage('Google sign-in')}>
-                  <span className="login-google-mark" aria-hidden="true">
-                    G
-                  </span>{' '}
-                  Google
+                <button
+                  type="button"
+                  aria-pressed={loginMethod === 'mobile'}
+                  disabled={login.isPending}
+                  onClick={() => selectLoginMethod('mobile')}
+                >
+                  <svg viewBox="0 0 16 16" aria-hidden="true">
+                    <rect
+                      x="4"
+                      y="1"
+                      width="8"
+                      height="14"
+                      rx="1.5"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.2"
+                    />
+                    <path d="M7 12.5h2" stroke="currentColor" strokeWidth="1.2" />
+                  </svg>
+                  Mobile
                 </button>
                 <button type="button" onClick={() => showUnavailableMessage('Microsoft sign-in')}>
                   <span className="microsoft-mark" aria-hidden="true">
@@ -136,7 +171,12 @@ export default function LoginPage() {
                   </span>
                   Microsoft
                 </button>
-                <button type="button" onClick={() => showUnavailableMessage('Company SSO')}>
+                <button
+                  type="button"
+                  aria-pressed={loginMethod === 'company'}
+                  disabled={login.isPending}
+                  onClick={() => selectLoginMethod('company')}
+                >
                   <svg viewBox="0 0 16 16" aria-hidden="true">
                     <path
                       d="M8 1.5 13 3.4v4.1c0 3-2.1 5.3-5 6.9-2.9-1.6-5-3.9-5-6.9V3.4L8 1.5Z"
@@ -148,16 +188,28 @@ export default function LoginPage() {
                   Company SSO
                 </button>
               </div>
-              <div className="login-divider">
-                <span>or use your email</span>
-              </div>
+              <div className="login-divider">{/* <span>or use your email</span> */}</div>
 
               <form className="login-form" onSubmit={handleSubmit(handleLogin)} noValidate>
                 <TextInput
                   {...register('username')}
-                  label="Work Email / User Name / Login ID"
+                  label={loginMethod === 'mobile' ? 'Mobile' : 'Work Email / User Name / Login ID'}
                   required
-                  autoComplete="username"
+                  type={loginMethod === 'mobile' ? 'tel' : 'text'}
+                  inputMode={loginMethod === 'mobile' ? 'numeric' : undefined}
+                  autoComplete={loginMethod === 'mobile' ? 'tel' : 'username'}
+                  onInput={(event) => {
+                    if (loginMethod === 'mobile') {
+                      const input = event.currentTarget;
+                      const cursor = input.selectionStart;
+                      const value = input.value.replace(/\D/g, '');
+                      if (input.value !== value) {
+                        const position = input.value.slice(0, cursor).replace(/\D/g, '').length;
+                        input.value = value;
+                        input.setSelectionRange(position, position);
+                      }
+                    }
+                  }}
                   error={errors.username?.message}
                 />
                 <div className="login-password">
@@ -201,6 +253,9 @@ export default function LoginPage() {
                         stroke="currentColor"
                         strokeWidth="1.4"
                       />
+                      {passwordVisible ? (
+                        <path d="M3 3 17 17" stroke="currentColor" strokeWidth="1.6" />
+                      ) : null}
                     </svg>
                   </button>
                 </div>
@@ -218,12 +273,12 @@ export default function LoginPage() {
                   Preview 2FA
                 </button>
               </p>
-              <p className="login-signup">
+              {/* <p className="login-signup">
                 New to the platform?{' '}
                 <button type="button" onClick={() => showUnavailableMessage('Account creation')}>
                   Create an account
                 </button>
-              </p>
+              </p> */}
             </>
           )}
           {notice ? (
