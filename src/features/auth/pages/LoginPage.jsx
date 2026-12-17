@@ -10,6 +10,7 @@ import { ThemeToggle } from '@/shared/components/ui/ThemeToggle';
 import { AuthenticatorPreview } from '@/features/auth/pages/AuthenticatorPreview';
 import { PasswordRecoveryPreview } from '@/features/auth/pages/PasswordRecoveryPreview';
 import { useLogin } from '@/features/auth/hooks/useLogin';
+import { useMicrosoftLogin } from '@/features/auth/hooks/useMicrosoftLogin';
 
 import './login-page.css';
 
@@ -25,6 +26,7 @@ const mobileLoginSchema = loginSchema.extend({
 export default function LoginPage() {
   const navigate = useNavigate();
   const login = useLogin();
+  const microsoftLogin = useMicrosoftLogin();
   const [loginMethod, setLoginMethod] = useState('company');
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [notice, setNotice] = useState('');
@@ -80,6 +82,17 @@ export default function LoginPage() {
     setMfaLoginId(getValues('username').trim() || 'your account');
   };
 
+  const handleMicrosoftLogin = async () => {
+    setNotice('');
+    setLoginError('');
+    try {
+      await microsoftLogin.mutateAsync();
+      navigate('/core-settings/setup', { replace: true });
+    } catch (error) {
+      setLoginError(error.message || 'Microsoft sign-in failed. Please try again.');
+    }
+  };
+
   return (
     <main className="login-page">
       <section className="login-visual" aria-label="Trilliant Software">
@@ -113,20 +126,26 @@ export default function LoginPage() {
         </header>
 
         <div className="login-panel__content">
-          {demoLoginId ? (
-            <AuthenticatorPreview
-              loginId={demoLoginId}
-              onFinishDemo={() => navigate('/core-settings/setup', { replace: true })}
-            />
-          ) : mfaLoginId ? (
-            <AuthenticatorPreview loginId={mfaLoginId} onBack={() => setMfaLoginId('')} />
-          ) : showRecovery ? (
-            <PasswordRecoveryPreview
-              initialEmail={loginMethod === 'company' ? getValues('username') || '' : ''}
-              onBack={() => setShowRecovery(false)}
-            />
-          ) : (
-            <>
+          {demoLoginId
+            ? (
+                <AuthenticatorPreview
+                  loginId={demoLoginId}
+                  onFinishDemo={() => navigate('/core-settings/setup', { replace: true })}
+                />
+              )
+            : mfaLoginId
+              ? (
+                  <AuthenticatorPreview loginId={mfaLoginId} onBack={() => setMfaLoginId('')} />
+                )
+              : showRecovery
+                ? (
+                    <PasswordRecoveryPreview
+                      initialEmail={loginMethod === 'company' ? getValues('username') || '' : ''}
+                      onBack={() => setShowRecovery(false)}
+                    />
+                  )
+                : (
+                    <>
               <h1 id="login-heading">Sign in</h1>
               <p className="login-panel__subtitle">
                 {loginMethod === 'mobile'
@@ -162,7 +181,11 @@ export default function LoginPage() {
                   </svg>
                   Mobile
                 </button>
-                <button type="button" onClick={() => showUnavailableMessage('Microsoft sign-in')}>
+                <button
+                  type="button"
+                  onClick={handleMicrosoftLogin}
+                  disabled={microsoftLogin.isPending}
+                >
                   <span className="microsoft-mark" aria-hidden="true">
                     <i />
                     <i />
@@ -260,8 +283,8 @@ export default function LoginPage() {
                   </button>
                 </div>
                 <label className="login-remember" title="Persistent sign-in is not available">
-                  <input type="checkbox" disabled />
-                  Keep me signed in on this device <span>(unavailable)</span>
+                  <input type="checkbox" disabled />{' '}
+                  Keep me signed in on this device{' '}<span>(unavailable)</span>
                 </label>
                 <Button className="login-submit" type="submit" loading={login.isPending}>
                   Sign in

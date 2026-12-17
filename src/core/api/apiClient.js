@@ -48,16 +48,35 @@ export function isTrustedApiDestination(config, gatewayBaseUrl = env.apiBaseUrl)
   return true;
 }
 
+export function isTrustedMicrosoftDestination(config, microsoftBaseUrl = env.microsoftApiBaseUrl) {
+  if (!microsoftBaseUrl || config?.authMode !== 'microsoft' || config?.method !== 'post') {
+    return false;
+  }
+
+  const base = new URL(microsoftBaseUrl);
+  if (base.username || base.password || base.search || base.hash) return false;
+  if (base.protocol !== 'https:' && !(base.protocol === 'http:' && base.hostname === 'localhost')) {
+    return false;
+  }
+
+  const expected = new URL(`${base.href.replace(/\/+$/, '')}/microsoft`);
+  const request = normalizeRequestUrl(config);
+  return request?.href === expected.href;
+}
+
 apiClient.interceptors.request.use((config) => {
   const { accessToken, state } = useAuthStore.getState();
-  if (!isTrustedApiDestination(config)) {
+  if (!isTrustedApiDestination(config) && !isTrustedMicrosoftDestination(config)) {
     throw new Error('Untrusted API destination.');
   }
 
-  if (config.authMode !== 'public' && state === 'authenticated' && accessToken) {
+  if (
+    !['public', 'microsoft'].includes(config.authMode) &&
+    state === 'authenticated' &&
+    accessToken
+  ) {
     config.headers.Authorization = `Bearer ${accessToken}`;
   }
-  delete config.authMode;
   config.headers['X-Correlation-ID'] =
     config.headers['X-Correlation-ID'] || crypto.randomUUID?.() || `${Date.now()}-${Math.random()}`;
 
@@ -69,7 +88,7 @@ apiClient.interceptors.response.use(
   (error) => {
     const normalized = normalizeApiError(error);
     if (
-      error?.config?.authMode !== 'public' &&
+      !['public', 'microsoft'].includes(error?.config?.authMode) &&
       normalized.status === 401 &&
       useAuthStore.getState().state === 'authenticated'
     ) {
