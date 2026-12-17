@@ -228,6 +228,11 @@ describe('Core Settings screens', () => {
     const sectionNavigation = screen.getByRole('navigation', { name: 'Company profile sections' });
     const branding = within(sectionNavigation).getByRole('link', { name: 'Branding' });
     expect(branding).toHaveAttribute('aria-current', 'location');
+    expect(screen.getByLabelText('Phone number')).toBeInTheDocument();
+    expect(screen.getByLabelText('Email')).toBeInTheDocument();
+    expect(screen.getByLabelText('Website')).toBeInTheDocument();
+    expect(screen.queryByLabelText('LinkedIn')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Instagram')).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
     await waitFor(() => {
