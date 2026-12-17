@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isTrustedApiDestination } from '@/core/api/apiClient';
+import { isTrustedApiDestination, isTrustedMicrosoftDestination } from '@/core/api/apiClient';
 
 const gateway = 'https://aiapi.radianthr.in/api';
 
@@ -22,5 +22,19 @@ describe('trusted API destinations', () => {
     expect(() =>
       isTrustedApiDestination({ url: '//example.com/api', baseURL: gateway }, gateway),
     ).toThrow('Protocol-relative URLs');
+  });
+
+  it('only allows the explicitly configured Microsoft redemption endpoint for SSO requests', () => {
+    const base = 'https://localhost:44302/api/Login';
+    const request = {
+      url: `${base}/microsoft`,
+      method: 'post',
+      authMode: 'microsoft',
+    };
+    expect(isTrustedMicrosoftDestination(request, base)).toBe(true);
+    expect(isTrustedMicrosoftDestination({ ...request, authMode: 'public' }, base)).toBe(false);
+    expect(isTrustedMicrosoftDestination({ ...request, method: 'get' }, base)).toBe(false);
+    expect(isTrustedMicrosoftDestination({ ...request, url: `${base}/other` }, base)).toBe(false);
+    expect(isTrustedMicrosoftDestination(request, 'https://example.test/api/Login')).toBe(false);
   });
 });

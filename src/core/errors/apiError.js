@@ -5,6 +5,7 @@ export class AppError extends Error {
     message = 'Something went wrong.',
     fieldErrors = {},
     correlationId = null,
+    wwwAuthenticate = null,
   } = {}) {
     super(message);
     this.name = 'AppError';
@@ -12,6 +13,7 @@ export class AppError extends Error {
     this.code = code;
     this.fieldErrors = fieldErrors;
     this.correlationId = correlationId;
+    this.wwwAuthenticate = wwwAuthenticate;
   }
 }
 
@@ -56,5 +58,6 @@ export function normalizeApiError(error) {
         : messages[status] || 'Something went wrong.',
     fieldErrors,
     correlationId,
+    wwwAuthenticate: response?.headers?.['www-authenticate'] || null,
   });
 }
