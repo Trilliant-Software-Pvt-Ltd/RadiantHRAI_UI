@@ -4,6 +4,7 @@ import { AuthGuard } from '@/app/guards/AuthGuard';
 import { MfaGuard } from '@/app/guards/MfaGuard';
 
 const LoginPage = lazy(() => import('@/features/auth/pages/LoginPage'));
+const AppearancePage = lazy(() => import('@/features/appearance/pages/AppearancePage'));
 const MfaPage = lazy(() => import('@/features/auth/pages/MfaPage'));
 const AdminLayout = lazy(() => import('@/workspaces/admin/AdminLayout'));
 const EmployeeLayout = lazy(() => import('@/workspaces/employee/EmployeeLayout'));
@@ -83,6 +84,7 @@ export function AppRoutes() {
             <Route path="/me" element={<Navigate to="/core-settings/setup" replace />} />
           </Route>
           <Route element={<CoreSettingsLayout />}>
+            <Route path="/settings/appearance" element={<AppearancePage />} />
             <Route path="/core-settings" element={<Navigate to="/core-settings/setup" replace />} />
             <Route path="/core-settings/setup" element={<SetupOverviewRoute />} />
             <Route path="/core-settings/company-profile" element={<CompanyProfilePage />} />

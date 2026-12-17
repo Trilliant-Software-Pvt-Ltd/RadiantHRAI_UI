@@ -133,6 +133,22 @@
   --ai-soft: rgb(155 123 255 / 15%);
 }
 
+[data-increase-contrast='true'] {
+  --text-2: #202b3d;
+  --text-3: #34425a;
+  --text-4: #526178;
+  --border: #a0adbf;
+  --border-strong: #76869d;
+}
+
+[data-color-mode='dark'][data-increase-contrast='true'] {
+  --text-2: #e0e7f4;
+  --text-3: #c3cee0;
+  --text-4: #a4b1c8;
+  --border: #6a7c9a;
+  --border-strong: #91a2bc;
+}
+
 @media (prefers-color-scheme: dark) {
   :root:not([data-color-mode='light']):not([data-color-mode='dark']) {
     color-scheme: dark;

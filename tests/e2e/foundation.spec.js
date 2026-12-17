@@ -219,6 +219,99 @@ test('previews authenticator 2FA separately without authenticating', async ({ pa
   await expect(page).toHaveURL(/\/login$/);
 });
 
+test('opens appearance settings and applies personal preferences', async ({ page }) => {
+  await page.route('**/api/auth/login', async (route) => {
+    if (route.request().method() === 'OPTIONS') {
+      await route.fulfill({
+        status: 204,
+        headers: {
+          'Access-Control-Allow-Origin': '*',
+          'Access-Control-Allow-Methods': 'POST',
+          'Access-Control-Allow-Headers': 'content-type,x-correlation-id',
+        },
+      });
+      return;
+    }
+    await route.fulfill({
+      status: 200,
+      headers: { 'Access-Control-Allow-Origin': '*' },
+      json: {
+        Status: 200,
+        Token: 'test-token',
+        User: { EmployeeID: 42, EmployeeName: 'Test User' },
+      },
+    });
+  });
+  await page.goto('/settings/appearance');
+  await expect(page).toHaveURL(/\/login$/);
+  await page.getByRole('textbox', { name: /Work Email \/ User Name \/ Login ID/ }).fill('test');
+  await page.getByLabel(/^Password/).fill('example');
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await page.getByRole('button', { name: 'Continue to workspace' }).click();
+  await page.getByRole('button', { name: 'Account menu' }).click();
+  await page.getByRole('button', { name: 'More appearance settings' }).click();
+  await expect(page).toHaveURL(/\/settings\/appearance$/);
+  await expect(page.getByRole('heading', { name: 'Appearance', exact: true })).toBeVisible();
+  await expect(page.locator('.core-topbar')).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Application areas' })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Core settings sections' })).toBeVisible();
+  await page.getByRole('radio', { name: /^Dark/ }).check();
+  await expect(page.locator('html')).toHaveAttribute('data-color-mode', 'dark');
+  await page.getByRole('radio', { name: /^Teal/ }).check();
+  await expect(page.locator('html')).toHaveAttribute('data-color-theme', 'teal');
+  await page.getByText('Increase contrast', { exact: true }).click();
+  await page.getByText('Reduce motion', { exact: true }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-increase-contrast', 'true');
+  await expect(page.locator('html')).toHaveAttribute('data-reduce-motion', 'true');
+  expect(
+    await page.evaluate(() => [
+      localStorage.getItem('radianthr-color-mode'),
+      localStorage.getItem('radianthr-color-theme'),
+      localStorage.getItem('radianthr-increase-contrast'),
+      localStorage.getItem('radianthr-reduce-motion'),
+    ]),
+  ).toEqual(['dark', 'teal', 'true', 'true']);
+  await expect(page.getByRole('button', { name: 'Reset to organization default' })).toBeDisabled();
+  await expect(page.getByRole('combobox', { name: 'Default mode' })).toBeDisabled();
+  await page.getByRole('button', { name: 'Save and continue' }).click();
+  await expect(page.getByRole('status')).toContainText('Preview only');
+  await page.setViewportSize({ width: 320, height: 700 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await page.getByRole('button', { name: 'Back to previous page' }).click();
+  await expect(page).toHaveURL(/\/core-settings\/setup$/);
+  await page.getByRole('button', { name: 'Account menu' }).click();
+  await page.getByRole('button', { name: 'More appearance settings' }).click();
+  await expect(page.getByRole('radio', { name: /^Dark/ })).toBeChecked();
+  await expect(page.getByRole('radio', { name: /^Teal/ })).toBeChecked();
+  await expect(page.getByRole('switch', { name: 'Increase contrast' })).toBeChecked();
+  await expect(page.getByRole('switch', { name: 'Reduce motion' })).toBeChecked();
+  await page.getByRole('radio', { name: /^Light/ }).check();
+  await expect(page.locator('html')).toHaveAttribute('data-color-mode', 'light');
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.getByRole('radio', { name: /^Match system/ }).check();
+  await expect(page.locator('html')).toHaveAttribute('data-color-mode', 'dark');
+  await page.emulateMedia({ colorScheme: 'light' });
+  await expect(page.locator('html')).toHaveAttribute('data-color-mode', 'light');
+  await page
+    .getByRole('navigation', { name: 'Core settings sections' })
+    .getByRole('link', { name: 'Entities' })
+    .click();
+  await expect(page).toHaveURL(/\/core-settings\/entities$/);
+  await page.getByRole('button', { name: 'Account menu' }).click();
+  await page.getByRole('button', { name: 'More appearance settings' }).click();
+  await page.getByRole('button', { name: 'Account menu' }).click();
+  await page.getByRole('button', { name: 'More appearance settings' }).click();
+  await page.getByRole('button', { name: 'Back to previous page' }).click();
+  await expect(page).toHaveURL(/\/core-settings\/entities$/);
+  await page.getByRole('button', { name: 'Account menu' }).click();
+  await page.getByRole('button', { name: 'More appearance settings' }).click();
+  await page
+    .getByRole('navigation', { name: 'Application areas' })
+    .getByRole('button', { name: 'Home' })
+    .click();
+  await expect(page).toHaveURL(/\/core-settings\/setup$/);
+});
+
 test('signs in only after a successful login response', async ({ page }) => {
   let loginRequests = 0;
   await page.route('**/api/auth/login', async (route) => {
