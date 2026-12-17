@@ -2,9 +2,9 @@ import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { colorThemes, useThemeStore } from '@/core/theme/themeStore';
 import { Checkbox } from '@/shared/components/forms/Checkbox';
+import { RadioInput } from '@/shared/components/forms/RadioGroup';
 import { Select } from '@/shared/components/forms/Select';
 import { ToggleSwitch } from '@/shared/components/forms/ToggleSwitch';
-import { AICopilotButton } from '@/shared/components/ui/AICopilotButton';
 import { Button } from '@/shared/components/ui/Button';
 import { StatusChip } from '@/shared/components/ui/StatusChip';
 import { Tabs } from '@/shared/components/ui/Tabs';
@@ -125,8 +125,7 @@ export default function AppearancePage() {
                 color={themes[colorTheme].color}
               />
               <span className="appearance-choice__title">
-                <input
-                  type="radio"
+                <RadioInput
                   name="appearance-mode"
                   checked={preference === item.value}
                   onChange={() => setMode(item.value)}
@@ -158,9 +157,8 @@ export default function AppearancePage() {
             >
               <ThemePreview mode={mode} color={themes[theme.value].color} />
               <span className="appearance-choice__title">
-                <input
+                <RadioInput
                   className="appearance-color-radio"
-                  type="radio"
                   name="appearance-color"
                   checked={colorTheme === theme.value}
                   onChange={() => setColorTheme(theme.value)}
@@ -273,7 +271,6 @@ export default function AppearancePage() {
           <ToggleSwitch label="Allow dark mode" disabled />
         </div>
       </section>
-      <AICopilotButton className="appearance-copilot" onClick={showPreviewNotice} />
       {notice ? (
         <p className="appearance-notice" role="status">
           {notice}

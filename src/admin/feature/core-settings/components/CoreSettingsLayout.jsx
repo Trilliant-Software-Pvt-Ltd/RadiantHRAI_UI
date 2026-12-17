@@ -1,13 +1,16 @@
-import { useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Icon } from '@iconify/react';
 import rocket from '@iconify-icons/lucide/rocket';
+import settings from '@iconify-icons/lucide/settings';
 import trophy from '@iconify-icons/lucide/trophy';
 import x from '@iconify-icons/lucide/x';
 import { AppTopBar } from '@/shared/components/navigation/AppTopBar';
 import { AccountMenu } from '@/shared/components/navigation/AccountMenu';
 import { SideNavigation } from '@/shared/components/navigation/SideNavigation';
 import { ThemeToggle } from '@/shared/components/ui/ThemeToggle';
+import { AICopilotButton } from '@/shared/components/ui/AICopilotButton';
+import { StatusChip } from '@/shared/components/ui/StatusChip';
 import { SearchInput } from '@/shared/components/forms/SearchInput';
 import { setupSteps } from '@/admin/feature/core-settings/data/coreSettingsData';
 import { useAuthStore } from '@/core/auth/authStore';
@@ -98,10 +101,35 @@ const settingsNavigation = [
   },
 ];
 
+function CopilotPreview() {
+  const [noticeOpen, setNoticeOpen] = useState(false);
+
+  return (
+    <>
+      {noticeOpen ? (
+        <div className="core-copilot-notice">
+          <span role="status">AI Copilot is not available in this preview.</span>
+          <button
+            type="button"
+            aria-label="Dismiss AI Copilot notice"
+            onClick={() => setNoticeOpen(false)}
+          >
+            <Icon icon={x} aria-hidden="true" />
+          </button>
+        </div>
+      ) : null}
+      <AICopilotButton onClick={() => setNoticeOpen(true)} />
+    </>
+  );
+}
+
 export default function CoreSettingsLayout() {
   const [organizationMenuOpen, setOrganizationMenuOpen] = useState(false);
   const [showSetupPreview, setShowSetupPreview] = useState(false);
   const [headerNotice, setHeaderNotice] = useState('');
+  const organizationButtonRef = useRef(null);
+  const organizationMenuRef = useRef(null);
+  const organizationMenuId = useId();
   const location = useLocation();
   const navigate = useNavigate();
   const user = useAuthStore((state) => state.user);
@@ -118,6 +146,32 @@ export default function CoreSettingsLayout() {
     location.pathname === '/core-settings/first-login' ||
     (location.pathname === '/core-settings/setup' && !showSetupPreview);
   const onboardingLayout = isWizardRoute || isWelcomeRoute;
+
+  useEffect(() => {
+    if (!organizationMenuOpen) return undefined;
+    const handlePointer = (event) => {
+      if (
+        !organizationButtonRef.current?.contains(event.target) &&
+        !organizationMenuRef.current?.contains(event.target)
+      ) {
+        setOrganizationMenuOpen(false);
+      }
+    };
+    const handleKey = (event) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setOrganizationMenuOpen(false);
+        organizationButtonRef.current?.focus();
+      }
+    };
+    document.addEventListener('pointerdown', handlePointer);
+    document.addEventListener('keydown', handleKey);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointer);
+      document.removeEventListener('keydown', handleKey);
+    };
+  }, [organizationMenuOpen]);
+
   const accountMenu = (
     <AccountMenu
       name={user?.name}
@@ -157,10 +211,10 @@ export default function CoreSettingsLayout() {
           leading={
             <div className="core-topbar__wizard-title">
               <strong>Add organization</strong>
-              <span className="core-pill core-pill--warning">
+              <StatusChip variant="warning">
                 <Icon icon={trophy} aria-hidden="true" />
                 Earn your first badge: Identity set
-              </span>
+              </StatusChip>
             </div>
           }
           actions={
@@ -207,6 +261,9 @@ export default function CoreSettingsLayout() {
           onOrganizationClick={
             isWelcomeRoute ? undefined : () => setOrganizationMenuOpen((open) => !open)
           }
+          organizationButtonRef={organizationButtonRef}
+          organizationMenuOpen={organizationMenuOpen}
+          organizationMenuId={organizationMenuId}
           chevronIcon={<span className="core-chevron" />}
           search={
             <SearchInput
@@ -242,20 +299,7 @@ export default function CoreSettingsLayout() {
                 </svg>
               </button>
               <button className="core-icon-button" type="button" aria-label="Settings">
-                <svg
-                  className="core-header-icon"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.7"
-                  aria-hidden="true"
-                >
-                  <circle cx="12" cy="12" r="3" />
-                  <path
-                    d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-1.86 1.86-.06-.06a1.7 1.7 0 0 0-2.88 1.2V20h-2.63v-.08a1.7 1.7 0 0 0-3.4 0V20H6.34v-.08a1.7 1.7 0 0 0-2.88-1.2l-.06.06-1.86-1.86.06-.06A1.7 1.7 0 0 0 .4 14H.32v-2.63H.4a1.7 1.7 0 0 0 1.2-2.88l-.06-.06L3.4 6.57l.06.06a1.7 1.7 0 0 0 2.88-1.2v-.08h2.63v.08a1.7 1.7 0 0 0 3.4 0v-.08H15v.08a1.7 1.7 0 0 0 2.88 1.2l.06-.06 1.86 1.86-.06.06a1.7 1.7 0 0 0 1.2 2.88h.08V14h-.08a1.7 1.7 0 0 0-1.54 1Z"
-                    transform="translate(1 0)"
-                  />
-                </svg>
+                <Icon icon={settings} className="core-header-icon" aria-hidden="true" />
               </button>
               {!isWelcomeRoute ? <ThemeToggle className="core-theme-toggle" /> : null}
             </>
@@ -263,7 +307,13 @@ export default function CoreSettingsLayout() {
           profile={accountMenu}
         >
           {organizationMenuOpen && !isWelcomeRoute ? (
-            <div className="core-org-menu" role="menu" aria-label="Organizations">
+            <div
+              ref={organizationMenuRef}
+              id={organizationMenuId}
+              className="core-org-menu"
+              role="menu"
+              aria-label="Organizations"
+            >
               <p className="core-org-menu__caption">SWITCH ORGANIZATION</p>
               <button type="button" role="menuitem" onClick={() => setOrganizationMenuOpen(false)}>
                 <span className="core-organization-mark">NW</span>
@@ -276,7 +326,10 @@ export default function CoreSettingsLayout() {
               <button
                 type="button"
                 role="menuitem"
-                onClick={() => navigate('/core-settings/first-login')}
+                onClick={() => {
+                  setOrganizationMenuOpen(false);
+                  navigate('/core-settings/first-login');
+                }}
               >
                 <span aria-hidden="true">＋</span>
                 <span>
@@ -344,6 +397,7 @@ export default function CoreSettingsLayout() {
           <Outlet context={{ showSetupPreview, setShowSetupPreview }} />
         </main>
       </div>
+      <CopilotPreview key={location.pathname} />
     </div>
   );
 }

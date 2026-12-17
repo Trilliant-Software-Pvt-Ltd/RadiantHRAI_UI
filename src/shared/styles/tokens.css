@@ -58,6 +58,8 @@
   --ai: #6d3fd8;
   --ai-soft: #f1ebff;
   --ai-text: #5b2fc4;
+  --status-info-text: #1f3f99;
+  --status-neutral-background: #eef1f6;
   --teal: #0f8783;
   --pink: #b8306f;
 
@@ -131,6 +133,12 @@
   --warning-soft: rgb(247 178 59 / 15%);
   --danger-soft: rgb(255 107 107 / 15%);
   --ai-soft: rgb(155 123 255 / 15%);
+  --status-info-text: #a4bbff;
+  --status-neutral-background: var(--surface-2);
+  --status-success-text: #83e0ae;
+  --status-warning-text: #ffd28b;
+  --status-ai-text: #cbb7ff;
+  --status-danger-text: #ff9a9a;
 }
 
 [data-increase-contrast='true'] {
@@ -167,5 +175,11 @@
     --warning-soft: rgb(247 178 59 / 15%);
     --danger-soft: rgb(255 107 107 / 15%);
     --ai-soft: rgb(155 123 255 / 15%);
+    --status-info-text: #a4bbff;
+    --status-neutral-background: var(--surface-2);
+    --status-success-text: #83e0ae;
+    --status-warning-text: #ffd28b;
+    --status-ai-text: #cbb7ff;
+    --status-danger-text: #ff9a9a;
   }
 }

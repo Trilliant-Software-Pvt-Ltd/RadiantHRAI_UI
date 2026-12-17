@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 
 import { TextInput } from '@/shared/components/forms/TextInput';
+import { Checkbox } from '@/shared/components/forms/Checkbox';
 import { Button } from '@/shared/components/ui/Button';
 import { ThemeToggle } from '@/shared/components/ui/ThemeToggle';
 import { AuthenticatorPreview } from '@/features/auth/pages/AuthenticatorPreview';
@@ -286,10 +287,17 @@ export default function LoginPage() {
                     </svg>
                   </button>
                 </div>
-                <label className="login-remember" title="Persistent sign-in is not available">
-                  <input type="checkbox" disabled />{' '}
-                  Keep me signed in on this device{' '}<span>(unavailable)</span>
-                </label>
+                <div className="login-remember" title="Persistent sign-in is not available">
+                  <Checkbox
+                    disabled
+                    label={
+                      <>
+                        Keep me signed in on this device{' '}
+                        <span className="login-remember__unavailable">(unavailable)</span>
+                      </>
+                    }
+                  />
+                </div>
                 <Button className="login-submit" type="submit" loading={login.isPending}>
                   Sign in
                 </Button>

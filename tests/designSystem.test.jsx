@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { Checkbox } from '@/shared/components/forms/Checkbox';
+import { RadioGroup } from '@/shared/components/forms/RadioGroup';
 import { TextInput } from '@/shared/components/forms/TextInput';
 import { ToggleSwitch } from '@/shared/components/forms/ToggleSwitch';
 import { Button } from '@/shared/components/ui/Button';
@@ -50,6 +51,34 @@ describe('shared design-system components', () => {
     expect(screen.getByText('Done').tagName).toBe('SPAN');
     expect(screen.getByRole('checkbox', { name: 'Same address' })).toBeInTheDocument();
     expect(screen.getByRole('switch', { name: 'Notifications' })).toBeInTheDocument();
+  });
+
+  it('preserves choice selection, disabled states, and validation feedback', () => {
+    const onChange = vi.fn();
+    const options = [
+      { value: 'light', label: 'Light' },
+      { value: 'dark', label: 'Dark', disabled: true },
+    ];
+    const { rerender } = render(
+      <>
+        <Checkbox label="I agree" error="Agreement is required." />
+        <RadioGroup label="Mode" value="light" onChange={onChange} options={options} />
+        <ToggleSwitch label="Unavailable" disabled />
+      </>,
+    );
+
+    const checkbox = screen.getByRole('checkbox', { name: 'I agree' });
+    expect(checkbox).toHaveAccessibleDescription('Agreement is required.');
+    expect(checkbox).toHaveAttribute('aria-invalid', 'true');
+    fireEvent.click(checkbox);
+    expect(checkbox).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Light' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Dark' })).toBeDisabled();
+    expect(screen.getByRole('switch', { name: 'Unavailable' })).toBeDisabled();
+
+    rerender(<RadioGroup label="Mode" value="dark" onChange={onChange} options={options} />);
+    fireEvent.click(screen.getByRole('radio', { name: 'Light' }));
+    expect(onChange).toHaveBeenCalledWith('light', expect.anything());
   });
 
   it('reports selected section changes through the tabs callback', () => {

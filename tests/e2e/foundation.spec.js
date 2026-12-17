@@ -274,10 +274,57 @@ test('opens appearance settings and applies personal preferences', async ({ page
   await expect(page).toHaveURL(/\/settings\/appearance$/);
   await expect(page.getByRole('heading', { name: 'Appearance', exact: true })).toBeVisible();
   await expect(page.locator('.core-topbar')).toBeVisible();
+  const settingsIcon = page.getByRole('button', { name: 'Settings', exact: true }).locator('svg');
+  await expect(settingsIcon).toBeVisible();
+  await expect(settingsIcon).toHaveAttribute('aria-hidden', 'true');
+  await expect(settingsIcon).toHaveCSS('width', '18px');
+  await expect(settingsIcon).toHaveCSS('height', '18px');
   await expect(page.getByRole('navigation', { name: 'Application areas' })).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Core settings sections' })).toBeVisible();
+  await page.getByRole('radio', { name: /^Light/ }).check();
+  const controlSizes = await page.evaluate(() => {
+    const size = (element) => {
+      const { width, height } = element.getBoundingClientRect();
+      return [width, height];
+    };
+    return {
+      radio: size(document.querySelector('input[name="appearance-mode"]')),
+      checkbox: size(document.querySelector('.appearance-preview__row .choice-field__input')),
+      toggle: size(document.querySelector('.appearance-preview__row .toggle-field__track')),
+      chipHeight: size(document.querySelector('.appearance-preview__row .status-chip'))[1],
+    };
+  });
+  expect(controlSizes).toEqual({
+    radio: [16, 16],
+    checkbox: [16, 16],
+    toggle: [34, 20],
+    chipHeight: 22,
+  });
+  const previewCheckbox = page.getByRole('checkbox', { name: 'Same as registered' });
+  const previewToggle = page.getByRole('switch', { name: 'Auto-generate codes' });
+  await expect(previewCheckbox).toHaveCSS('background-color', 'rgb(42, 82, 190)');
+  await expect(page.locator('.appearance-preview__row .toggle-field__track')).toHaveCSS(
+    'background-color',
+    'rgb(42, 82, 190)',
+  );
+  await previewCheckbox.uncheck();
+  await page.getByText('Auto-generate codes', { exact: true }).click();
+  await expect(previewToggle).not.toBeChecked();
+  await expect(previewCheckbox).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+  await expect(page.locator('.appearance-preview__row .toggle-field__track')).toHaveCSS(
+    'background-color',
+    'rgb(211, 218, 230)',
+  );
+  await expect(page.locator('.appearance-preview__row .status-chip--success')).toHaveCSS(
+    'background-color',
+    'rgb(229, 246, 238)',
+  );
   await page.getByRole('radio', { name: /^Dark/ }).check();
   await expect(page.locator('html')).toHaveAttribute('data-color-mode', 'dark');
+  await expect(page.locator('.appearance-preview__row .status-chip--success')).toHaveCSS(
+    'color',
+    'rgb(131, 224, 174)',
+  );
   await page.getByRole('radio', { name: /^Teal/ }).check();
   await expect(page.locator('html')).toHaveAttribute('data-color-theme', 'teal');
   await page.getByText('Increase contrast', { exact: true }).click();
@@ -331,6 +378,58 @@ test('opens appearance settings and applies personal preferences', async ({ page
     .getByRole('button', { name: 'Home' })
     .click();
   await expect(page).toHaveURL(/\/core-settings\/setup$/);
+  await page
+    .getByRole('navigation', { name: 'Core settings sections' })
+    .getByRole('link', { name: 'Designations' })
+    .click();
+  for (const width of [320, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const [label, helper] of [
+      ['Age', 'Must be 18 or older. Leave blank for no limit.'],
+      ['Hiring budget per position', 'Must sit inside the salary range.'],
+    ]) {
+      const minimum = page.getByLabel(`${label} minimum`);
+      const maximum = page.getByLabel(`${label} maximum`);
+      const helperText = page.getByText(helper, { exact: true });
+      await expect(helperText).toHaveCount(1);
+      const [minimumBox, maximumBox, helperBox] = await Promise.all([
+        minimum.boundingBox(),
+        maximum.boundingBox(),
+        helperText.boundingBox(),
+      ]);
+      expect(helperBox.y).toBeGreaterThanOrEqual(
+        Math.max(minimumBox.y + minimumBox.height, maximumBox.y + maximumBox.height),
+      );
+    }
+  }
+  await page
+    .getByRole('navigation', { name: 'Core settings sections' })
+    .getByRole('link', { name: 'Departments' })
+    .click();
+  const subDepartments = page.locator('.core-department-subdepartments');
+  const positions = await subDepartments.evaluate((panel) => {
+    const cells = panel.querySelectorAll('tbody tr:first-child td');
+    const inputs = panel.querySelectorAll('.core-subdepartment-add input');
+    return [0, 1].map((index) => {
+      const cell = cells[index];
+      return {
+        cellStart:
+          cell.getBoundingClientRect().left + parseFloat(getComputedStyle(cell).paddingLeft),
+        inputStart: inputs[index].getBoundingClientRect().left,
+      };
+    });
+  });
+  for (const position of positions) {
+    expect(Math.abs(position.cellStart - position.inputStart)).toBeLessThan(1);
+  }
+  await expect(subDepartments.getByRole('cell', { name: 'Frontend', exact: true })).toHaveCSS(
+    'font-weight',
+    '600',
+  );
+  await page.setViewportSize({ width: 320, height: 900 });
+  await expect(subDepartments.getByLabel('New sub-department name')).toBeVisible();
+  await expect(subDepartments.getByLabel('Search employee')).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
 
 test('signs in only after a successful login response', async ({ page }) => {

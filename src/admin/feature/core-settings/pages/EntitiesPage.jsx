@@ -5,8 +5,9 @@ import { TextInput } from '@/shared/components/forms/TextInput';
 import { SearchInput } from '@/shared/components/forms/SearchInput';
 import { Select } from '@/shared/components/forms/Select';
 import { Checkbox } from '@/shared/components/forms/Checkbox';
+import { ToggleSwitch } from '@/shared/components/forms/ToggleSwitch';
 import { Button } from '@/shared/components/ui/Button';
-import { AICopilotButton } from '@/shared/components/ui/AICopilotButton';
+import { StatusChip } from '@/shared/components/ui/StatusChip';
 import { SetupProgress } from '@/admin/feature/core-settings/components/SetupProgress';
 import {
   operatingStates,
@@ -707,7 +708,7 @@ export default function EntitiesPage() {
           hint={`Optional. Receives approvals for this ${kindByForm[formKind].toLowerCase()}.`}
         />
       </div>
-      <Checkbox {...register('active')} className="core-active-toggle-input" label="Active" />
+      <ToggleSwitch {...register('active')} label="Active" />
       {formKind === 'subEntity' ? (
         <p className="core-field-hint">Cells unlock after you save.</p>
       ) : null}
@@ -866,7 +867,7 @@ export default function EntitiesPage() {
                       </div>
                       {isEditing ? (
                         <>
-                          <span className="core-pill core-pill--blue">Editing</span>
+                          <StatusChip variant="info">Editing</StatusChip>
                           <Button
                             size="small"
                             variant="text"
@@ -882,11 +883,9 @@ export default function EntitiesPage() {
                         </>
                       ) : (
                         <>
-                          <span
-                            className={`core-pill ${node.active === false ? 'core-pill--warning' : 'core-pill--success'}`}
-                          >
+                          <StatusChip variant={node.active === false ? 'warning' : 'success'}>
                             {node.active === false ? 'Inactive' : 'Active'}
-                          </span>
+                          </StatusChip>
                           <div className="core-structure-card__header-actions">
                             {isExpanded ? (
                               <>
@@ -1036,7 +1035,6 @@ export default function EntitiesPage() {
           </div>
         </div>
       </div>
-      <AICopilotButton onClick={() => setNotice('AI Copilot is not available in this preview.')} />
     </section>
   );
 }

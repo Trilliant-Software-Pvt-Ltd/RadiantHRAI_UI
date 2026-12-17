@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Checkbox } from '@/shared/components/forms/Checkbox';
@@ -8,8 +8,8 @@ import { TextInput } from '@/shared/components/forms/TextInput';
 import { Textarea } from '@/shared/components/forms/Textarea';
 import { ToggleSwitch } from '@/shared/components/forms/ToggleSwitch';
 import { Button } from '@/shared/components/ui/Button';
+import { StatusChip } from '@/shared/components/ui/StatusChip';
 import { AlertBanner } from '@/shared/components/ui/AlertBanner';
-import { AICopilotButton } from '@/shared/components/ui/AICopilotButton';
 import { DataTable } from '@/shared/components/tables/DataTable';
 import { PageHeader } from '@/shared/components/ui/PageHeader';
 import { Drawer } from '@/shared/components/dialogs/Drawer';
@@ -68,7 +68,7 @@ function DepartmentEditor({ department, isNew, notice, onNotice, onCancel }) {
           <h2>{isNew ? 'New department' : department.name}</h2>
           <p>Department details</p>
         </div>
-        {!isNew ? <span className="core-pill core-pill--success">Active</span> : null}
+        {!isNew ? <StatusChip variant="success">Active</StatusChip> : null}
       </header>
       {isNew ? <p className="core-muted">Preview only: changes are not saved.</p> : null}
       <div className="core-form-grid">
@@ -220,7 +220,7 @@ function SubDepartmentsPanel({ department }) {
     {
       key: 'status',
       header: 'Status',
-      render: () => <span className="core-pill core-pill--success">Active</span>,
+      render: () => <StatusChip variant="success">Active</StatusChip>,
     },
     {
       key: 'edit',
@@ -365,7 +365,7 @@ export function DepartmentsPage() {
                 </small>
               </span>
               {department.head === 'Unassigned' ? (
-                <span className="core-pill core-pill--warning">No head</span>
+                <StatusChip variant="warning">No head</StatusChip>
               ) : null}
             </button>
           ))}
@@ -409,7 +409,6 @@ export function DepartmentsPage() {
           ) : null}
         </div>
       </div>
-      <AICopilotButton onClick={() => setNotice('AI Copilot is not available in this preview.')} />
       <Drawer
         open={creating}
         title="Add department"
@@ -450,7 +449,12 @@ function RangeField({
   maximumError,
   className = '',
 }) {
-  const renderControl = (name, end, fieldError) => (
+  const id = useId();
+  const helperId = helper ? `${id}-hint` : undefined;
+  const errorId = error ? `${id}-error` : undefined;
+  const minimumErrorId = minimumError ? `${id}-minimum-error` : undefined;
+  const maximumErrorId = maximumError ? `${id}-maximum-error` : undefined;
+  const renderControl = (name, end, fieldError, fieldErrorId) => (
     <div className="core-range-input">
       {prefix ? <span aria-hidden="true">{prefix}</span> : null}
       <TextInput
@@ -458,8 +462,8 @@ function RangeField({
         aria-label={`${label} ${end}`}
         inputMode={type === 'text' ? 'numeric' : undefined}
         type={type}
-        hint={helper}
-        error={fieldError}
+        aria-invalid={Boolean(fieldError || error)}
+        aria-describedby={[helperId, errorId, fieldErrorId].filter(Boolean).join(' ') || undefined}
       />
       {suffix ? <span>{suffix}</span> : null}
     </div>
@@ -469,11 +473,30 @@ function RangeField({
     <div className={`core-range-field ${className}`.trim()}>
       <span className="field__label">{label}</span>
       <div className="core-range-field__controls">
-        {renderControl(minimumName, 'minimum', minimumError)}
+        {renderControl(minimumName, 'minimum', minimumError, minimumErrorId)}
         <span className="core-range-field__separator">to</span>
-        {renderControl(maximumName, 'maximum', maximumError)}
+        {renderControl(maximumName, 'maximum', maximumError, maximumErrorId)}
       </div>
-      {error ? <p className="field__error">{error}</p> : null}
+      {helper ? (
+        <p id={helperId} className="core-field-hint">
+          {helper}
+        </p>
+      ) : null}
+      {error ? (
+        <p id={errorId} className="field__error">
+          {error}
+        </p>
+      ) : null}
+      {minimumError ? (
+        <p id={minimumErrorId} className="field__error">
+          {minimumError}
+        </p>
+      ) : null}
+      {maximumError ? (
+        <p id={maximumErrorId} className="field__error">
+          {maximumError}
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -881,9 +904,7 @@ export function CountriesStatesPage() {
       render: (state) => (
         <span className="core-state-name">
           {state.name}
-          {state.shortCode === 'MH' ? (
-            <span className="core-pill core-pill--blue">Default</span>
-          ) : null}
+          {state.shortCode === 'MH' ? <StatusChip variant="info">Default</StatusChip> : null}
         </span>
       ),
     },
@@ -943,7 +964,7 @@ export function CountriesStatesPage() {
       />
       <div className="core-country-tabs" aria-label="Countries">
         <button className="core-country-tab is-active" type="button" aria-current="page">
-          India <span className="core-pill core-pill--blue">Default</span>
+          India <StatusChip variant="info">Default</StatusChip>
         </button>
         <Button
           size="small"

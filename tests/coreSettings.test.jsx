@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { MemoryRouter, Outlet, Route, Routes } from 'react-router-dom';
+import userEvent from '@testing-library/user-event';
+import { Link, MemoryRouter, Outlet, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   CountriesStatesPage,
@@ -8,8 +9,15 @@ import {
 } from '@/admin/feature/core-settings/pages/SetupCatalogPages';
 import EntitiesPage from '@/admin/feature/core-settings/pages/EntitiesPage';
 import CompanyProfilePage from '@/admin/feature/core-settings/pages/CompanyProfilePage';
+import CoreSettingsLayout from '@/admin/feature/core-settings/components/CoreSettingsLayout';
+import AppearancePage from '@/features/appearance/pages/AppearancePage';
 import SetupOverviewPage from '@/admin/feature/core-settings/pages/SetupOverviewPage';
-import { SetupOverviewRoute } from '@/admin/feature/core-settings/pages/OrganizationSetupPages';
+import SetupCompletePage from '@/admin/feature/core-settings/pages/SetupCompletePage';
+import {
+  FirstLoginPage,
+  GstinStepPage,
+  SetupOverviewRoute,
+} from '@/admin/feature/core-settings/pages/OrganizationSetupPages';
 import { organizationUnits, setupSteps } from '@/admin/feature/core-settings/data/coreSettingsData';
 import { ThemeToggle } from '@/shared/components/ui/ThemeToggle';
 import { useThemeStore } from '@/core/theme/themeStore';
@@ -32,6 +40,53 @@ describe('Core Settings screens', () => {
     expect(useThemeStore.getState().mode).toBe('dark');
   });
 
+  it('dismisses the organization menu on outside clicks without interfering with the menu or trigger', async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={['/core-settings/company-profile']}>
+        <Routes>
+          <Route element={<CoreSettingsLayout />}>
+            <Route path="/core-settings/company-profile" element={<h1>Company profile</h1>} />
+            <Route
+              path="/core-settings/first-login"
+              element={<Link to="/core-settings/company-profile">Back to profile</Link>}
+            />
+          </Route>
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    const trigger = screen.getByRole('button', {
+      name: 'Current organization: Northwind Logistics',
+    });
+    await user.click(trigger);
+    expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    await user.click(screen.getByText('SWITCH ORGANIZATION'));
+    expect(screen.getByRole('menu', { name: 'Organizations' })).toBeVisible();
+    await user.click(
+      screen.getByRole('searchbox', { name: 'Search employees, settings, actions' }),
+    );
+    expect(screen.queryByRole('menu', { name: 'Organizations' })).not.toBeInTheDocument();
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+
+    await user.click(trigger);
+    await user.click(trigger);
+    expect(screen.queryByRole('menu', { name: 'Organizations' })).not.toBeInTheDocument();
+
+    await user.click(trigger);
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('menu', { name: 'Organizations' })).not.toBeInTheDocument();
+    expect(trigger).toHaveFocus();
+
+    await user.click(trigger);
+    await user.click(screen.getByRole('menuitem', { name: /Current organization/ }));
+    expect(screen.queryByRole('menu', { name: 'Organizations' })).not.toBeInTheDocument();
+    await user.click(trigger);
+    await user.click(screen.getByRole('menuitem', { name: /Manage organizations/ }));
+    await user.click(screen.getByRole('link', { name: 'Back to profile' }));
+    expect(screen.queryByRole('menu', { name: 'Organizations' })).not.toBeInTheDocument();
+  });
+
   it('shows the setup overview structure and reports unavailable preview actions', () => {
     render(
       <MemoryRouter>
@@ -50,8 +105,42 @@ describe('Core Settings screens', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: /Upload Excel or CSV/ }));
     expect(screen.getByRole('status')).toHaveTextContent('not available in this preview');
-    fireEvent.click(screen.getByRole('button', { name: 'AI Copilot' }));
-    expect(screen.getByRole('status')).toHaveTextContent('AI Copilot is not available');
+  });
+
+  it.each([
+    ['/core-settings/first-login', FirstLoginPage],
+    ['/core-settings/organization/gstin', GstinStepPage],
+    ['/core-settings/setup', SetupOverviewRoute],
+    ['/core-settings/setup-preview', SetupOverviewPage],
+    ['/core-settings/company-profile', CompanyProfilePage],
+    ['/core-settings/entities', EntitiesPage],
+    ['/core-settings/departments', DepartmentsPage],
+    ['/core-settings/designations', DesignationsPage],
+    ['/core-settings/countries-states', CountriesStatesPage],
+    ['/core-settings/complete', SetupCompletePage],
+    ['/settings/appearance', AppearancePage],
+  ])('shows one shared AI Copilot on %s', (path, Page) => {
+    render(
+      <MemoryRouter initialEntries={[path]}>
+        <Routes>
+          <Route element={<CoreSettingsLayout />}>
+            <Route path={path} element={<Page />} />
+          </Route>
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    const buttons = screen.getAllByRole('button', { name: 'AI Copilot' });
+    expect(buttons).toHaveLength(1);
+    fireEvent.click(buttons[0]);
+    expect(screen.getByText('AI Copilot is not available in this preview.')).toHaveAttribute(
+      'role',
+      'status',
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss AI Copilot notice' }));
+    expect(
+      screen.queryByText('AI Copilot is not available in this preview.'),
+    ).not.toBeInTheDocument();
   });
 
   it('continues setup at the departments screen', () => {
@@ -207,6 +296,10 @@ describe('Core Settings screens', () => {
     fireEvent.click(screen.getByRole('button', { name: '＋ Add sub-entity' }));
     expect(screen.getByRole('heading', { name: 'Add sub-entity' })).toBeInTheDocument();
     expect(screen.getByLabelText('Entity')).toHaveValue('Northwind Logistics › Kharadi');
+    const active = screen.getByRole('switch', { name: 'Active' });
+    expect(active).toBeChecked();
+    fireEvent.click(active);
+    expect(active).not.toBeChecked();
   });
 
   it('guards unsaved cell edits before switching structure nodes', () => {
@@ -221,6 +314,7 @@ describe('Core Settings screens', () => {
     fireEvent.change(screen.getByLabelText(/Cell name/), {
       target: { value: 'Fleet Control West' },
     });
+
     fireEvent.click(screen.getByRole('button', { name: 'Pimpri-Chinchwad' }));
 
     expect(screen.getByRole('alert')).toHaveTextContent('Save or discard your changes');
@@ -229,6 +323,21 @@ describe('Core Settings screens', () => {
     expect(screen.getByRole('navigation', { name: 'Entity path' })).toHaveTextContent(
       'Pimpri-Chinchwad',
     );
+  });
+
+  it('keeps the active switch value when saving a cell preview', async () => {
+    render(
+      <MemoryRouter>
+        <EntitiesPage />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'Expand' })[2]);
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    fireEvent.click(screen.getByRole('switch', { name: 'Active' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save cell' }));
+
+    expect(await screen.findAllByText('Inactive')).not.toHaveLength(0);
   });
 
   it('opens the department drawer and restores focus when closed with Escape', () => {
@@ -343,6 +452,16 @@ describe('Core Settings screens', () => {
       screen.getByRole('textbox', { name: 'Salary range (CTC per year) minimum' }),
     ).toHaveValue('12,00,000');
     expect(screen.getByRole('spinbutton', { name: 'Age minimum' })).toHaveValue(23);
+    for (const [label, helper] of [
+      ['Age', 'Must be 18 or older. Leave blank for no limit.'],
+      ['Hiring budget per position', 'Must sit inside the salary range.'],
+    ]) {
+      const helpText = screen.getByText(helper);
+      expect(screen.getAllByText(helper)).toHaveLength(1);
+      expect(helpText.closest('.core-range-input')).toBeNull();
+      expect(screen.getByLabelText(`${label} minimum`)).toHaveAccessibleDescription(helper);
+      expect(screen.getByLabelText(`${label} maximum`)).toHaveAccessibleDescription(helper);
+    }
     fireEvent.click(screen.getByRole('button', { name: 'Save designation' }));
     await waitFor(() => {
       expect(screen.getByRole('status')).toHaveTextContent(
@@ -372,5 +491,27 @@ describe('Core Settings screens', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Close panel' }));
     fireEvent.click(screen.getByRole('button', { name: /Add state/ }));
     expect(screen.getByRole('dialog', { name: 'Add state' })).toBeInTheDocument();
+  });
+
+  it('shows salary range errors below the inputs and associates them with each field', async () => {
+    render(
+      <MemoryRouter>
+        <DesignationsPage />
+      </MemoryRouter>,
+    );
+
+    const minimum = screen.getByLabelText('Salary range (CTC per year) minimum');
+    const maximum = screen.getByLabelText('Salary range (CTC per year) maximum');
+    fireEvent.change(minimum, { target: { value: '0' } });
+    fireEvent.change(maximum, { target: { value: '0' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save designation' }));
+
+    const errors = await screen.findAllByText('Enter a positive salary amount.');
+    expect(errors).toHaveLength(2);
+    expect(errors.every((error) => !error.closest('.core-range-input'))).toBe(true);
+    expect(minimum).toHaveAttribute('aria-invalid', 'true');
+    expect(maximum).toHaveAttribute('aria-invalid', 'true');
+    expect(minimum).toHaveAccessibleDescription('Enter a positive salary amount.');
+    expect(maximum).toHaveAccessibleDescription('Enter a positive salary amount.');
   });
 });

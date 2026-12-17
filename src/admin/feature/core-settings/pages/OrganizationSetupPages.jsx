@@ -13,7 +13,7 @@ import plus from '@iconify-icons/lucide/plus';
 import upload from '@iconify-icons/lucide/upload';
 import usersRound from '@iconify-icons/lucide/users-round';
 import { Button } from '@/shared/components/ui/Button';
-import { AICopilotButton } from '@/shared/components/ui/AICopilotButton';
+import { StatusChip } from '@/shared/components/ui/StatusChip';
 import { Select } from '@/shared/components/forms/Select';
 import { TextInput } from '@/shared/components/forms/TextInput';
 import { setupSteps } from '@/admin/feature/core-settings/data/coreSettingsData';
@@ -47,9 +47,7 @@ export function FirstLoginPage() {
     <section className="core-page core-initial-setup">
       <section className="core-panel core-initial-setup__welcome">
         <div>
-          <span className="core-pill core-pill--blue">
-            {user?.name ? `Welcome, ${user.name}` : 'Welcome'}
-          </span>
+          <StatusChip variant="info">{user?.name ? `Welcome, ${user.name}` : 'Welcome'}</StatusChip>
           <h1>Let&apos;s set up your organization</h1>
           <p>
             Add your company once and we use it for employee records, payroll, letters and
@@ -123,7 +121,7 @@ export function FirstLoginPage() {
               </strong>
               <small>Badge: {step.badge}</small>
             </div>
-            <span className="core-pill core-pill--warning">+{step.points} pts</span>
+            <StatusChip variant="points">+{step.points} pts</StatusChip>
             <small className="core-initial-setup__locked">
               <Icon icon={lockKeyhole} aria-hidden="true" />
               Unlocks after you add an organization
@@ -136,10 +134,6 @@ export function FirstLoginPage() {
           {notice}
         </p>
       ) : null}
-      <AICopilotButton
-        className="core-overview-copilot"
-        onClick={() => setNotice('AI Copilot is not available in this preview.')}
-      />
     </section>
   );
 }
