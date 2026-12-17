@@ -291,11 +291,11 @@ export default function LoginPage() {
                 </Button>
               </form>
 
-              <p className="login-recovery__secondary">
+              {/* <p className="login-recovery__secondary">
                 <button type="button" onClick={openMfaPreview} disabled={login.isPending}>
                   Preview 2FA
                 </button>
-              </p>
+              </p> */}
               {/* <p className="login-signup">
                 New to the platform?{' '}
                 <button type="button" onClick={() => showUnavailableMessage('Account creation')}>

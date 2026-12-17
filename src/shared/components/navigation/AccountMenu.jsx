@@ -49,6 +49,7 @@ export function AccountMenu({
   onColorChange,
   onSignOut,
   onOpen,
+  onAppearanceSettings,
 }) {
   const [open, setOpen] = useState(false);
   const [notice, setNotice] = useState('');
@@ -168,7 +169,10 @@ export function AccountMenu({
             <button
               type="button"
               className="account-menu__more"
-              onClick={() => unavailable('More appearance settings')}
+              onClick={() => {
+                setOpen(false);
+                onAppearanceSettings();
+              }}
             >
               More appearance settings ›
             </button>

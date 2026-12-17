@@ -18,9 +18,11 @@ export function AppProviders({ children }) {
   }, [queryClient]);
 
   useEffect(() => {
-    const applyTheme = ({ mode, colorTheme }) => {
+    const applyTheme = ({ mode, colorTheme, increaseContrast, reduceMotion }) => {
       document.documentElement.dataset.colorMode = mode;
       document.documentElement.dataset.colorTheme = colorTheme;
+      document.documentElement.dataset.increaseContrast = String(increaseContrast);
+      document.documentElement.dataset.reduceMotion = String(reduceMotion);
     };
 
     applyTheme(useThemeStore.getState());

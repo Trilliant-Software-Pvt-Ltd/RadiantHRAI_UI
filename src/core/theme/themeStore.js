@@ -2,6 +2,8 @@ import { create } from 'zustand';
 
 const MODE_KEY = 'radianthr-color-mode';
 const COLOR_KEY = 'radianthr-color-theme';
+const CONTRAST_KEY = 'radianthr-increase-contrast';
+const MOTION_KEY = 'radianthr-reduce-motion';
 const modes = ['light', 'dark', 'system'];
 export const colorThemes = [
   { value: 'navy', label: 'Navy' },
@@ -37,6 +39,8 @@ export const useThemeStore = create((set, get) => ({
     colorThemes.map((theme) => theme.value),
     'navy',
   ),
+  increaseContrast: readPreference(CONTRAST_KEY, ['true', 'false'], 'false') === 'true',
+  reduceMotion: readPreference(MOTION_KEY, ['true', 'false'], 'false') === 'true',
   setMode: (preference) => {
     if (!modes.includes(preference))
       throw new RangeError('Theme mode must be light, dark or system.');
@@ -52,6 +56,18 @@ export const useThemeStore = create((set, get) => ({
     }
     if (typeof window !== 'undefined') window.localStorage.setItem(COLOR_KEY, colorTheme);
     set({ colorTheme });
+  },
+  setIncreaseContrast: (increaseContrast) => {
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem(CONTRAST_KEY, String(increaseContrast));
+    }
+    set({ increaseContrast });
+  },
+  setReduceMotion: (reduceMotion) => {
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem(MOTION_KEY, String(reduceMotion));
+    }
+    set({ reduceMotion });
   },
   toggleMode: () => get().setMode(get().mode === 'dark' ? 'light' : 'dark'),
 }));

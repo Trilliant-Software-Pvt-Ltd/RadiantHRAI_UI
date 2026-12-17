@@ -125,6 +125,13 @@ export default function CoreSettingsLayout() {
       onModeChange={setMode}
       onColorChange={setColorTheme}
       onOpen={() => setOrganizationMenuOpen(false)}
+      onAppearanceSettings={() => {
+        if (location.pathname !== '/settings/appearance') {
+          navigate('/settings/appearance', {
+            state: { returnTo: `${location.pathname}${location.search}${location.hash}` },
+          });
+        }
+      }}
       onSignOut={() => {
         logoutSession();
         navigate('/login', { replace: true });
@@ -235,7 +242,7 @@ export default function CoreSettingsLayout() {
           <SideNavigation
             className="core-navigation"
             label="Application areas"
-            activeId="core-settings"
+            activeId={location.pathname === '/settings/appearance' ? undefined : 'core-settings'}
             items={mainNavigation}
             onNavigate={(item) => item.to && navigate(item.to)}
           />
