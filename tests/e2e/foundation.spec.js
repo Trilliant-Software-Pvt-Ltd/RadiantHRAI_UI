@@ -5,6 +5,27 @@ async function expectFieldHeight(field) {
   expect((await field.boundingBox()).height).toBe(40);
 }
 
+test('illustration panel follows the light and dark themes', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('radianthr-color-mode', 'light'));
+  await page.goto('/login');
+  const visual = page.locator('.login-visual');
+  const logo = page.getByRole('img', { name: 'Trilliant Software Pvt. Ltd.' });
+  await expect(logo).toHaveAttribute('src', '/trilliant-logo-light.png');
+  await expect.poll(() => logo.evaluate((image) => image.naturalWidth)).toBeGreaterThan(0);
+  await expect(visual).toHaveCSS('background-color', 'rgb(234, 240, 252)');
+  await expect(page.locator('.login-visual__footer')).toHaveCSS('color', 'rgb(74, 94, 128)');
+
+  await page.getByRole('button', { name: 'Switch to dark mode' }).click();
+  await expect(logo).toHaveAttribute('src', '/trilliant-logo.png');
+  await expect.poll(() => logo.evaluate((image) => image.naturalWidth)).toBeGreaterThan(0);
+  await expect(visual).toHaveCSS('background-color', 'rgb(16, 28, 61)');
+  await expect(page.locator('.login-visual__footer')).toHaveCSS('color', 'rgb(145, 161, 194)');
+
+  await page.getByRole('button', { name: 'Switch to light mode' }).click();
+  await expect(logo).toHaveAttribute('src', '/trilliant-logo-light.png');
+  await expect(visual).toHaveCSS('background-color', 'rgb(234, 240, 252)');
+});
+
 test('shows the designed login screen without submitting credentials', async ({ page }) => {
   await page.goto('/login');
   await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();

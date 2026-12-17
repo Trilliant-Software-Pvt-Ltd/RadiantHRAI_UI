@@ -15,8 +15,8 @@
   flex-direction: column;
   overflow: hidden;
   padding: 40px clamp(28px, 4vw, 58px) 25px;
-  background: #101c3d;
-  color: #fff;
+  background: #eaf0fc;
+  color: #263b62;
 }
 
 .login-visual::before,
@@ -25,7 +25,7 @@
   width: 300px;
   height: 300px;
   border-radius: 50%;
-  background: #192b58;
+  background: #d7e3f8;
   content: '';
 }
 
@@ -61,9 +61,23 @@
 .login-visual__footer {
   z-index: 1;
   margin: 0;
-  color: #91a1c2;
+  color: #4a5e80;
   font-size: 11px;
   line-height: 1.5;
+}
+
+[data-color-mode='dark'] .login-visual {
+  background: #101c3d;
+  color: #fff;
+}
+
+[data-color-mode='dark'] .login-visual::before,
+[data-color-mode='dark'] .login-visual::after {
+  background: #192b58;
+}
+
+[data-color-mode='dark'] .login-visual__footer {
+  color: #91a1c2;
 }
 
 .login-panel {
