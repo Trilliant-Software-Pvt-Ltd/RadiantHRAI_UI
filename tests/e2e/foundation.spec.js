@@ -382,9 +382,54 @@ test('signs in only after a successful login response', async ({ page }) => {
   ).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Core settings sections' })).toBeVisible();
   await expect(page.getByRole('heading', { name: "Let's set up your organization" })).toBeVisible();
+  const setupTopbar = page.locator('.core-topbar');
+  const setupTopbarHeight = (await setupTopbar.boundingBox()).height;
+  const setupNavFont = await setupTopbar
+    .locator('.app-topbar__organization')
+    .evaluate((element) => getComputedStyle(element).fontSize);
+  const setupSearchFont = await page
+    .getByRole('searchbox', { name: 'Search employees, settings, actions' })
+    .evaluate((element) => getComputedStyle(element).fontSize);
+  const setupSearchHeight = (await page.locator('.app-topbar__search').boundingBox()).height;
+  await expect(page.locator('.core-topbar')).toContainText('No organization yet');
+  await expect(page.getByRole('button', { name: 'Account menu' })).toBeVisible();
+  await expect(page.locator('.core-initial-setup__handy-icon svg')).toHaveCount(3);
+  await expect(page.locator('.core-initial-setup__number svg')).toHaveCount(5);
+  await page.getByRole('button', { name: 'Import from spreadsheet' }).click();
+  await expect(page.getByRole('status')).toContainText(
+    'Spreadsheet import is not connected in this preview.',
+  );
 
+  for (const [path, step] of [
+    ['/core-settings/organization/gstin', 1],
+    ['/core-settings/organization/confirm', 2],
+    ['/core-settings/organization/done', 3],
+  ]) {
+    await page.evaluate((nextPath) => {
+      window.history.pushState({}, '', nextPath);
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    }, path);
+    await expect(page.locator('.core-rail')).toHaveCount(0);
+    await expect(page.locator('.core-topbar')).toBeVisible();
+    expect((await setupTopbar.boundingBox()).height).toBe(setupTopbarHeight);
+    await expect(page.locator('.core-topbar__wizard-title > strong')).toHaveCSS(
+      'font-size',
+      setupNavFont,
+    );
+    await expect(page.getByRole('button', { name: 'Exit setup' })).toHaveCSS(
+      'font-size',
+      setupNavFont,
+    );
+    await expect(page.locator('.core-wizard-card h1')).toHaveCSS('font-size', '30px');
+    await expect(page.locator('.core-wizard-card > p').first()).toHaveCSS('font-size', '14px');
+    await expect(page.locator('.core-topbar')).toContainText('Add organization');
+    await expect(page.getByRole('button', { name: 'Exit setup' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Account menu' })).toHaveCount(0);
+    await expect(page.getByRole('navigation', { name: `Step ${step} of 3` })).toBeVisible();
+    await expect(page.locator('.core-wizard-progress [aria-current="step"]')).toHaveCount(1);
+  }
+  await page.setViewportSize({ width: 320, height: 700 });
   for (const path of [
-    '/core-settings/setup',
     '/core-settings/organization/gstin',
     '/core-settings/organization/confirm',
     '/core-settings/organization/done',
@@ -393,14 +438,16 @@ test('signs in only after a successful login response', async ({ page }) => {
       window.history.pushState({}, '', nextPath);
       window.dispatchEvent(new PopStateEvent('popstate'));
     }, path);
-    await expect(page.locator('.core-rail')).toHaveCount(0);
-    await expect(page.locator('.core-topbar')).toBeVisible();
-    await expect(page.getByRole('button', { name: /Current organization/ })).toBeVisible();
-    await page.getByRole('button', { name: 'Account menu' }).click();
-    await expect(page.getByRole('dialog', { name: 'Account options' })).toContainText('Test User');
-    await page.keyboard.press('Escape');
+    await expect(page.getByRole('button', { name: 'Exit setup' })).toBeVisible();
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+    ).toBe(true);
   }
-  await page.setViewportSize({ width: 320, height: 700 });
+  await page.getByRole('button', { name: 'Exit setup' }).click();
+  await expect(page.getByRole('heading', { name: "Let's set up your organization" })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
+    true,
+  );
   await page.getByRole('button', { name: 'Account menu' }).click();
   await page
     .getByRole('dialog', { name: 'Account options' })
@@ -438,7 +485,7 @@ test('signs in only after a successful login response', async ({ page }) => {
   ).toBeVisible();
   await page.getByRole('button', { name: 'Complete company profile' }).click();
   await expect(page).toHaveURL(/\/core-settings\/setup$/);
-  await expect(page.locator('.core-rail')).toHaveCount(0);
+  await expect(page.locator('.core-rail')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Organization structure' })).toBeVisible();
 
   const setupNavigation = page.getByRole('navigation', { name: 'Core settings sections' });
@@ -446,19 +493,30 @@ test('signs in only after a successful login response', async ({ page }) => {
     'Company profile',
     'Entities',
     'Departments',
-    'Cells',
     'Designations',
-    'Grades',
     'Countries and states',
   ]) {
     await setupNavigation.getByRole('link', { name: new RegExp(`^${section}`) }).click();
     await expect(page.locator('.core-rail')).toBeVisible();
     await expect(page.locator('.core-topbar')).toBeVisible();
+    if (section === 'Company profile') {
+      expect((await setupTopbar.boundingBox()).height).toBe(setupTopbarHeight);
+      await expect(page.locator('.app-topbar__organization')).toHaveCSS('font-size', setupNavFont);
+      await expect(
+        page.getByRole('searchbox', { name: 'Search employees, settings, actions' }),
+      ).toHaveCSS('font-size', setupSearchFont);
+      expect((await page.locator('.app-topbar__search').boundingBox()).height).toBe(
+        setupSearchHeight,
+      );
+      await expect(page.locator('.core-profile-heading h1')).toHaveCSS('font-size', '24px');
+      await expect(page.locator('.core-profile-heading p')).toHaveCSS('font-size', '12px');
+    }
     await setupNavigation.getByRole('link', { name: 'Setup overview' }).click();
-    await expect(page.locator('.core-rail')).toHaveCount(0);
+    await expect(page.locator('.core-rail')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Organization structure' })).toBeVisible();
   }
 
+  await expect(setupNavigation.getByRole('link', { name: /^Grades/ })).toHaveCount(0);
   await page.setViewportSize({ width: 1440, height: 600 });
   await expect(page.getByRole('heading', { name: 'Organization structure' })).toBeVisible();
   await expect(

@@ -1,8 +1,7 @@
 import { useState } from 'react';
-import { useForm, useWatch } from 'react-hook-form';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useForm } from 'react-hook-form';
+import { useLocation, useNavigate, useOutletContext } from 'react-router-dom';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Checkbox } from '@/shared/components/forms/Checkbox';
 import { Select } from '@/shared/components/forms/Select';
 import { TextInput } from '@/shared/components/forms/TextInput';
 import { AlertBanner } from '@/shared/components/ui/AlertBanner';
@@ -30,6 +29,7 @@ const profileSections = [
 export default function CompanyProfilePage() {
   const navigate = useNavigate();
   const { hash } = useLocation();
+  const outletContext = useOutletContext();
   const [notice, setNotice] = useState('');
   const activeSection = Math.max(
     0,
@@ -38,7 +38,6 @@ export default function CompanyProfilePage() {
   const {
     register,
     handleSubmit,
-    control,
     formState: { errors },
   } = useForm({
     resolver: zodResolver(companyProfileSchema),
@@ -66,10 +65,17 @@ export default function CompanyProfilePage() {
       instagram: '',
     },
   });
-  const sameAddress = useWatch({ control, name: 'sameAddress' });
 
   const showPreviewNotice = handleSubmit(() => {
     setNotice('Preview only: profile changes were not sent or saved.');
+  });
+  const openSetupOverview = () => {
+    outletContext?.setShowSetupPreview?.(true);
+    navigate('/core-settings/setup');
+  };
+  const saveAndGoToOverview = handleSubmit(() => {
+    setNotice('Preview only: profile changes were not sent or saved.');
+    openSetupOverview();
   });
 
   return (
@@ -90,17 +96,19 @@ export default function CompanyProfilePage() {
           description="Northwind Logistics · Sample data, preview only"
           actions={
             <>
-              <Button variant="secondary" onClick={() => navigate('/core-settings/setup')}>
+              <Button size="small" variant="secondary" onClick={openSetupOverview}>
                 Cancel
               </Button>
-              <Button type="submit">Save changes</Button>
+              <Button size="small" type="submit">
+                Save changes
+              </Button>
             </>
           }
         />
       </div>
       <div className="core-profile-layout">
         <nav className="core-profile-tabs" aria-label="Company profile sections">
-          <p>Sample progress · 4 of 5 sections complete</p>
+          <p>4 of 5 sections complete</p>
           {profileSections.map((section, index) => (
             <a
               href={`#profile-${index}`}
@@ -227,7 +235,6 @@ export default function CompanyProfilePage() {
                 <p>Registered office address.</p>
               </div>
             </header>
-            <Checkbox {...register('sameAddress')} label="Same address as organization" />
             <div className="core-form-grid">
               <TextInput
                 {...register('addressLine1')}
@@ -264,11 +271,6 @@ export default function CompanyProfilePage() {
                 ]}
               />
             </div>
-            {sameAddress ? (
-              <p className="core-muted">
-                The registered address will also be used as the office address.
-              </p>
-            ) : null}
           </section>
 
           <section className="core-panel core-profile-section" id="profile-3">
@@ -283,13 +285,25 @@ export default function CompanyProfilePage() {
                 {...register('gstin')}
                 label="GST number (GSTIN)"
                 placeholder="15-character GSTIN"
+                hint="Used for payroll and compliance filings."
               />
-              <TextInput {...register('pan')} label="PAN" placeholder="10-character PAN" />
-              <TextInput {...register('cin')} label="CIN" placeholder="Corporate identity number" />
+              <TextInput
+                {...register('pan')}
+                label="PAN"
+                placeholder="10-character PAN"
+                hint="Permanent Account Number."
+              />
+              <TextInput
+                {...register('cin')}
+                label="CIN"
+                placeholder="Corporate identity number"
+                hint="Companies and LLPs only."
+              />
               <TextInput
                 {...register('tan')}
                 label="TAN"
                 placeholder="Tax deduction account number"
+                hint="Needed for TDS returns."
               />
             </div>
           </section>
@@ -306,16 +320,21 @@ export default function CompanyProfilePage() {
                 <label className="core-upload-field" key={label}>
                   <span>{label}</span>
                   <input type="file" accept="image/png,image/jpeg" aria-label={`Upload ${label}`} />
-                  <small>PNG or JPG · upload is disabled in this preview.</small>
+                  <small>PNG or JPG · files are not saved in this preview.</small>
                 </label>
               ))}
             </div>
           </section>
           <div className="core-form-footer">
-            <Button variant="secondary" onClick={() => navigate('/core-settings/setup')}>
+            <Button size="small" variant="secondary" onClick={openSetupOverview}>
               Cancel
             </Button>
-            <Button type="submit">Save and continue to Entities →</Button>
+            <Button size="small" variant="secondary" onClick={saveAndGoToOverview}>
+              Save and go to overview
+            </Button>
+            <Button size="small" type="submit">
+              Save and continue to Entities ›
+            </Button>
           </div>
         </div>
       </div>

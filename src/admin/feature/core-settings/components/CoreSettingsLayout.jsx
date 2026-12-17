@@ -1,5 +1,9 @@
 import { useState } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Icon } from '@iconify/react';
+import rocket from '@iconify-icons/lucide/rocket';
+import trophy from '@iconify-icons/lucide/trophy';
+import x from '@iconify-icons/lucide/x';
 import { AppTopBar } from '@/shared/components/navigation/AppTopBar';
 import { AccountMenu } from '@/shared/components/navigation/AccountMenu';
 import { SideNavigation } from '@/shared/components/navigation/SideNavigation';
@@ -86,9 +90,7 @@ const settingsNavigation = [
   { label: 'Company profile', to: '/core-settings/company-profile', match: 'company-profile' },
   { label: 'Entities', to: '/core-settings/entities', match: 'entities' },
   { label: 'Departments', to: '/core-settings/departments', match: 'departments' },
-  { label: 'Cells', to: '/core-settings/setup#cells', match: 'setup' },
   { label: 'Designations', to: '/core-settings/designations', match: 'designations' },
-  { label: 'Grades', to: '/core-settings/designations#grades', match: 'designations' },
   {
     label: 'Countries and states',
     to: '/core-settings/countries-states',
@@ -99,6 +101,7 @@ const settingsNavigation = [
 export default function CoreSettingsLayout() {
   const [organizationMenuOpen, setOrganizationMenuOpen] = useState(false);
   const [showSetupPreview, setShowSetupPreview] = useState(false);
+  const [headerNotice, setHeaderNotice] = useState('');
   const location = useLocation();
   const navigate = useNavigate();
   const user = useAuthStore((state) => state.user);
@@ -111,10 +114,10 @@ export default function CoreSettingsLayout() {
   const isWizardRoute = location.pathname.startsWith('/core-settings/organization/');
   const showSetupSubnavigation =
     location.pathname !== '/core-settings/first-login' && isWizardRoute === false;
-  const onboardingLayout =
-    isWizardRoute ||
+  const isWelcomeRoute =
     location.pathname === '/core-settings/first-login' ||
-    (location.pathname === '/core-settings/setup' && location.hash !== '#cells');
+    (location.pathname === '/core-settings/setup' && !showSetupPreview);
+  const onboardingLayout = isWizardRoute || isWelcomeRoute;
   const accountMenu = (
     <AccountMenu
       name={user?.name}
@@ -141,101 +144,149 @@ export default function CoreSettingsLayout() {
 
   return (
     <div className={`core-shell${onboardingLayout ? ' core-shell--onboarding' : ''}`}>
-      <AppTopBar
-        className="core-topbar"
-        brand={
-          <span className="core-wordmark">
-            <span className="core-brand-mark" aria-hidden="true">
-              N
-            </span>
-            <span>
-              <strong>Northwind</strong>
-              <small>LOGISTICS</small>
-            </span>
-          </span>
-        }
-        organization="Northwind Logistics"
-        organizationIcon={
-          <svg
-            className="core-header-icon"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.7"
-            aria-hidden="true"
-          >
-            <rect x="5" y="3" width="14" height="18" rx="1" />
-            <path d="M9 7h1m4 0h1M9 11h1m4 0h1M9 15h1m4 0h1m-4 6v-3h2v3" />
-          </svg>
-        }
-        onOrganizationClick={() => setOrganizationMenuOpen((open) => !open)}
-        chevronIcon={<span className="core-chevron" />}
-        search={
-          <SearchInput
-            label="Search employees, settings, actions"
-            placeholder="Search employees, settings, actions"
-          />
-        }
-        searchIcon={<span className="core-search-icon" />}
-        actions={
-          <>
-            <button className="core-icon-button" type="button" aria-label="Notifications">
-              <svg
-                className="core-header-icon"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.7"
-                aria-hidden="true"
-              >
-                <path d="M18 8a6 6 0 0 0-12 0c0 7-2 7-2 9h16c0-2-2-2-2-9ZM10 20h4" />
-              </svg>
-            </button>
-            <button className="core-icon-button" type="button" aria-label="Settings">
-              <svg
-                className="core-header-icon"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.7"
-                aria-hidden="true"
-              >
-                <circle cx="12" cy="12" r="3" />
-                <path
-                  d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-1.86 1.86-.06-.06a1.7 1.7 0 0 0-2.88 1.2V20h-2.63v-.08a1.7 1.7 0 0 0-3.4 0V20H6.34v-.08a1.7 1.7 0 0 0-2.88-1.2l-.06.06-1.86-1.86.06-.06A1.7 1.7 0 0 0 .4 14H.32v-2.63H.4a1.7 1.7 0 0 0 1.2-2.88l-.06-.06L3.4 6.57l.06.06a1.7 1.7 0 0 0 2.88-1.2v-.08h2.63v.08a1.7 1.7 0 0 0 3.4 0v-.08H15v.08a1.7 1.7 0 0 0 2.88 1.2l.06-.06 1.86 1.86-.06.06a1.7 1.7 0 0 0 1.2 2.88h.08V14h-.08a1.7 1.7 0 0 0-1.54 1Z"
-                  transform="translate(1 0)"
-                />
-              </svg>
-            </button>
-            <ThemeToggle className="core-theme-toggle" />
-          </>
-        }
-        profile={accountMenu}
-      >
-        {organizationMenuOpen ? (
-          <div className="core-org-menu" role="menu" aria-label="Organizations">
-            <p className="core-org-menu__caption">SWITCH ORGANIZATION</p>
-            <button type="button" role="menuitem" onClick={() => setOrganizationMenuOpen(false)}>
-              <span className="core-organization-mark">NW</span>
-              <span>
-                <strong>Northwind Logistics</strong>
-                <small>Current organization</small>
+      {isWizardRoute ? (
+        <AppTopBar
+          className="core-topbar core-topbar--wizard"
+          brand={
+            <span className="core-wordmark core-wordmark--compact">
+              <span className="core-brand-mark" aria-hidden="true">
+                N
               </span>
-              <span aria-hidden="true">✓</span>
-            </button>
+            </span>
+          }
+          leading={
+            <div className="core-topbar__wizard-title">
+              <strong>Add organization</strong>
+              <span className="core-pill core-pill--warning">
+                <Icon icon={trophy} aria-hidden="true" />
+                Earn your first badge: Identity set
+              </span>
+            </div>
+          }
+          actions={
             <button
+              className="core-topbar__wizard-exit"
               type="button"
-              role="menuitem"
-              onClick={() => navigate('/core-settings/first-login')}
+              onClick={() => navigate('/core-settings/setup')}
             >
-              <span aria-hidden="true">＋</span>
-              <span>
-                <strong>Manage organizations</strong>
-              </span>
+              <Icon icon={x} aria-hidden="true" />
+              Exit setup
             </button>
-          </div>
-        ) : null}
-      </AppTopBar>
+          }
+        />
+      ) : (
+        <AppTopBar
+          className={`core-topbar${isWelcomeRoute ? ' core-topbar--welcome' : ''}`}
+          brand={
+            <span className={`core-wordmark${isWelcomeRoute ? ' core-wordmark--compact' : ''}`}>
+              <span className="core-brand-mark" aria-hidden="true">
+                N
+              </span>
+              {!isWelcomeRoute ? (
+                <span>
+                  <strong>Northwind</strong>
+                  <small>LOGISTICS</small>
+                </span>
+              ) : null}
+            </span>
+          }
+          organization={isWelcomeRoute ? 'No organization yet' : 'Northwind Logistics'}
+          organizationIcon={
+            <svg
+              className="core-header-icon"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.7"
+              aria-hidden="true"
+            >
+              <rect x="5" y="3" width="14" height="18" rx="1" />
+              <path d="M9 7h1m4 0h1M9 11h1m4 0h1M9 15h1m4 0h1m-4 6v-3h2v3" />
+            </svg>
+          }
+          onOrganizationClick={
+            isWelcomeRoute ? undefined : () => setOrganizationMenuOpen((open) => !open)
+          }
+          chevronIcon={<span className="core-chevron" />}
+          search={
+            <SearchInput
+              label="Search employees, settings, actions"
+              placeholder="Search employees, settings, actions"
+            />
+          }
+          searchIcon={<span className="core-search-icon" />}
+          actions={
+            <>
+              {isWelcomeRoute ? (
+                <button
+                  className="core-icon-button"
+                  type="button"
+                  aria-label="Getting started"
+                  onClick={() =>
+                    setHeaderNotice('Getting started is not available in this preview.')
+                  }
+                >
+                  <Icon icon={rocket} className="core-header-icon" aria-hidden="true" />
+                </button>
+              ) : null}
+              <button className="core-icon-button" type="button" aria-label="Notifications">
+                <svg
+                  className="core-header-icon"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.7"
+                  aria-hidden="true"
+                >
+                  <path d="M18 8a6 6 0 0 0-12 0c0 7-2 7-2 9h16c0-2-2-2-2-9ZM10 20h4" />
+                </svg>
+              </button>
+              <button className="core-icon-button" type="button" aria-label="Settings">
+                <svg
+                  className="core-header-icon"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.7"
+                  aria-hidden="true"
+                >
+                  <circle cx="12" cy="12" r="3" />
+                  <path
+                    d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-1.86 1.86-.06-.06a1.7 1.7 0 0 0-2.88 1.2V20h-2.63v-.08a1.7 1.7 0 0 0-3.4 0V20H6.34v-.08a1.7 1.7 0 0 0-2.88-1.2l-.06.06-1.86-1.86.06-.06A1.7 1.7 0 0 0 .4 14H.32v-2.63H.4a1.7 1.7 0 0 0 1.2-2.88l-.06-.06L3.4 6.57l.06.06a1.7 1.7 0 0 0 2.88-1.2v-.08h2.63v.08a1.7 1.7 0 0 0 3.4 0v-.08H15v.08a1.7 1.7 0 0 0 2.88 1.2l.06-.06 1.86 1.86-.06.06a1.7 1.7 0 0 0 1.2 2.88h.08V14h-.08a1.7 1.7 0 0 0-1.54 1Z"
+                    transform="translate(1 0)"
+                  />
+                </svg>
+              </button>
+              {!isWelcomeRoute ? <ThemeToggle className="core-theme-toggle" /> : null}
+            </>
+          }
+          profile={accountMenu}
+        >
+          {organizationMenuOpen && !isWelcomeRoute ? (
+            <div className="core-org-menu" role="menu" aria-label="Organizations">
+              <p className="core-org-menu__caption">SWITCH ORGANIZATION</p>
+              <button type="button" role="menuitem" onClick={() => setOrganizationMenuOpen(false)}>
+                <span className="core-organization-mark">NW</span>
+                <span>
+                  <strong>Northwind Logistics</strong>
+                  <small>Current organization</small>
+                </span>
+                <span aria-hidden="true">✓</span>
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => navigate('/core-settings/first-login')}
+              >
+                <span aria-hidden="true">＋</span>
+                <span>
+                  <strong>Manage organizations</strong>
+                </span>
+              </button>
+            </div>
+          ) : null}
+        </AppTopBar>
+      )}
 
       {onboardingLayout ? null : (
         <aside className="core-rail">
@@ -285,6 +336,11 @@ export default function CoreSettingsLayout() {
         ) : null}
 
         <main className="core-content">
+          {isWelcomeRoute && headerNotice ? (
+            <p className="core-inline-notice" role="status">
+              {headerNotice}
+            </p>
+          ) : null}
           <Outlet context={{ showSetupPreview, setShowSetupPreview }} />
         </main>
       </div>

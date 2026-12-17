@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { Checkbox } from '@/shared/components/forms/Checkbox';
 import { Select } from '@/shared/components/forms/Select';
 import { SearchInput } from '@/shared/components/forms/SearchInput';
 import { TextInput } from '@/shared/components/forms/TextInput';
@@ -24,6 +25,22 @@ import {
   designationSchema,
   locationSchema,
 } from '@/admin/validations/core-settings/schemas';
+
+function PencilIcon() {
+  return (
+    <svg
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      strokeWidth="1.25"
+      aria-hidden="true"
+    >
+      <path d="m3 13 .7-3L11 2.7l2.3 2.3L6 12.3 3 13Zm7.1-9.1 2.3 2.3" />
+    </svg>
+  );
+}
 
 function DepartmentEditor({ department, isNew, notice, onNotice, onCancel }) {
   const {
@@ -73,8 +90,13 @@ function DepartmentEditor({ department, isNew, notice, onNotice, onCancel }) {
           label="Head of department"
           options={[
             { value: 'Unassigned', label: 'No head assigned' },
+            {
+              value: 'Ananya Rao · Director, Engineering',
+              label: 'Ananya Rao · Director, Engineering',
+            },
             { value: 'Company administrator', label: 'Company administrator' },
           ]}
+          hint="Receives approvals for this department."
         />
         <Select
           {...register('entities')}
@@ -143,19 +165,83 @@ function DepartmentEditor({ department, isNew, notice, onNotice, onCancel }) {
 
 function SubDepartmentsPanel({ department }) {
   const [name, setName] = useState('');
+  const [head, setHead] = useState('');
   const [notice, setNotice] = useState('');
-  const rows =
+  const [editingRow, setEditingRow] = useState(null);
+  const [rows, setRows] = useState(() =>
     department.id === 'engineering'
-      ? ['Frontend', 'Backend', 'DevOps'].map((name) => ({ name }))
-      : [];
+      ? [
+          { id: 'frontend', name: 'Frontend', head: 'Sneha Patil', people: 34 },
+          { id: 'backend', name: 'Backend', head: 'Vikram Joshi', people: 46 },
+          { id: 'devops', name: 'DevOps', head: 'Not assigned', people: 32 },
+        ]
+      : [],
+  );
+  const saveSubDepartment = () => {
+    if (editingRow) {
+      const trimmedName = name.trim();
+      if (!trimmedName) {
+        setNotice('Enter a sub-department name.');
+        return;
+      }
+      if (
+        rows.some(
+          (row) => row.id !== editingRow && row.name.toLowerCase() === trimmedName.toLowerCase(),
+        )
+      ) {
+        setNotice('A sub-department with this name already exists.');
+        return;
+      }
+
+      setRows((current) =>
+        current.map((row) =>
+          row.id === editingRow
+            ? { ...row, name: trimmedName, head: head.trim() || 'Not assigned' }
+            : row,
+        ),
+      );
+      setNotice('Preview only: sub-department changes are shown locally and not saved.');
+      setEditingRow(null);
+      setName('');
+      setHead('');
+      return;
+    }
+
+    setNotice(
+      name.trim()
+        ? 'Preview only: the sub-department was not added or saved.'
+        : 'Enter a sub-department name.',
+    );
+  };
   const columns = [
     { key: 'name', header: 'Sub-department', accessor: 'name' },
-    { key: 'head', header: 'Head', render: () => '—' },
-    { key: 'people', header: 'People', render: () => '—' },
+    { key: 'head', header: 'Head', accessor: 'head' },
+    { key: 'people', header: 'People', accessor: 'people' },
     {
       key: 'status',
       header: 'Status',
       render: () => <span className="core-pill core-pill--success">Active</span>,
+    },
+    {
+      key: 'edit',
+      header: '',
+      render: (row) => (
+        <Button
+          variant="text"
+          size="small"
+          className="core-catalog-table-edit"
+          aria-label={`Edit ${row.name}`}
+          title={`Edit ${row.name}`}
+          onClick={() => {
+            setEditingRow(row.id);
+            setName(row.name);
+            setHead(row.head);
+            setNotice('');
+          }}
+        >
+          <PencilIcon />
+        </Button>
+      ),
     },
   ];
 
@@ -164,13 +250,13 @@ function SubDepartmentsPanel({ department }) {
       <header className="core-panel__header">
         <div>
           <h2>Sub-departments</h2>
-          <p>Sample data only. Changes are not saved.</p>
+          <p>Type a name in the last row to add one without leaving the page.</p>
         </div>
       </header>
       <DataTable
         columns={columns}
         rows={rows}
-        rowKey="name"
+        rowKey="id"
         caption="Sample sub-departments"
         emptyMessage="Sub-department details are unavailable in this preview."
       />
@@ -184,21 +270,12 @@ function SubDepartmentsPanel({ department }) {
         <TextInput
           aria-label="Search employee"
           placeholder="Search employee"
-          disabled
-          title="Employee search is unavailable in this preview"
+          value={head}
+          onChange={(event) => setHead(event.target.value)}
         />
         <span aria-hidden="true">0</span>
-        <Button
-          size="small"
-          onClick={() =>
-            setNotice(
-              name.trim()
-                ? 'Preview only: the sub-department was not added or saved.'
-                : 'Enter a sub-department name.',
-            )
-          }
-        >
-          Add
+        <Button size="small" onClick={saveSubDepartment}>
+          {editingRow ? 'Save' : 'Add'}
         </Button>
       </div>
       {notice ? (
@@ -235,7 +312,7 @@ export function DepartmentsPage() {
         step={3}
         icon="▱"
         previous={{ label: 'Entities', to: '/core-settings/entities' }}
-        next={{ label: 'Cells', to: '/core-settings/setup#cells' }}
+        next={{ label: 'Designations', to: '/core-settings/designations' }}
       />
       <PageHeader
         title="Departments and sub-departments"
@@ -283,7 +360,8 @@ export function DepartmentsPage() {
               <span>
                 <strong>{department.name}</strong>
                 <small>
-                  {department.subs} sub-departments · {department.people} people
+                  {department.subs} {department.subs === 1 ? 'sub-department' : 'sub-departments'} ·{' '}
+                  {department.people} people
                 </small>
               </span>
               {department.head === 'Unassigned' ? (
@@ -310,14 +388,15 @@ export function DepartmentsPage() {
               className="core-department-suggestion"
               icon="✦"
               title="AI assist"
-              description="Example suggestions: QA and Data Engineering. AI recommendations are unavailable in this preview."
+              description="Companies in IT services often add QA and Data Engineering under Engineering."
               action={
                 <>
                   <Button
                     variant="secondary"
                     size="small"
-                    disabled
-                    title="AI suggestions are unavailable in this preview"
+                    onClick={() =>
+                      setNotice('Preview only: suggested sub-departments were not added or saved.')
+                    }
                   >
                     Add both
                   </Button>
@@ -357,6 +436,48 @@ export function DepartmentsPage() {
   );
 }
 
+function RangeField({
+  label,
+  minimumName,
+  maximumName,
+  register,
+  type = 'number',
+  prefix,
+  suffix,
+  helper,
+  error,
+  minimumError,
+  maximumError,
+  className = '',
+}) {
+  const renderControl = (name, end, fieldError) => (
+    <div className="core-range-input">
+      {prefix ? <span aria-hidden="true">{prefix}</span> : null}
+      <TextInput
+        {...register(name)}
+        aria-label={`${label} ${end}`}
+        inputMode={type === 'text' ? 'numeric' : undefined}
+        type={type}
+        hint={helper}
+        error={fieldError}
+      />
+      {suffix ? <span>{suffix}</span> : null}
+    </div>
+  );
+
+  return (
+    <div className={`core-range-field ${className}`.trim()}>
+      <span className="field__label">{label}</span>
+      <div className="core-range-field__controls">
+        {renderControl(minimumName, 'minimum', minimumError)}
+        <span className="core-range-field__separator">to</span>
+        {renderControl(maximumName, 'maximum', maximumError)}
+      </div>
+      {error ? <p className="field__error">{error}</p> : null}
+    </div>
+  );
+}
+
 function DesignationEditor({ designation, isNew = false, notice, onNotice, onCancel }) {
   const [eligibilityEnabled, setEligibilityEnabled] = useState(true);
   const {
@@ -370,8 +491,18 @@ function DesignationEditor({ designation, isNew = false, notice, onNotice, onCan
       code: designation.code,
       department: 'Engineering',
       level: designation.level,
-      minimum: 1200000,
-      maximum: 2200000,
+      minimum: '12,00,000',
+      maximum: '22,00,000',
+      minimumAge: 23,
+      maximumAge: 45,
+      minimumExperience: 5,
+      maximumExperience: 9,
+      hiringBudgetMinimum: '14,00,000',
+      hiringBudgetMaximum: '20,00,000',
+      referralBonus: '50,000',
+      referralLimit: 3,
+      responsibilities:
+        '• Design, build and review services for the core HR platform. • Mentor 2 to 4 engineers and run code reviews. • Own reliability for core services.',
     },
   });
   const onSubmit = handleSubmit(() =>
@@ -379,92 +510,99 @@ function DesignationEditor({ designation, isNew = false, notice, onNotice, onCan
   );
 
   return (
-    <form className="core-panel core-catalog-editor" onSubmit={onSubmit} noValidate>
-      <header className="core-panel__header">
-        <div>
-          <h2>Designation details</h2>
-          <p>{designation.name} · sample role details</p>
-        </div>
-      </header>
-      {isNew ? <p className="core-muted">Preview only: changes are not saved.</p> : null}
-      <div className="core-form-grid">
-        <TextInput
-          {...register('name')}
-          label="Designation name"
-          required
-          error={errors.name?.message}
-        />
-        <TextInput
-          {...register('code')}
-          label="Designation code"
-          required
-          hint="Short code for reports."
-          error={errors.code?.message}
-        />
-        <Select
-          {...register('department')}
-          label="Department"
-          options={[
-            { value: 'Engineering', label: 'Engineering' },
-            { value: 'Human Resources', label: 'Human Resources' },
-            { value: 'Finance', label: 'Finance' },
-          ]}
-        />
-        <Select
-          {...register('level')}
-          label="Level (grade)"
-          options={[
-            { value: 'L5', label: 'L5 · Lead' },
-            { value: 'L4', label: 'L4 · Senior' },
-            { value: 'L3', label: 'L3 · Mid' },
-            { value: 'L2', label: 'L2 · Junior' },
-          ]}
-          hint="Grades are managed under Job architecture → Grades."
-        />
-        <TextInput
-          {...register('minimum')}
-          label="Salary range (CTC per year) · minimum (₹)"
-          type="number"
-          error={errors.minimum?.message}
-        />
-        <TextInput
-          {...register('maximum')}
-          label="Salary range (CTC per year) · maximum (₹)"
-          type="number"
-          error={errors.maximum?.message}
-        />
-      </div>
-      <div className="core-salary-band" id="grades">
-        <span>L4 band: ₹8L to ₹28L</span>
-        <span>Current median: ₹16.4L</span>
-        <div>
-          <i />
-        </div>
-      </div>
-      <div className="core-editor-section">
-        <div className="core-editor-section__heading">
+    <form className="core-designation-form" onSubmit={onSubmit} noValidate>
+      <section className="core-panel core-catalog-editor">
+        <header className="core-panel__header">
           <div>
-            <h3>Key responsibilities</h3>
-            <p>Shown on job posts and offer letters.</p>
+            <h2>Designation details</h2>
+            <p>
+              {designation.name} ·{' '}
+              {designation.name === 'Senior Software Engineer'
+                ? 'used by 18 employees'
+                : 'sample role'}
+            </p>
           </div>
-          <Button
-            variant="ai"
-            size="small"
-            onClick={() => onNotice('AI drafting is not connected in this preview.')}
-          >
-            ✦ Draft with AI
-          </Button>
+        </header>
+        {isNew ? <p className="core-muted">Preview only: changes are not saved.</p> : null}
+        <div className="core-form-grid">
+          <TextInput
+            {...register('name')}
+            label="Designation name"
+            required
+            error={errors.name?.message}
+          />
+          <TextInput
+            {...register('code')}
+            label="Designation code"
+            required
+            hint="Short code for reports."
+            error={errors.code?.message}
+          />
+          <Select
+            {...register('department')}
+            label="Department"
+            options={[
+              { value: 'Engineering', label: 'Engineering' },
+              { value: 'Human Resources', label: 'Human Resources' },
+              { value: 'Finance', label: 'Finance' },
+            ]}
+          />
+          <Select
+            {...register('level')}
+            label="Level (grade)"
+            options={[
+              { value: 'L5', label: 'L5 · Lead' },
+              { value: 'L4', label: 'L4 · Senior' },
+              { value: 'L3', label: 'L3 · Mid' },
+              { value: 'L2', label: 'L2 · Junior' },
+            ]}
+            hint="Grades are managed under Job architecture | Grades."
+          />
         </div>
-        <Textarea
-          label="Responsibilities"
-          rows={4}
-          placeholder="Describe the key responsibilities for this role."
+        <RangeField
+          label="Salary range (CTC per year)"
+          minimumName="minimum"
+          maximumName="maximum"
+          register={register}
+          type="text"
+          prefix="₹"
+          minimumError={errors.minimum?.message}
+          maximumError={errors.maximum?.message}
+          className="core-designation-salary-range"
         />
-      </div>
-      <div className="core-editor-section">
-        <div className="core-editor-section__heading">
+        <div className="core-salary-band">
+          <span>L4 band: ₹8L to ₹28L</span>
+          <span>Current median: ₹16.4L</span>
           <div>
-            <h3>Eligibility criteria</h3>
+            <i />
+          </div>
+        </div>
+        <p className="core-field-hint core-designation-salary-hint">
+          Offers outside this range need approval from HR head.
+        </p>
+        <div className="core-editor-section core-designation-responsibilities">
+          <div className="core-editor-section__heading">
+            <div>
+              <h3>Key responsibilities</h3>
+            </div>
+            <Button
+              variant="ai"
+              size="small"
+              onClick={() => onNotice('AI drafting is not connected in this preview.')}
+            >
+              ✦ Draft with AI
+            </Button>
+          </div>
+          <Textarea {...register('responsibilities')} aria-label="Key responsibilities" rows={4} />
+          <p className="core-field-hint">
+            Shown on job posts and offer letters. Drafts use the name, level and department above.
+          </p>
+        </div>
+      </section>
+      <section className="core-panel core-designation-eligibility">
+        <header className="core-panel__header">
+          <div>
+            <h2>Eligibility criteria</h2>
             <p>Rules checked when someone is hired or promoted.</p>
           </div>
           <ToggleSwitch
@@ -472,20 +610,64 @@ function DesignationEditor({ designation, isNew = false, notice, onNotice, onCan
             checked={eligibilityEnabled}
             onChange={(event) => setEligibilityEnabled(event.target.checked)}
           />
-        </div>
+        </header>
         {eligibilityEnabled ? (
-          <div className="core-form-grid">
-            <TextInput label="Minimum age" type="number" placeholder="18 years" />
-            <TextInput label="Maximum age" type="number" placeholder="45 years" />
-            <TextInput label="Experience" placeholder="5 to 9 years" />
-            <TextInput
-              label="Hiring budget per position"
-              type="number"
-              placeholder="₹14,00,000 to ₹20,00,000"
+          <div className="core-eligibility-grid">
+            <RangeField
+              label="Age"
+              minimumName="minimumAge"
+              maximumName="maximumAge"
+              register={register}
+              suffix="years"
+              helper="Must be 18 or older. Leave blank for no limit."
+              className="core-eligibility-field--age"
             />
+            <RangeField
+              label="Experience"
+              minimumName="minimumExperience"
+              maximumName="maximumExperience"
+              register={register}
+              suffix="years"
+              className="core-eligibility-field--experience"
+            />
+            <RangeField
+              label="Hiring budget per position"
+              minimumName="hiringBudgetMinimum"
+              maximumName="hiringBudgetMaximum"
+              register={register}
+              type="text"
+              prefix="₹"
+              helper="Must sit inside the salary range."
+              className="core-eligibility-field--budget"
+            />
+            <div className="core-range-field core-eligibility-field--bonus">
+              <span className="field__label">Referral bonus</span>
+              <div className="core-range-input">
+                <span aria-hidden="true">₹</span>
+                <TextInput
+                  {...register('referralBonus')}
+                  aria-label="Referral bonus"
+                  type="text"
+                  inputMode="numeric"
+                />
+              </div>
+              <p className="core-field-hint">Paid to the employee who refers a hire.</p>
+            </div>
+            <div className="core-range-field core-eligibility-field--limit">
+              <span className="field__label">Referral limit</span>
+              <div className="core-range-input">
+                <TextInput
+                  {...register('referralLimit')}
+                  aria-label="Referral limit"
+                  type="number"
+                />
+                <span>per year</span>
+              </div>
+              <p className="core-field-hint">Referral bonus one employee can earn per year.</p>
+            </div>
           </div>
         ) : null}
-      </div>
+      </section>
       {notice ? (
         <p className="core-inline-notice" role="status">
           {notice}
@@ -528,7 +710,8 @@ export function DesignationsPage() {
     .filter((group) => group.titles.length);
 
   return (
-    <section className="core-page">
+    <section className="core-page core-page--designations">
+      <SetupProgress step={4} icon="▣" />
       <PageHeader
         title="Designations"
         description="Job titles grouped by level. Each one carries its pay range and hiring rules."
@@ -551,7 +734,6 @@ export function DesignationsPage() {
           </>
         }
       />
-      <p className="core-step-caption">Step 5 of 6 · Career architect · +100 pts · 300 / 600 pts</p>
       <div className="core-catalog-layout">
         <section className="core-panel core-catalog-list">
           <SearchInput
@@ -581,9 +763,6 @@ export function DesignationsPage() {
                   }}
                 >
                   <span>{title}</span>
-                  <small>
-                    {title === 'Senior Software Engineer' ? '18 employees' : 'Sample role'}
-                  </small>
                 </button>
               ))}
             </div>
@@ -687,6 +866,7 @@ export function CountriesStatesPage() {
   const [states, setStates] = useState(operatingStates);
   const [notice, setNotice] = useState('');
   const [adding, setAdding] = useState(null);
+  const [isDefaultCountry, setIsDefaultCountry] = useState(true);
 
   const updateTax = (shortCode, key, value) => {
     setStates((current) =>
@@ -695,7 +875,18 @@ export function CountriesStatesPage() {
     setNotice('Preview only: tax settings are changed in this view and are not saved.');
   };
   const columns = [
-    { key: 'name', header: 'State', accessor: 'name' },
+    {
+      key: 'name',
+      header: 'State',
+      render: (state) => (
+        <span className="core-state-name">
+          {state.name}
+          {state.shortCode === 'MH' ? (
+            <span className="core-pill core-pill--blue">Default</span>
+          ) : null}
+        </span>
+      ),
+    },
     { key: 'gst', header: 'GST code', accessor: 'gstCode' },
     { key: 'short', header: 'Short code', accessor: 'shortCode' },
     {
@@ -730,57 +921,63 @@ export function CountriesStatesPage() {
         <Button
           variant="text"
           size="small"
+          className="core-catalog-table-edit"
           aria-label={`Edit ${state.name}`}
           onClick={() =>
             setNotice(`${state.name} details are visible in preview; no changes were saved.`)
           }
         >
-          Edit
+          <PencilIcon />
         </Button>
       ),
     },
   ];
 
   return (
-    <section className="core-page">
+    <section className="core-page core-page--countries">
+      <SetupProgress step={5} icon="◎" />
       <PageHeader
         title="Countries and states"
         description="Where you operate. State rules decide Professional Tax and Labour Welfare Fund deductions in payroll."
-        actions={
-          <>
-            <Button variant="secondary" onClick={() => setAdding('country')}>
-              ＋ Another country
-            </Button>
-            <Button onClick={() => setAdding('country')}>＋ Add country</Button>
-          </>
-        }
+        actions={<Button onClick={() => setAdding('country')}>＋ Add country</Button>}
       />
-      <p className="core-step-caption">Step 6 of 6 · Compliance ready · 300 / 600 pts</p>
+      <div className="core-country-tabs" aria-label="Countries">
+        <button className="core-country-tab is-active" type="button" aria-current="page">
+          India <span className="core-pill core-pill--blue">Default</span>
+        </button>
+        <Button
+          size="small"
+          variant="secondary"
+          className="core-country-tab-add"
+          onClick={() => setAdding('country')}
+        >
+          ＋ Another country
+        </Button>
+      </div>
       <section className="core-panel core-country-card">
         <header className="core-panel__header">
           <div>
-            <h2>
-              India <span className="core-pill core-pill--blue">Default</span>
-            </h2>
-            <p>
-              Country details · Used for currency, nationality, date and time across your workspace.
-            </p>
+            <h2>Country details</h2>
+            <p>Used for currency, nationality and date and time across your workspace.</p>
           </div>
-          <Button
-            size="small"
-            variant="secondary"
-            onClick={() => setNotice('Country setup cannot be saved from this preview.')}
-          >
-            Edit country
-          </Button>
+          <div className="core-country-default">
+            <Checkbox
+              label="Default country"
+              checked={isDefaultCountry}
+              onChange={(event) => {
+                setIsDefaultCountry(event.target.checked);
+                setNotice('Preview only: default country changes are not saved.');
+              }}
+            />
+          </div>
         </header>
         <div className="core-form-grid core-country-details">
-          <TextInput label="Default country" value="India" readOnly />
-          <TextInput label="Country code" value="IN" readOnly hint="ISO 2-letter code." />
-          <TextInput label="Nationality" value="Indian" readOnly />
-          <TextInput label="Currency" value="Indian Rupee (INR)" readOnly />
-          <TextInput label="Currency symbol" value="₹" readOnly />
-          <TextInput label="Time zone" value="(UTC+05:30) Asia/Kolkata" readOnly />
+          <TextInput label="Country" defaultValue="India" required />
+          <TextInput label="Country code" defaultValue="IN" required hint="ISO 2-letter code." />
+          <TextInput label="Nationality" defaultValue="Indian" required />
+          <TextInput label="Currency" defaultValue="Indian Rupee (INR)" required />
+          <TextInput label="Currency symbol" defaultValue="₹" required />
+          <TextInput label="Time zone" defaultValue="(UTC+05:30) Asia/Kolkata" required />
         </div>
       </section>
       <section className="core-panel core-state-panel">
@@ -802,33 +999,26 @@ export function CountriesStatesPage() {
             </Button>
           </div>
         </header>
-        <p className="core-muted">
-          PT and LWF settings below are preview toggles only; payroll rules are not updated.
-        </p>
         <DataTable
           caption="States, tax settings and employee totals"
           columns={columns}
           rows={states}
           rowKey="shortCode"
         />
+        <p className="core-muted core-state-note">
+          <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <circle cx="8" cy="8" r="6" />
+            <path d="M8 7v4m0-6h.01" />
+          </svg>
+          PT and LWF are switched on from the latest state rules. Change them only if your payroll
+          team advises.
+        </p>
       </section>
       {notice ? (
         <p className="core-inline-notice" role="status">
           {notice}
         </p>
       ) : null}
-      <div className="core-ai-note">
-        <strong>AI assist check</strong>
-        <span>2 departments still have no head. Assign one before continuing.</span>
-        <button
-          type="button"
-          onClick={() =>
-            setNotice('Department head recommendations are not connected in this preview.')
-          }
-        >
-          Assign heads
-        </button>
-      </div>
       <Drawer
         open={adding !== null}
         title={adding === 'state' ? 'Add state' : 'Add country'}

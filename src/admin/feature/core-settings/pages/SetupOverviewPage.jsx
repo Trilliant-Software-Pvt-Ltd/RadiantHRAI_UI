@@ -5,14 +5,29 @@ import { AICopilotButton } from '@/shared/components/ui/AICopilotButton';
 import { PageHeader } from '@/shared/components/ui/PageHeader';
 import { organizationUnits, setupSteps } from '@/admin/feature/core-settings/data/coreSettingsData';
 
-const routeByStep = {
-  'company-profile': '/core-settings/company-profile',
-  entities: '/core-settings/entities',
-  departments: '/core-settings/departments',
-  cells: '/core-settings/setup#cells',
-  designations: '/core-settings/designations',
-  'countries-states': '/core-settings/countries-states',
-};
+const routeByStep = Object.fromEntries(setupSteps.map((step) => [step.id, step.route]));
+const entityCount = organizationUnits.length;
+const subEntityCount = organizationUnits.reduce(
+  (count, unit) => count + unit.children.filter((child) => child.kind === 'Sub-entity').length,
+  0,
+);
+const cellCount = organizationUnits.reduce(
+  (count, unit) =>
+    count +
+    unit.children.reduce(
+      (childCount, child) =>
+        childCount + (child.children ?? []).filter((item) => item.kind === 'Cell').length,
+      0,
+    ),
+  0,
+);
+const completedSteps = setupSteps.filter((step) => step.status === 'done').length;
+const earnedPoints = setupSteps.reduce(
+  (total, step) => total + (step.status === 'done' ? step.points : 0),
+  0,
+);
+const totalPoints = setupSteps.reduce((total, step) => total + step.points, 0);
+const previewChildren = new Set(['product-engineering', 'cloud-ops', 'shared-services']);
 
 const stepDetails = {
   'company-profile': {
@@ -21,8 +36,8 @@ const stepDetails = {
   },
   entities: {
     description:
-      'Legal or operating units under the organization, each with its own address and branding.',
-    detail: '3 entities · 3 sub-entities',
+      'Build entities, sub-entities and cells into one structure, each with its own ownership and details.',
+    detail: `${entityCount} entities · ${subEntityCount} sub-entities · ${cellCount} cells`,
     action: 'Manage',
   },
   departments: {
@@ -30,11 +45,6 @@ const stepDetails = {
       'Functional teams. Each department can hold sub-departments and a department head.',
     detail: '6 departments · 2 have no head yet',
     action: 'Continue',
-  },
-  cells: {
-    description: 'Small working groups inside an entity, such as a shift team or a project pod.',
-    detail: 'Not started',
-    action: 'Set up',
   },
   designations: { detail: 'Not started', action: 'Set up' },
   'countries-states': {
@@ -114,8 +124,6 @@ function SetupIcon({ name }) {
   );
 }
 
-const previewChildren = new Set(['product-engineering', 'cloud-ops', 'shared-services']);
-
 export default function SetupOverviewPage() {
   const navigate = useNavigate();
   const [notice, setNotice] = useState('');
@@ -137,15 +145,19 @@ export default function SetupOverviewPage() {
       </p>
       <section className="core-progress-card" aria-label="Setup progress">
         <div className="core-progress-ring">
-          <strong>50%</strong>
+          <strong>{Math.round((completedSteps / setupSteps.length) * 100)}%</strong>
           <span>setup score</span>
         </div>
         <div className="core-progress-card__body">
           <div className="core-progress-card__labels">
             <span className="core-pill core-pill--blue">⚑ Level 3</span>
-            <span className="core-pill core-pill--warning">⚡ 300 / 600 pts</span>
+            <span className="core-pill core-pill--warning">
+              ⚡ {earnedPoints} / {totalPoints} pts
+            </span>
           </div>
-          <p className="core-progress-card__title">3 of 6 steps done. Halfway there.</p>
+          <p className="core-progress-card__title">
+            {completedSteps} of {setupSteps.length} steps done. Keep going.
+          </p>
           <p className="core-muted">
             Next badge: <strong>Team mapper</strong> · Assign heads to 2 departments to earn it.
           </p>
@@ -195,13 +207,11 @@ export default function SetupOverviewPage() {
                     <span>STEP {step.number} ·</span>
                     <strong>{step.title}</strong>
                     <span className={`core-pill core-pill--${step.status}`}>
-                      {step.id === 'cells'
-                        ? 'Optional'
-                        : step.status === 'done'
-                          ? 'Done'
-                          : step.status === 'in-progress'
-                            ? 'In progress'
-                            : 'Not started'}
+                      {step.status === 'done'
+                        ? 'Done'
+                        : step.status === 'in-progress'
+                          ? 'In progress'
+                          : 'Not started'}
                     </span>
                     <span
                       className={`core-step__points ${step.status === 'done' ? 'core-step__points--earned' : ''}`}
@@ -254,15 +264,28 @@ export default function SetupOverviewPage() {
                   {unit.children
                     .filter((child) => previewChildren.has(child.id))
                     .map((child) => (
-                      <div
-                        className={`core-structure-tree__row core-structure-tree__child${child.kind === 'Cell' ? ' core-structure-tree__cell' : ''}`}
-                        key={child.id}
-                      >
-                        <span className="core-structure-tree__icon">
-                          <SetupIcon name={child.kind === 'Cell' ? 'cells' : 'entities'} />
-                        </span>
-                        <strong>{child.name}</strong>
-                        <small>{child.kind}</small>
+                      <div key={child.id}>
+                        <div className="core-structure-tree__row core-structure-tree__child">
+                          <span className="core-structure-tree__icon">
+                            <SetupIcon name="entities" />
+                          </span>
+                          <strong>{child.name}</strong>
+                          <small>{child.kind}</small>
+                        </div>
+                        {(child.children ?? [])
+                          .filter((nestedChild) => previewChildren.has(nestedChild.id))
+                          .map((nestedChild) => (
+                            <div
+                              className="core-structure-tree__row core-structure-tree__cell"
+                              key={nestedChild.id}
+                            >
+                              <span className="core-structure-tree__icon">
+                                <SetupIcon name="cells" />
+                              </span>
+                              <strong>{nestedChild.name}</strong>
+                              <small>{nestedChild.kind}</small>
+                            </div>
+                          ))}
                       </div>
                     ))}
                 </div>
