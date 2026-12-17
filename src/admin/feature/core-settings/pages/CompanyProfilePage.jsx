@@ -61,8 +61,6 @@ export default function CompanyProfilePage() {
       cin: '',
       tan: '',
       website: '',
-      linkedin: '',
-      instagram: '',
     },
   });
 
@@ -214,16 +212,6 @@ export default function CompanyProfilePage() {
                 label="Website"
                 type="url"
                 placeholder="https://"
-              />
-              <TextInput
-                {...register('linkedin')}
-                label="LinkedIn"
-                placeholder="linkedin.com/company/"
-              />
-              <TextInput
-                {...register('instagram')}
-                label="Instagram"
-                placeholder="instagram.com/"
               />
             </div>
           </section>
