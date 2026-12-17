@@ -11,6 +11,7 @@ import { AuthenticatorPreview } from '@/features/auth/pages/AuthenticatorPreview
 import { PasswordRecoveryPreview } from '@/features/auth/pages/PasswordRecoveryPreview';
 import { useLogin } from '@/features/auth/hooks/useLogin';
 import { useMicrosoftLogin } from '@/features/auth/hooks/useMicrosoftLogin';
+import { useThemeStore } from '@/core/theme/themeStore';
 
 import './login-page.css';
 
@@ -27,6 +28,7 @@ export default function LoginPage() {
   const navigate = useNavigate();
   const login = useLogin();
   const microsoftLogin = useMicrosoftLogin();
+  const colorMode = useThemeStore((store) => store.mode);
   const [loginMethod, setLoginMethod] = useState('company');
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [notice, setNotice] = useState('');
@@ -97,7 +99,9 @@ export default function LoginPage() {
     <main className="login-page">
       <section className="login-visual" aria-label="Trilliant Software">
         <div className="login-brand">
-          <img src="/trilliant-logo.png" alt="Trilliant Software Pvt. Ltd." />
+          <img src={colorMode === 'dark' ? '/trilliant-logo.png' : '/trilliant-logo-light.png'}
+            alt="Trilliant Software Pvt. Ltd."
+          />
         </div>
         <img className="login-visual__image" src="/employee-dashboard-illustration.png" alt="" />
         <p className="login-visual__footer">
