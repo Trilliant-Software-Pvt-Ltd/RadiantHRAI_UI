@@ -47,7 +47,7 @@
 
 .login-brand img {
   display: block;
-  width: 100%;
+  width: 70%;
   height: auto;
 }
 
@@ -157,10 +157,9 @@
   flex: none;
 }
 
-.login-google-mark {
-  color: #4285f4;
-  font-size: 17px;
-  font-weight: 700;
+.login-providers button[aria-pressed='true'] {
+  border-color: var(--primary);
+  color: var(--primary);
 }
 
 .microsoft-mark {
