@@ -1,4 +1,15 @@
-import { useId } from 'react';
+import { forwardRef, useId } from 'react';
+
+export const RadioInput = forwardRef(function RadioInput({ className = '', ...props }, ref) {
+  return (
+    <input
+      {...props}
+      ref={ref}
+      className={`choice-field__input ${className}`.trim()}
+      type="radio"
+    />
+  );
+});
 
 export function RadioGroup({
   label,
@@ -27,10 +38,8 @@ export function RadioGroup({
 
           return (
             <label className="choice-field__label" htmlFor={id} key={String(option.value)}>
-              <input
+              <RadioInput
                 id={id}
-                className="choice-field__input"
-                type="radio"
                 name={groupName}
                 value={option.value}
                 checked={value === option.value}

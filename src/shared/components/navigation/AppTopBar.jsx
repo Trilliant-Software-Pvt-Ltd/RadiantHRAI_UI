@@ -3,6 +3,9 @@ export function AppTopBar({
   leading,
   organization,
   onOrganizationClick,
+  organizationButtonRef,
+  organizationMenuOpen,
+  organizationMenuId,
   organizationIcon,
   searchIcon,
   chevronIcon,
@@ -19,10 +22,14 @@ export function AppTopBar({
       {organization ? (
         onOrganizationClick ? (
           <button
+            ref={organizationButtonRef}
             className="app-topbar__organization"
             type="button"
             onClick={onOrganizationClick}
             aria-label={`Current organization: ${organization}`}
+            aria-haspopup="menu"
+            aria-expanded={organizationMenuOpen}
+            aria-controls={organizationMenuId}
           >
             {organizationIcon ? (
               <span className="app-topbar__organization-icon" aria-hidden="true">

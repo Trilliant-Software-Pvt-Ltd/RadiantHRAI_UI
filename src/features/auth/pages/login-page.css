@@ -279,11 +279,12 @@
   font-size: 12px;
 }
 
-.login-remember input {
-  margin: 0;
+.login-remember .choice-field__label {
+  color: var(--text-3);
+  font-size: 12px;
 }
 
-.login-remember span {
+.login-remember__unavailable {
   color: var(--text-4);
   font-size: 11px;
 }

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Button } from '@/shared/components/ui/Button';
-import { AICopilotButton } from '@/shared/components/ui/AICopilotButton';
+import { StatusChip } from '@/shared/components/ui/StatusChip';
 import { PageHeader } from '@/shared/components/ui/PageHeader';
 import { organizationUnits, setupSteps } from '@/admin/feature/core-settings/data/coreSettingsData';
 
@@ -150,10 +150,10 @@ export default function SetupOverviewPage() {
         </div>
         <div className="core-progress-card__body">
           <div className="core-progress-card__labels">
-            <span className="core-pill core-pill--blue">⚑ Level 3</span>
-            <span className="core-pill core-pill--warning">
+            <StatusChip variant="info">⚑ Level 3</StatusChip>
+            <StatusChip variant="points">
               ⚡ {earnedPoints} / {totalPoints} pts
-            </span>
+            </StatusChip>
           </div>
           <p className="core-progress-card__title">
             {completedSteps} of {setupSteps.length} steps done. Keep going.
@@ -206,13 +206,21 @@ export default function SetupOverviewPage() {
                   <div className="core-step__heading">
                     <span>STEP {step.number} ·</span>
                     <strong>{step.title}</strong>
-                    <span className={`core-pill core-pill--${step.status}`}>
+                    <StatusChip
+                      variant={
+                        step.status === 'done'
+                          ? 'success'
+                          : step.status === 'in-progress'
+                            ? 'warning'
+                            : 'neutral'
+                      }
+                    >
                       {step.status === 'done'
                         ? 'Done'
                         : step.status === 'in-progress'
                           ? 'In progress'
                           : 'Not started'}
-                    </span>
+                    </StatusChip>
                     <span
                       className={`core-step__points ${step.status === 'done' ? 'core-step__points--earned' : ''}`}
                     >
@@ -329,10 +337,6 @@ export default function SetupOverviewPage() {
           ) : null}
         </aside>
       </div>
-      <AICopilotButton
-        className="core-overview-copilot"
-        onClick={() => setNotice('AI Copilot is not available in this preview.')}
-      />
     </section>
   );
 }

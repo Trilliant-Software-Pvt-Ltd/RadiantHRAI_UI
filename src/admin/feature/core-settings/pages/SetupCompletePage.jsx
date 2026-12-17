@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/shared/components/ui/Button';
+import { StatusChip } from '@/shared/components/ui/StatusChip';
 import { PageHeader } from '@/shared/components/ui/PageHeader';
 
 const completedSteps = [
@@ -36,7 +37,7 @@ export default function SetupCompletePage() {
             ✓
           </span>
           <div>
-            <span className="core-pill core-pill--success">Setup complete · 500 / 500 pts</span>
+            <StatusChip variant="success">Setup complete · 500 / 500 pts</StatusChip>
             <h1>Northwind Logistics is set up</h1>
             <p>
               All 5 steps are complete. Your structure is ready for employees, attendance, leave and
@@ -98,7 +99,7 @@ export default function SetupCompletePage() {
                   </strong>
                   <small>{detail}</small>
                 </span>
-                <span className="core-pill core-pill--success">Edit</span>
+                <span className="core-complete-row__edit">Edit</span>
               </button>
             ))}
           </section>

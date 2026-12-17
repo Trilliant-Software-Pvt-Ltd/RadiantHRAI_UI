@@ -5,7 +5,13 @@ export const TextInput = forwardRef(function TextInput({ label, error, hint, ...
   const id = props.id || generatedId;
   const hintId = hint ? `${id}-hint` : undefined;
   const errorId = error ? `${id}-error` : undefined;
-  const { className = '', required, ...inputProps } = props;
+  const {
+    className = '',
+    required,
+    'aria-describedby': describedBy,
+    'aria-invalid': invalid,
+    ...inputProps
+  } = props;
 
   return (
     <div className="field">
@@ -26,8 +32,8 @@ export const TextInput = forwardRef(function TextInput({ label, error, hint, ...
         id={id}
         required={required}
         className={`field__control ${className}`.trim()}
-        aria-invalid={Boolean(error)}
-        aria-describedby={[hintId, errorId].filter(Boolean).join(' ') || undefined}
+        aria-invalid={error ? true : (invalid ?? false)}
+        aria-describedby={[describedBy, hintId, errorId].filter(Boolean).join(' ') || undefined}
       />
       {hint ? (
         <span id={hintId} className="field__hint">

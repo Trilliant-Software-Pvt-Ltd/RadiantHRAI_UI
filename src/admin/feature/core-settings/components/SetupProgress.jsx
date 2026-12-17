@@ -1,5 +1,6 @@
 import { useNavigate, useOutletContext } from 'react-router-dom';
 import { Button } from '@/shared/components/ui/Button';
+import { StatusChip } from '@/shared/components/ui/StatusChip';
 import { setupSteps } from '@/admin/feature/core-settings/data/coreSettingsData';
 
 export function SetupProgress({ step, icon, previous, next }) {
@@ -42,11 +43,9 @@ export function SetupProgress({ step, icon, previous, next }) {
           </span>
           <strong>
             {currentStep.badge}{' '}
-            <span
-              className={`core-pill core-pill--${currentStep.status === 'done' ? 'success' : 'warning'}`}
-            >
+            <StatusChip variant={currentStep.status === 'done' ? 'success' : 'points'}>
               {currentStep.status === 'done' ? 'Earned' : `+${currentStep.points} pts`}
-            </span>
+            </StatusChip>
           </strong>
         </div>
       </div>
