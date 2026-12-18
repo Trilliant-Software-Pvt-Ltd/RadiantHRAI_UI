@@ -14,6 +14,11 @@ export function createMsalInstance() {
       clientId: authConfig.clientId,
       authority: authConfig.authority,
       redirectUri: authConfig.redirectUri,
+      originCheck: true,
+    },
+    system: {
+      // MSAL's bridge waits for a response even after the user closes the popup.
+      enableLegacyPolling: true,
     },
     cache: {
       cacheLocation: 'sessionStorage',

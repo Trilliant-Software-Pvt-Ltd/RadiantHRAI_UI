@@ -14,6 +14,11 @@ export default defineConfig({
       ...process.env,
       VITE_API_BASE_URL: 'http://login-test.invalid/api',
       VITE_LOGIN_ENABLED: 'true',
+      VITE_MICROSOFT_SSO_ENABLED: 'true',
+      VITE_MICROSOFT_CLIENT_ID: '00000000-0000-4000-8000-000000000001',
+      VITE_MICROSOFT_AUTHORITY: 'https://login.microsoftonline.com/common',
+      VITE_MICROSOFT_API_SCOPE: 'api://test/access_as_user',
+      VITE_MICROSOFT_LICENSE_KEY: 'test-license',
     },
   },
 });

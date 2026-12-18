@@ -78,8 +78,7 @@ test('shows the designed login screen without submitting credentials', async ({ 
   await page.getByRole('button', { name: 'Hide password' }).click();
   await expect(page.getByLabel(/^Password/)).toHaveAttribute('type', 'password');
   await expect(page.getByLabel(/Keep me signed in/)).toBeDisabled();
-  await page.getByRole('button', { name: 'Microsoft', exact: true }).click();
-  await expect(page.getByRole('status')).toContainText('Microsoft sign-in is not available yet.');
+  await expect(page.getByRole('button', { name: 'Microsoft', exact: true })).toBeEnabled();
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page.getByText('Enter your username.')).toBeVisible();
   await expect(page.getByText('Enter your password.')).toBeVisible();
@@ -136,7 +135,12 @@ test('switches between mobile and company sign-in without submitting an unverifi
   await expect(page.getByRole('status')).toHaveCount(0);
 });
 
-test('fits desktop login, validation errors and notices without scrolling', async ({ page }) => {
+test('fits desktop login, validation errors and popup errors without scrolling', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    window.open = () => null;
+  });
   for (const viewport of [
     { width: 1366, height: 768 },
     { width: 1366, height: 600 },
@@ -148,7 +152,7 @@ test('fits desktop login, validation errors and notices without scrolling', asyn
     await expect(page.getByText('Enter your username.')).toBeVisible();
     await expect(page.getByText('Enter your password.')).toBeVisible();
     await page.getByRole('button', { name: 'Microsoft', exact: true }).click();
-    await expect(page.getByRole('status')).toBeVisible();
+    await expect(page.getByRole('alert')).toContainText('Microsoft sign-in could not be completed');
 
     expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(
       viewport.height,

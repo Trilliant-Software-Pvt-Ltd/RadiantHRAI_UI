@@ -92,6 +92,10 @@ export default function LoginPage() {
       await microsoftLogin.mutateAsync();
       navigate('/core-settings/setup', { replace: true });
     } catch (error) {
+      if (error.name === 'AbortError') {
+        microsoftLogin.reset();
+        return;
+      }
       setLoginError(error.message || 'Microsoft sign-in failed. Please try again.');
     }
   };
