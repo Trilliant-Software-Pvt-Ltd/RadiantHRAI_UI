@@ -5,6 +5,34 @@ async function expectFieldHeight(field) {
   expect((await field.boundingBox()).height).toBe(40);
 }
 
+async function expectSubnavToStayBelowTopbar(page) {
+  const topbar = page.locator('.core-topbar');
+  const subnav = page.getByRole('navigation', { name: 'Core settings sections' });
+
+  await expect
+    .poll(async () => {
+      const topbarBox = await topbar.boundingBox();
+      const offset = await page
+        .locator('.core-shell')
+        .evaluate((shell) =>
+          Number.parseFloat(getComputedStyle(shell).getPropertyValue('--core-topbar-height')),
+        );
+      return Math.round(offset - topbarBox.height);
+    })
+    .toBe(0);
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(resolve)));
+  await page.evaluate(() => window.scrollTo(0, 500));
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+  await expect
+    .poll(async () => {
+      const topbarBox = await topbar.boundingBox();
+      const subnavBox = await subnav.boundingBox();
+      return Math.round(subnavBox.y - topbarBox.y - topbarBox.height);
+    })
+    .toBe(0);
+  await page.evaluate(() => window.scrollTo(0, 0));
+}
+
 test('illustration panel follows the light and dark themes', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('radianthr-color-mode', 'light'));
   await page.goto('/login');
@@ -143,7 +171,6 @@ test('previews password recovery without sending email or verifying a code', asy
     .fill('person@example.test');
   await page.getByRole('button', { name: 'Forgot password?' }).click();
   await expect(page.getByRole('heading', { name: 'Reset your password' })).toBeVisible();
-  await expect(page.getByRole('note')).toContainText('No reset email will be sent');
   await expect(page.getByRole('textbox', { name: 'Work email' })).toHaveValue(
     'person@example.test',
   );
@@ -152,10 +179,8 @@ test('previews password recovery without sending email or verifying a code', asy
   await expect(page.getByText('Enter a valid work email.')).toBeVisible();
   await page.getByRole('textbox', { name: 'Work email' }).fill('person@example.test');
   await page.getByRole('button', { name: 'Send reset link' }).click();
-  await expect(page.getByRole('heading', { name: 'Check your email' })).toBeVisible();
-  await expect(
-    page.getByText('Preview only: no email has been sent.', { exact: false }),
-  ).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Password recovery' })).toBeVisible();
+  await expect(page.getByText('Preview only')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Preview code verification' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Change email' }).click();
   await expect(page.getByRole('textbox', { name: 'Work email' })).toHaveValue(
@@ -281,6 +306,7 @@ test('opens appearance settings and applies personal preferences', async ({ page
   await expect(settingsIcon).toHaveCSS('height', '18px');
   await expect(page.getByRole('navigation', { name: 'Application areas' })).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Core settings sections' })).toBeVisible();
+  await expectSubnavToStayBelowTopbar(page);
   await page.getByRole('radio', { name: /^Light/ }).check();
   const controlSizes = await page.evaluate(() => {
     const size = (element) => {
@@ -344,6 +370,7 @@ test('opens appearance settings and applies personal preferences', async ({ page
   await page.getByRole('button', { name: 'Save and continue' }).click();
   await expect(page.getByRole('status')).toContainText('Preview only');
   await page.setViewportSize({ width: 320, height: 700 });
+  await expectSubnavToStayBelowTopbar(page);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   await page.getByRole('button', { name: 'Back to previous page' }).click();
   await expect(page).toHaveURL(/\/core-settings\/setup$/);

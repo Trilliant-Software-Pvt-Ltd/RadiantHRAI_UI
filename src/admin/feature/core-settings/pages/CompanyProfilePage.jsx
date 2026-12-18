@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useLocation, useNavigate, useOutletContext } from 'react-router-dom';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -30,7 +29,6 @@ export default function CompanyProfilePage() {
   const navigate = useNavigate();
   const { hash } = useLocation();
   const outletContext = useOutletContext();
-  const [notice, setNotice] = useState('');
   const activeSection = Math.max(
     0,
     profileSections.findIndex((_, index) => hash === `#profile-${index}`),
@@ -64,17 +62,12 @@ export default function CompanyProfilePage() {
     },
   });
 
-  const showPreviewNotice = handleSubmit(() => {
-    setNotice('Preview only: profile changes were not sent or saved.');
-  });
+  const showPreviewNotice = handleSubmit(() => undefined);
   const openSetupOverview = () => {
     outletContext?.setShowSetupPreview?.(true);
     navigate('/core-settings/setup');
   };
-  const saveAndGoToOverview = handleSubmit(() => {
-    setNotice('Preview only: profile changes were not sent or saved.');
-    openSetupOverview();
-  });
+  const saveAndGoToOverview = handleSubmit(openSetupOverview);
 
   return (
     <form className="core-page core-page--profile" onSubmit={showPreviewNotice} noValidate>
@@ -91,7 +84,7 @@ export default function CompanyProfilePage() {
         </span>
         <PageHeader
           title="Company profile"
-          description="Northwind Logistics · Sample data, preview only"
+          description="Northwind Logistics"
           actions={
             <>
               <Button size="small" variant="secondary" onClick={openSetupOverview}>
@@ -134,12 +127,6 @@ export default function CompanyProfilePage() {
               </Button>
             }
           />
-          {notice ? (
-            <p className="core-inline-notice" role="status">
-              {notice}
-            </p>
-          ) : null}
-
           <section className="core-panel core-profile-section" id="profile-0">
             <header className="core-panel__header">
               <div>
@@ -308,7 +295,7 @@ export default function CompanyProfilePage() {
                 <label className="core-upload-field" key={label}>
                   <span>{label}</span>
                   <input type="file" accept="image/png,image/jpeg" aria-label={`Upload ${label}`} />
-                  <small>PNG or JPG · files are not saved in this preview.</small>
+                  <small>PNG or JPG</small>
                 </label>
               ))}
             </div>

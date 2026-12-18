@@ -286,7 +286,7 @@ describe('Core Settings screens', () => {
     expect(screen.getByRole('button', { name: /Complete setup/ })).toBeInTheDocument();
   });
 
-  it('highlights the current profile section and reports that changes are not saved', async () => {
+  it('highlights the current profile section without showing a save notice', async () => {
     render(
       <MemoryRouter initialEntries={['/core-settings/company-profile#profile-4']}>
         <CompanyProfilePage />
@@ -305,14 +305,10 @@ describe('Core Settings screens', () => {
     expect(screen.queryByLabelText('Instagram')).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
-    await waitFor(() => {
-      expect(
-        screen.getByText('Preview only: profile changes were not sent or saved.'),
-      ).toBeVisible();
-    });
+    expect(screen.queryByText(/profile changes were not sent or saved/)).not.toBeInTheDocument();
   });
 
-  it('keeps state tax toggles local and reports that they are not saved', () => {
+  it('keeps state tax toggles local without showing a save notice', () => {
     render(
       <MemoryRouter>
         <CountriesStatesPage />
@@ -326,10 +322,10 @@ describe('Core Settings screens', () => {
     fireEvent.click(professionalTax);
 
     expect(professionalTax).not.toBeChecked();
-    expect(screen.getByRole('status')).toHaveTextContent('not saved');
+    expect(screen.queryByText(/not saved/)).not.toBeInTheDocument();
   });
 
-  it('opens the inline entity editor and clearly reports preview-only submission', async () => {
+  it('opens the inline entity editor without showing a save notice', async () => {
     render(
       <MemoryRouter>
         <EntitiesPage />
@@ -350,9 +346,7 @@ describe('Core Settings screens', () => {
     fireEvent.change(screen.getByLabelText(/Email/), { target: { value: 'test@example.test' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save entity' }));
 
-    await waitFor(() => {
-      expect(screen.getByRole('status')).toHaveTextContent('was not saved to the server');
-    });
+    expect(screen.queryByText(/was not saved to the server/)).not.toBeInTheDocument();
   });
 
   it('shows nested sub-entities and cells and opens the inline sub-entity form', () => {
@@ -437,7 +431,7 @@ describe('Core Settings screens', () => {
     expect(addButton).toHaveFocus();
   });
 
-  it('shows sample sub-departments and reports that additions are not saved', () => {
+  it('shows sample sub-departments without save notices', () => {
     render(
       <MemoryRouter>
         <DepartmentsPage />
@@ -447,6 +441,10 @@ describe('Core Settings screens', () => {
     expect(screen.getByRole('region', { name: 'Sample setup progress' })).toHaveTextContent(
       'Team mapper',
     );
+    const departmentContent = screen
+      .getByRole('heading', { name: 'Engineering' })
+      .closest('.core-department-content');
+    expect(departmentContent.firstElementChild).toHaveTextContent('AI assist');
     expect(screen.getByRole('table', { name: 'Sample sub-departments' })).toHaveTextContent(
       'Frontend',
     );
@@ -465,20 +463,14 @@ describe('Core Settings screens', () => {
     expect(screen.getByRole('table', { name: 'Sample sub-departments' })).toHaveTextContent(
       'Frontend Platform',
     );
-    expect(
-      screen.getByText('Preview only: sub-department changes are shown locally and not saved.'),
-    ).toBeVisible();
+    expect(screen.queryByText(/sub-department changes are shown locally and not saved/)).toBeNull();
     fireEvent.change(screen.getByRole('textbox', { name: 'New sub-department name' }), {
       target: { value: 'Design' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Add', exact: true }));
-    expect(
-      screen.getByText('Preview only: the sub-department was not added or saved.'),
-    ).toBeVisible();
+    expect(screen.queryByText(/sub-department was not added or saved/)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Add both' }));
-    expect(
-      screen.getByText('Preview only: suggested sub-departments were not added or saved.'),
-    ).toBeVisible();
+    expect(screen.queryByText(/suggested sub-departments were not added or saved/)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
     expect(
       screen.queryByText(/Companies in IT services often add QA and Data Engineering/),
@@ -487,6 +479,34 @@ describe('Core Settings screens', () => {
     expect(
       screen.getByText('Sub-department details are unavailable in this preview.'),
     ).toBeVisible();
+  });
+
+  it('switches between sibling sub-entities from the main detail panel', () => {
+    render(
+      <MemoryRouter>
+        <EntitiesPage />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Expand Kharadi' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Shared Services' }));
+    const sharedServicesCard = screen
+      .getByRole('heading', { name: 'Shared Services' })
+      .closest('article');
+    fireEvent.click(within(sharedServicesCard).getByRole('button', { name: 'Expand' }));
+    fireEvent.change(screen.getByRole('combobox', { name: 'Switch sub-entity' }), {
+      target: { value: 'finance-hub' },
+    });
+
+    expect(screen.getByRole('navigation', { name: 'Entity path' })).toHaveTextContent(
+      /Kharadi.*Finance Hub/,
+    );
+    expect(screen.getByRole('button', { name: 'Finance Hub' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(screen.getByRole('heading', { name: 'Finance Hub' })).toBeVisible();
+    expect(screen.getByText('Sub-entity code')).toBeVisible();
   });
 
   it('adds a cell under its sub-entity in the local preview', async () => {
@@ -505,14 +525,25 @@ describe('Core Settings screens', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save cell' }));
 
     await waitFor(() => {
-      expect(screen.getByRole('status')).toHaveTextContent('not saved to the server');
+      expect(screen.getByRole('navigation', { name: 'Entity path' })).toHaveTextContent('Dispatch');
     });
+    expect(screen.queryByText(/not saved to the server/)).not.toBeInTheDocument();
     expect(
       screen.getByText(
         (content, element) => element?.tagName === 'P' && content.includes('3 cells'),
       ),
     ).toBeVisible();
     expect(screen.getByRole('navigation', { name: 'Entity path' })).toHaveTextContent('Dispatch');
+    fireEvent.change(screen.getByRole('combobox', { name: 'Switch cell' }), {
+      target: { value: 'fleet-control' },
+    });
+    expect(screen.getByRole('navigation', { name: 'Entity path' })).toHaveTextContent(
+      /Operations.*Fleet Control/,
+    );
+    expect(screen.getByRole('button', { name: 'Fleet Control' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
   });
 
   it('opens the designation and country/state add panels', async () => {
@@ -538,11 +569,7 @@ describe('Core Settings screens', () => {
       expect(screen.getByLabelText(`${label} maximum`)).toHaveAccessibleDescription(helper);
     }
     fireEvent.click(screen.getByRole('button', { name: 'Save designation' }));
-    await waitFor(() => {
-      expect(screen.getByRole('status')).toHaveTextContent(
-        'Preview only: designation changes were not sent or saved.',
-      );
-    });
+    expect(screen.queryByText(/designation changes were not sent or saved/)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /Add designation/ }));
     expect(screen.getByRole('dialog', { name: 'Add designation' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Close panel' }));

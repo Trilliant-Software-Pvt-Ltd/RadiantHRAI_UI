@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Icon } from '@iconify/react';
 import lockKeyhole from '@iconify-icons/lucide/lock-keyhole';
@@ -128,6 +128,7 @@ export default function CoreSettingsLayout() {
   const [organizationMenuOpen, setOrganizationMenuOpen] = useState(false);
   const [showSetupPreview, setShowSetupPreview] = useState(false);
   const [headerNotice, setHeaderNotice] = useState('');
+  const shellRef = useRef(null);
   const organizationButtonRef = useRef(null);
   const organizationMenuRef = useRef(null);
   const organizationMenuId = useId();
@@ -147,6 +148,30 @@ export default function CoreSettingsLayout() {
     location.pathname === '/core-settings/first-login' ||
     (location.pathname === '/core-settings/setup' && !showSetupPreview);
   const onboardingLayout = isWizardRoute || isWelcomeRoute;
+
+  useLayoutEffect(() => {
+    const shell = shellRef.current;
+    const topbar = shell?.querySelector('.core-topbar');
+    if (!shell || !topbar) return undefined;
+
+    const syncTopbarHeight = () => {
+      const height = `${topbar.getBoundingClientRect().height}px`;
+      if (shell.style.getPropertyValue('--core-topbar-height') !== height) {
+        shell.style.setProperty('--core-topbar-height', height);
+      }
+    };
+    syncTopbarHeight();
+
+    const observer = window.ResizeObserver ? new window.ResizeObserver(syncTopbarHeight) : null;
+    observer?.observe(topbar);
+    window.addEventListener('resize', syncTopbarHeight);
+    window.addEventListener('scroll', syncTopbarHeight, { passive: true });
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', syncTopbarHeight);
+      window.removeEventListener('scroll', syncTopbarHeight);
+    };
+  }, [location.pathname]);
 
   useEffect(() => {
     if (!organizationMenuOpen) return undefined;
@@ -198,7 +223,10 @@ export default function CoreSettingsLayout() {
   );
 
   return (
-    <div className={`core-shell${onboardingLayout ? ' core-shell--onboarding' : ''}`}>
+    <div
+      ref={shellRef}
+      className={`core-shell${onboardingLayout ? ' core-shell--onboarding' : ''}`}
+    >
       {isWizardRoute ? (
         <AppTopBar
           className="core-topbar core-topbar--wizard"

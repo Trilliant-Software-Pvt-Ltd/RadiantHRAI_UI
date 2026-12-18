@@ -42,7 +42,7 @@ function PencilIcon() {
   );
 }
 
-function DepartmentEditor({ department, isNew, notice, onNotice, onCancel }) {
+function DepartmentEditor({ department, isNew, notice, onCancel }) {
   const {
     register,
     handleSubmit,
@@ -57,9 +57,7 @@ function DepartmentEditor({ department, isNew, notice, onNotice, onCancel }) {
       costCenter: '',
     },
   });
-  const onSubmit = handleSubmit(() =>
-    onNotice('Preview only: department changes were not sent or saved.'),
-  );
+  const onSubmit = handleSubmit(() => undefined);
 
   return (
     <form className="core-panel core-catalog-editor" onSubmit={onSubmit} noValidate>
@@ -70,7 +68,6 @@ function DepartmentEditor({ department, isNew, notice, onNotice, onCancel }) {
         </div>
         {!isNew ? <StatusChip variant="success">Active</StatusChip> : null}
       </header>
-      {isNew ? <p className="core-muted">Preview only: changes are not saved.</p> : null}
       <div className="core-form-grid">
         <TextInput
           {...register('name')}
@@ -144,17 +141,7 @@ function DepartmentEditor({ department, isNew, notice, onNotice, onCancel }) {
         </p>
       ) : null}
       <footer className={isNew ? 'core-drawer-footer' : 'core-form-footer'}>
-        <Button
-          variant="secondary"
-          onClick={
-            isNew
-              ? onCancel
-              : () =>
-                  onNotice(
-                    'Discard is available in the connected product; no changes have been saved.',
-                  )
-          }
-        >
+        <Button variant="secondary" onClick={isNew ? onCancel : undefined}>
           {isNew ? 'Cancel' : 'Discard'}
         </Button>
         <Button type="submit">Save department</Button>
@@ -200,18 +187,13 @@ function SubDepartmentsPanel({ department }) {
             : row,
         ),
       );
-      setNotice('Preview only: sub-department changes are shown locally and not saved.');
       setEditingRow(null);
       setName('');
       setHead('');
       return;
     }
 
-    setNotice(
-      name.trim()
-        ? 'Preview only: the sub-department was not added or saved.'
-        : 'Enter a sub-department name.',
-    );
+    if (!name.trim()) setNotice('Enter a sub-department name.');
   };
   const columns = [
     { key: 'name', header: 'Sub-department', accessor: 'name' },
@@ -374,14 +356,6 @@ export function DepartmentsPage() {
           ) : null}
         </section>
         <div className="core-department-content">
-          <DepartmentEditor
-            key={selected.id}
-            department={selected}
-            isNew={false}
-            notice={creating ? '' : notice}
-            onNotice={setNotice}
-          />
-          <SubDepartmentsPanel key={`${selected.id}-subdepartments`} department={selected} />
           {showSuggestion ? (
             <AlertBanner
               variant="ai"
@@ -391,13 +365,7 @@ export function DepartmentsPage() {
               description="Companies in IT services often add QA and Data Engineering under Engineering."
               action={
                 <>
-                  <Button
-                    variant="secondary"
-                    size="small"
-                    onClick={() =>
-                      setNotice('Preview only: suggested sub-departments were not added or saved.')
-                    }
-                  >
+                  <Button variant="secondary" size="small" onClick={() => undefined}>
                     Add both
                   </Button>
                   <Button variant="text" size="small" onClick={() => setShowSuggestion(false)}>
@@ -407,6 +375,13 @@ export function DepartmentsPage() {
               }
             />
           ) : null}
+          <DepartmentEditor
+            key={selected.id}
+            department={selected}
+            isNew={false}
+            notice={creating ? '' : notice}
+          />
+          <SubDepartmentsPanel key={`${selected.id}-subdepartments`} department={selected} />
         </div>
       </div>
       <Drawer
@@ -423,7 +398,6 @@ export function DepartmentsPage() {
             department={{ name: '', code: '', head: 'Unassigned', subs: 0, people: 0 }}
             isNew
             notice={notice}
-            onNotice={setNotice}
             onCancel={() => {
               setCreating(false);
               setNotice('');
@@ -528,9 +502,7 @@ function DesignationEditor({ designation, isNew = false, notice, onNotice, onCan
         '• Design, build and review services for the core HR platform. • Mentor 2 to 4 engineers and run code reviews. • Own reliability for core services.',
     },
   });
-  const onSubmit = handleSubmit(() =>
-    onNotice('Preview only: designation changes were not sent or saved.'),
-  );
+  const onSubmit = handleSubmit(() => undefined);
 
   return (
     <form className="core-designation-form" onSubmit={onSubmit} noValidate>
@@ -546,7 +518,6 @@ function DesignationEditor({ designation, isNew = false, notice, onNotice, onCan
             </p>
           </div>
         </header>
-        {isNew ? <p className="core-muted">Preview only: changes are not saved.</p> : null}
         <div className="core-form-grid">
           <TextInput
             {...register('name')}
@@ -697,17 +668,7 @@ function DesignationEditor({ designation, isNew = false, notice, onNotice, onCan
         </p>
       ) : null}
       <footer className={isNew ? 'core-drawer-footer' : 'core-form-footer'}>
-        <Button
-          variant="secondary"
-          onClick={
-            isNew
-              ? onCancel
-              : () =>
-                  onNotice(
-                    'Discard is available in the connected product; no changes have been saved.',
-                  )
-          }
-        >
+        <Button variant="secondary" onClick={isNew ? onCancel : undefined}>
           {isNew ? 'Cancel' : 'Discard'}
         </Button>
         <Button type="submit">Save designation</Button>
@@ -828,7 +789,6 @@ export function DesignationsPage() {
 }
 
 function LocationEditor({ kind, onCancel }) {
-  const [notice, setNotice] = useState('');
   const {
     register,
     handleSubmit,
@@ -837,11 +797,7 @@ function LocationEditor({ kind, onCancel }) {
   const isState = kind === 'state';
 
   return (
-    <form
-      className="core-drawer-form"
-      onSubmit={handleSubmit(() => setNotice(`Preview only: this ${kind} was not added or saved.`))}
-      noValidate
-    >
+    <form className="core-drawer-form" onSubmit={handleSubmit(() => undefined)} noValidate>
       <p className="core-drawer-section-title">{isState ? 'State details' : 'Country details'}</p>
       <TextInput
         {...register('name')}
@@ -869,12 +825,6 @@ function LocationEditor({ kind, onCancel }) {
           <TextInput {...register('timeZone')} label="Time zone" />
         </>
       )}
-      <p className="core-muted">Preview only: changes are not saved.</p>
-      {notice ? (
-        <p className="core-inline-notice" role="status">
-          {notice}
-        </p>
-      ) : null}
       <footer className="core-drawer-footer">
         <Button variant="secondary" onClick={onCancel}>
           Cancel
@@ -895,7 +845,6 @@ export function CountriesStatesPage() {
     setStates((current) =>
       current.map((state) => (state.shortCode === shortCode ? { ...state, [key]: value } : state)),
     );
-    setNotice('Preview only: tax settings are changed in this view and are not saved.');
   };
   const columns = [
     {
@@ -944,9 +893,7 @@ export function CountriesStatesPage() {
           size="small"
           className="core-catalog-table-edit"
           aria-label={`Edit ${state.name}`}
-          onClick={() =>
-            setNotice(`${state.name} details are visible in preview; no changes were saved.`)
-          }
+          onClick={() => {}}
         >
           <PencilIcon />
         </Button>
@@ -987,7 +934,6 @@ export function CountriesStatesPage() {
               checked={isDefaultCountry}
               onChange={(event) => {
                 setIsDefaultCountry(event.target.checked);
-                setNotice('Preview only: default country changes are not saved.');
               }}
             />
           </div>
@@ -1043,7 +989,6 @@ export function CountriesStatesPage() {
       <Drawer
         open={adding !== null}
         title={adding === 'state' ? 'Add state' : 'Add country'}
-        description="Preview only"
         onClose={() => setAdding(null)}
       >
         {adding ? <LocationEditor kind={adding} onCancel={() => setAdding(null)} /> : null}
