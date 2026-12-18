@@ -5,6 +5,8 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Icon } from '@iconify/react';
 import briefcaseBusiness from '@iconify-icons/lucide/briefcase-business';
 import building2 from '@iconify-icons/lucide/building-2';
+import check from '@iconify-icons/lucide/check';
+import chevronRight from '@iconify-icons/lucide/chevron-right';
 import globe from '@iconify-icons/lucide/globe';
 import layers from '@iconify-icons/lucide/layers';
 import lockKeyhole from '@iconify-icons/lucide/lock-keyhole';
@@ -156,7 +158,9 @@ function OrganizationWizardProgress({ currentStep }) {
     <nav className="core-wizard-progress" aria-label={`Step ${currentStep} of 3`}>
       {steps.map((step, index) => (
         <span
-          className={index + 1 <= currentStep ? 'is-current' : ''}
+          className={
+            index + 1 < currentStep ? 'is-complete' : index + 1 === currentStep ? 'is-current' : ''
+          }
           aria-current={index + 1 === currentStep ? 'step' : undefined}
           key={step}
         >
@@ -317,11 +321,11 @@ export function OrganizationDonePage() {
   };
 
   return (
-    <section className="core-page core-wizard-page">
+    <section className="core-page core-wizard-page core-wizard-page--complete">
       <OrganizationWizardProgress currentStep={3} />
       <div className="core-wizard-card core-wizard-card--success">
         <span className="core-done-mark" aria-hidden="true">
-          ✓
+          <Icon icon={check} />
         </span>
         <h1>Organization setup preview is ready</h1>
         <p>This screen previews the next step. No organization was created or saved.</p>
@@ -329,9 +333,12 @@ export function OrganizationDonePage() {
           <Button variant="secondary" onClick={openSetupPreview}>
             Go to setup overview
           </Button>
-          <Button onClick={openSetupPreview}>Complete company profile</Button>
+          <Button icon={<Icon icon={chevronRight} />} iconPosition="end" onClick={openSetupPreview}>
+            Complete company profile
+          </Button>
         </div>
       </div>
+      <p className="core-wizard-footnote">Your progress is not saved in this preview.</p>
     </section>
   );
 }

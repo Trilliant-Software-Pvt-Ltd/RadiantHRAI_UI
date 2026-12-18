@@ -264,19 +264,34 @@
   scrollbar-width: thin;
 }
 
-.core-subnav a {
+.core-subnav a,
+.core-subnav button {
   position: relative;
   display: inline-flex;
   min-height: 46px;
   align-items: center;
   gap: 8px;
   padding: 0 12px;
+  border: 0;
+  background: transparent;
   color: var(--text-3);
+  font-family: inherit;
   font-size: 11px;
   font-weight: 500;
   text-decoration: none;
   text-transform: uppercase;
   white-space: nowrap;
+}
+
+.core-subnav button:disabled {
+  color: var(--text-4);
+  cursor: not-allowed;
+}
+
+.core-subnav__lock {
+  width: 13px;
+  height: 13px;
+  flex: 0 0 13px;
 }
 
 .core-subnav__status {
@@ -2797,6 +2812,9 @@
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-20);
 }
+.core-wizard-page--complete {
+  padding-top: var(--space-16);
+}
 .core-wizard-progress {
   display: flex;
   width: min(100%, 530px);
@@ -2824,7 +2842,8 @@
   background: var(--border-strong);
   content: '';
 }
-.core-wizard-progress span.is-current {
+.core-wizard-progress span.is-current,
+.core-wizard-progress span.is-complete {
   color: var(--text);
 }
 .core-wizard-progress i {
@@ -2843,6 +2862,16 @@
   background: var(--primary);
   color: #fff;
 }
+.core-wizard-progress .is-complete i {
+  border-color: var(--success);
+  background: var(--success);
+  color: #fff;
+}
+.core-wizard-page--complete .core-wizard-progress {
+  width: min(100%, 740px);
+  margin-bottom: 10px;
+  padding-right: min(160px, 22%);
+}
 .core-wizard-card {
   width: min(100%, 530px);
   margin: 0 auto;
@@ -2854,6 +2883,9 @@
 }
 .core-wizard-card--wide {
   width: min(100%, 900px);
+}
+.core-wizard-card .core-form-grid {
+  align-items: start;
 }
 .core-wizard-card h1 {
   margin: 0;
@@ -2919,25 +2951,35 @@
 }
 .core-wizard-card--success {
   display: grid;
+  width: min(100%, 740px);
   justify-items: center;
-  padding: 42px 24px;
+  padding: 48px 24px;
   text-align: center;
 }
+.core-wizard-card--success h1 {
+  margin-top: 20px;
+  font-size: var(--text-subheading-size);
+  line-height: var(--text-subheading-line);
+}
 .core-wizard-card--success > p {
-  max-width: 480px;
+  max-width: 420px;
 }
 .core-done-mark {
   display: grid;
-  width: 56px;
-  height: 56px;
+  width: 60px;
+  height: 60px;
   place-items: center;
-  border: 4px solid var(--success);
   border-radius: 50%;
+  background: var(--success-soft);
   color: var(--success);
   font-size: 24px;
 }
 .core-wizard-card--success .core-button-row {
   justify-content: center;
+}
+.core-wizard-card--success .button--secondary {
+  border-color: var(--primary);
+  color: var(--primary);
 }
 
 .core-org-menu {
@@ -3099,7 +3141,8 @@
   .core-wizard-progress span:not(:last-child)::after {
     margin-inline: 4px;
   }
-  .core-wizard-progress {
+  .core-wizard-progress,
+  .core-wizard-page--complete .core-wizard-progress {
     padding-right: 0;
   }
   .core-wizard-progress span {

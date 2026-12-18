@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Icon } from '@iconify/react';
+import lockKeyhole from '@iconify-icons/lucide/lock-keyhole';
 import rocket from '@iconify-icons/lucide/rocket';
 import settings from '@iconify-icons/lucide/settings';
 import trophy from '@iconify-icons/lucide/trophy';
@@ -359,12 +360,23 @@ export default function CoreSettingsLayout() {
             {settingsNavigation.map((item) => {
               const active =
                 activePath === item.to || (!hasMatchingNavigation && item.to === location.pathname);
+              const locked = isWelcomeRoute && item.match !== 'setup';
               const step = setupSteps.find((entry) => entry.id === item.match);
               const status =
                 showSetupPreview && ['done', 'in-progress'].includes(step?.status)
                   ? step.status
                   : null;
-              return (
+              return locked ? (
+                <button
+                  key={item.label}
+                  type="button"
+                  disabled
+                  title="Available after completing the organization setup preview"
+                >
+                  {item.label}
+                  <Icon icon={lockKeyhole} className="core-subnav__lock" aria-hidden="true" />
+                </button>
+              ) : (
                 <Link
                   key={item.label}
                   to={item.to}
