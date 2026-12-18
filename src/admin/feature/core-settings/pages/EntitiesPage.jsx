@@ -238,15 +238,15 @@ export default function EntitiesPage() {
     setPendingAction(null);
   };
 
-  const requestSelection = (id) => {
+  const requestSelection = (id, expand = false) => {
     if (activeDraft && isDirty) {
-      setPendingAction({ type: 'select', id });
+      setPendingAction({ type: expand ? 'expand' : 'select', id });
       return;
     }
     setActiveDraft(null);
     setPendingAction(null);
     setSelectedId(id);
-    setExpandedCardId(null);
+    setExpandedCardId(expand ? id : null);
   };
 
   const requestOpenDraft = (kind, parent, node) => {
@@ -339,9 +339,6 @@ export default function EntitiesPage() {
     const action = pendingAction;
     setActiveDraft(null);
     setPendingAction(null);
-    setNotice(
-      'Preview only: this structure change is shown locally and was not saved to the server.',
-    );
 
     if (continuation === 'pending') {
       runPendingAction(action);
@@ -518,7 +515,7 @@ export default function EntitiesPage() {
       ? `a new ${kindByForm[pendingAction.kind].toLowerCase()}`
       : 'the current screen';
 
-  const renderDetails = (node, path) => {
+  const renderDetails = (node, path, switchableSiblings = []) => {
     const parent = path[path.length - 2];
     const entity = path.find((item) => item.kind === 'Entity');
     let details;
@@ -555,6 +552,22 @@ export default function EntitiesPage() {
 
     return (
       <div className="core-structure-card__details">
+        {switchableSiblings.length > 1 ? (
+          <>
+            <div className="core-structure-card__sibling-switcher">
+              <Select
+                label={`Switch ${node.kind.toLowerCase()}`}
+                value={node.id}
+                options={switchableSiblings.map((sibling) => ({
+                  value: sibling.id,
+                  label: sibling.name,
+                }))}
+                onChange={(event) => requestSelection(event.target.value, true)}
+              />
+            </div>
+            <p className="core-structure-card__sibling-summary">{getNodeSummary(node)}</p>
+          </>
+        ) : null}
         <dl className="core-structure-card__detail-grid">
           {details.map(([label, value]) => (
             <div key={label}>
@@ -832,6 +845,10 @@ export default function EntitiesPage() {
               const isExpanded = expandedCardId === node.id;
               const nodePath = node.id === 'draft' ? displayPath : findPath(units, node.id);
               const editParent = nodePath[nodePath.length - 2];
+              const switchableSiblings =
+                ['Sub-entity', 'Cell'].includes(node.kind) && !isEditing
+                  ? (editParent?.children ?? []).filter((child) => child.kind === node.kind)
+                  : [];
               return (
                 <section
                   className={`core-entity-step${isEditing ? ' core-entity-step--editing' : ''}`}
@@ -859,11 +876,15 @@ export default function EntitiesPage() {
                             ? `${activeDraft.nodeId ? 'Edit' : 'Add'} ${node.kind.toLowerCase()}`
                             : node.name}
                         </h2>
-                        <p>
-                          {isEditing
-                            ? `Under ${activeDraft.kind === 'entity' ? 'Northwind Logistics' : parentLabel}`
-                            : getNodeSummary(node)}
-                        </p>
+                        {isEditing ||
+                        !['Sub-entity', 'Cell'].includes(node.kind) ||
+                        switchableSiblings.length <= 1 ? (
+                          <p>
+                            {isEditing
+                              ? `Under ${activeDraft.kind === 'entity' ? 'Northwind Logistics' : parentLabel}`
+                              : getNodeSummary(node)}
+                          </p>
+                        ) : null}
                       </div>
                       {isEditing ? (
                         <>
@@ -973,13 +994,13 @@ export default function EntitiesPage() {
                         ) : null}
                         {activeDraft.kind === 'entity' ? renderEntityForm() : renderChildForm()}
                         <footer className="core-structure-card__footer">
-                          <p>
-                            {activeDraft.kind === 'entity'
-                              ? 'Sub-entities and cells unlock after you save.'
-                              : activeDraft.kind === 'subEntity'
-                                ? 'Cells unlock after you save.'
-                                : 'Preview only; changes are not persisted.'}
-                          </p>
+                          {activeDraft.kind !== 'cell' ? (
+                            <p>
+                              {activeDraft.kind === 'entity'
+                                ? 'Sub-entities and cells unlock after you save.'
+                                : 'Cells unlock after you save.'}
+                            </p>
+                          ) : null}
                           <div className="core-button-row">
                             <Button type="button" variant="secondary" onClick={cancelDraft}>
                               Cancel
@@ -1008,7 +1029,7 @@ export default function EntitiesPage() {
                         </footer>
                       </form>
                     ) : isExpanded ? (
-                      renderDetails(node, nodePath)
+                      renderDetails(node, nodePath, switchableSiblings)
                     ) : null}
                   </article>
                 </section>

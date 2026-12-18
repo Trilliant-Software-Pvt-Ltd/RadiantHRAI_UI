@@ -216,7 +216,6 @@ export function GstinStepPage() {
           </div>
         </form>
       </div>
-      <p className="core-wizard-footnote">Your progress is not saved in this preview.</p>
     </section>
   );
 }
@@ -244,10 +243,6 @@ export function ConfirmOrganizationPage() {
       <OrganizationWizardProgress currentStep={2} />
       <div className="core-wizard-card core-wizard-card--wide">
         <h1>Confirm your details</h1>
-        <p>
-          Preview only: no registry data is loaded, and the organization will not be created or
-          saved.
-        </p>
         <div className="core-gst-summary">
           <div>
             <span>Legal name</span>
@@ -305,7 +300,6 @@ export function ConfirmOrganizationPage() {
             <Button type="submit">Create organization</Button>
           </div>
         </form>
-        <p className="core-wizard-footnote">No data is submitted or saved.</p>
       </div>
     </section>
   );

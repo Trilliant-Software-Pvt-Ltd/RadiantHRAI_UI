@@ -251,8 +251,9 @@
   cursor: pointer;
 }
 .core-subnav {
-  position: relative;
-  z-index: 2;
+  position: sticky;
+  z-index: 3;
+  top: var(--core-topbar-height, 58px);
   display: flex;
   min-height: 46px;
   align-items: stretch;
@@ -1723,6 +1724,17 @@
   line-height: var(--text-caption-line);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.core-structure-card__sibling-switcher {
+  width: 50%;
+}
+.core-structure-card__sibling-switcher .field {
+  margin: 0;
+}
+.core-structure-card__sibling-summary {
+  margin: 8px 0 16px;
+  color: var(--text-2);
+  font-size: var(--text-caption-size);
 }
 .core-structure-card__header > .status-chip {
   flex: 0 0 auto;
@@ -3279,6 +3291,9 @@
   .core-entity-form-grid,
   .core-entity-form-grid--address {
     grid-template-columns: 1fr;
+  }
+  .core-structure-card__sibling-switcher {
+    width: 100%;
   }
   .core-entity-form-grid--address > .field:first-child {
     grid-column: auto;
