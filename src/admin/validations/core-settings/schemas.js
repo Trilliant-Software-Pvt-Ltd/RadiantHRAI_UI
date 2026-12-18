@@ -1,18 +1,5 @@
 import { z } from 'zod';
 
-export const companyProfileSchema = z.object({
-  organizationName: z.string().trim().min(2, 'Enter an organization name.'),
-  shortName: z
-    .string()
-    .trim()
-    .min(2, 'Use at least 2 characters.')
-    .max(10, 'Use no more than 10 characters.'),
-  legalName: z.string().trim().min(2, 'Enter the legal name.'),
-  industry: z.string().min(1, 'Select an industry.'),
-  phone: z.string().optional(),
-  email: z.string().email('Enter a valid email address.').or(z.literal('')),
-});
-
 export const entitySchema = z
   .object({
     name: z.string().trim().min(2, 'Enter a name.'),
@@ -56,10 +43,41 @@ export const gstinSchema = z.object({
 });
 
 export const organizationSchema = z.object({
-  organizationName: z.string().trim().min(2, 'Enter an organization name.'),
-  shortName: z.string().trim().min(2).max(10, 'Use 2 to 10 characters.'),
+  organizationName: z
+    .string()
+    .trim()
+    .min(2, 'Enter an organization name.')
+    .max(100, 'Use up to 100 characters.'),
+  shortName: z.string().trim().min(2).max(50, 'Use 2 to 50 characters.'),
   industry: z.string().trim().min(1, 'Select an industry.'),
   establishedDate: z.string().optional(),
+});
+
+const brandingImage = z.preprocess(
+  (files) => files?.[0],
+  z.file().mime(['image/png', 'image/jpeg'], 'Choose a PNG or JPG image.').optional(),
+);
+
+export const companyProfileSchema = organizationSchema.extend({
+  managerName: z.string().trim(),
+  phone: z.string().trim(),
+  email: z.string().trim().email('Enter a valid email address.').or(z.literal('')),
+  website: z.string().trim().url('Enter a valid website URL.').or(z.literal('')),
+  addressLine1: z.string().trim().min(1, 'Enter an address.').max(100),
+  addressLine2: z.string().trim().max(100),
+  postalCode: z.string().trim().min(1, 'Enter a PIN code.').max(20),
+  city: z.string().trim().min(1, 'Enter a city.').max(50),
+  state: z.string().trim().min(1, 'Enter a state.').max(50),
+  country: z.string().trim().min(1, 'Enter a country.').max(50),
+  pan: z.string().trim().max(12),
+  cin: z.string().trim(),
+  tan: z
+    .string()
+    .trim()
+    .max(20)
+    .regex(/^[\x20-\x7E]*$/, 'Use only ASCII characters.'),
+  logo: brandingImage,
+  stamp: brandingImage,
 });
 
 export const departmentSchema = z.object({
