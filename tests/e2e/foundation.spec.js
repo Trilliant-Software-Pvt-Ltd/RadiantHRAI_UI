@@ -266,6 +266,7 @@ test('previews authenticator 2FA separately without authenticating', async ({ pa
 });
 
 test('opens appearance settings and applies personal preferences', async ({ page }) => {
+  await mockOrganizationCreation(page);
   await page.route('**/api/auth/login', async (route) => {
     if (route.request().method() === 'OPTIONS') {
       await route.fulfill({
@@ -418,6 +419,7 @@ test('opens appearance settings and applies personal preferences', async ({ page
   await page.setViewportSize({ width: 800, height: 900 });
   await page.getByRole('button', { name: 'Add organization' }).click();
   await page.getByRole('button', { name: 'No GSTIN? Enter details manually' }).click();
+  await expect(page).toHaveURL(/\/core-settings\/company-profile$/);
   const checkConfirmAlignment = async () => {
     for (const [first, second] of [
       ['Organization name', 'Short name'],
@@ -442,6 +444,11 @@ test('opens appearance settings and applies personal preferences', async ({ page
   await page.getByLabel('Organization name', { exact: false }).fill('Preview Organization');
   await page.getByLabel('Short name', { exact: false }).fill('PREV');
   await page.getByLabel('Industry type', { exact: false }).selectOption('information-technology');
+  await page.getByLabel(/Address line 1/).fill('Example Road');
+  await page.getByLabel(/PIN code/).fill('411001');
+  await page.getByLabel(/City/).fill('Pune');
+  await page.getByLabel(/^State/).fill('Maharashtra');
+  await page.getByLabel(/^Country/).fill('India');
   await page.getByRole('button', { name: 'Create organization' }).click();
   const doneCard = page.locator('.core-wizard-card--success');
   const doneProgress = page.getByRole('navigation', { name: 'Step 3 of 3' });
@@ -452,7 +459,10 @@ test('opens appearance settings and applies personal preferences', async ({ page
     'rgb(229, 246, 238)',
   );
   expect((await doneCard.boundingBox()).width).toBe(740);
-  await expect(page.getByText('Your progress is not saved in this preview.')).toBeVisible();
+  await expect(doneCard.getByRole('heading')).toHaveText('Organization created successfully');
+  await expect(page.getByText(/not saved in this preview|No organization was created/)).toHaveCount(
+    0,
+  );
   await page.setViewportSize({ width: 320, height: 900 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   await page.setViewportSize({ width: 1280, height: 900 });
@@ -512,6 +522,7 @@ test('opens appearance settings and applies personal preferences', async ({ page
 });
 
 test('signs in only after a successful login response', async ({ page }) => {
+  await mockOrganizationCreation(page);
   let loginRequests = 0;
   await page.route('**/api/auth/login', async (route) => {
     if (route.request().method() === 'OPTIONS') {
@@ -650,11 +661,44 @@ test('signs in only after a successful login response', async ({ page }) => {
   await page.getByRole('button', { name: /Add organization/ }).click();
   await expect(page).toHaveURL(/\/core-settings\/organization\/gstin$/);
   await expect(page.locator('.core-rail')).toHaveCount(0);
-  await page.getByLabel(/GST number/).fill('27ABCDE1234F1Z5');
+  await page.route('**/api/core-settings/GST/GetCompanyByGSTIN*', async (route) => {
+    const request = route.request();
+    const headers = {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Headers': 'authorization,x-correlation-id',
+      'Access-Control-Allow-Methods': 'GET',
+    };
+    if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+    expect(request.method()).toBe('GET');
+    expect(request.headers().authorization === 'Bearer test-token').toBe(true);
+    expect(new URL(request.url()).searchParams.get('gstin')).toBe('27ABCDE1234F1Z5');
+    await route.fulfill({
+      headers,
+      json: {
+        RDHR0000IName: 'Example Industries',
+        ShortName: 'EXI',
+        IndustryType: 'Wholesale Trade',
+        EstablishedDate: '2026-12-18T05:46:46.136Z',
+        PAN: 'ABCDE1234F',
+        GSTNumber: '27ABCDE1234F1Z5',
+        AddressLine1: 'Example Road',
+        City: 'Pune',
+        PostalCode: '411001',
+        GSTRegistrationStatus: 'Active',
+      },
+    });
+  });
+  await page.getByLabel(/GST number/).fill('27abcde1234f1z5');
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await expect(page).toHaveURL(/\/core-settings\/organization\/confirm$/);
   await expect(page.locator('.core-rail')).toHaveCount(0);
-  await expect(page.getByText(/organization will not be created or saved/)).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Confirm your details' })).toBeVisible();
+  await expect(page.getByLabel(/Organization name/)).toHaveValue('Example Industries');
+  await expect(page.getByLabel(/Short name/)).toHaveValue('EXI');
+  await expect(page.getByLabel(/Industry type/)).toHaveValue('Wholesale Trade');
+  await expect(page.getByLabel(/Established date/)).toHaveValue('2026-12-18');
+  await expect(page.getByText('Example Road, Pune, 411001')).toBeVisible();
+  await expect(page.getByText('ABCDE1234F', { exact: true })).toBeVisible();
   await page.getByLabel('Organization name', { exact: false }).fill('Preview Organization');
   await page.getByLabel('Short name', { exact: false }).fill('PREV');
   await page.getByLabel('Industry type', { exact: false }).selectOption('information-technology');
@@ -662,7 +706,7 @@ test('signs in only after a successful login response', async ({ page }) => {
   await expect(page).toHaveURL(/\/core-settings\/organization\/done$/);
   await expect(page.locator('.core-rail')).toHaveCount(0);
   await expect(
-    page.getByText('This screen previews the next step. No organization was created or saved.'),
+    page.getByRole('heading', { name: 'Organization created successfully' }),
   ).toBeVisible();
   await page.getByRole('button', { name: 'Complete company profile' }).click();
   await expect(page).toHaveURL(/\/core-settings\/setup$/);
@@ -892,12 +936,8 @@ test('signs in only after a successful login response', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.getByRole('link', { name: /Company profile/ }).click();
   await expect(page.getByRole('region', { name: 'Sample setup progress' })).toBeVisible();
-  await expect(
-    page.getByText('No GST registry lookup was performed. You can edit these fields.'),
-  ).toBeVisible();
-  await expect(page.getByRole('textbox', { name: 'Organization name' })).toHaveValue(
-    'Northwind Logistics',
-  );
+  await expect(page.getByText('Create a new organization without a GSTIN.')).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Organization name' })).toHaveValue('');
   await expectFieldHeight(page.getByLabel('Upload Logo'));
   await expectFieldHeight(page.getByLabel('Upload Company stamp'));
   await page.setViewportSize({ width: 320, height: 700 });
@@ -934,6 +974,21 @@ test('signs in only after a successful login response', async ({ page }) => {
   await expect(page.locator('html')).toHaveAttribute('data-color-theme', 'bright-blue');
   await expect(page.locator('html')).toHaveAttribute('data-color-mode', 'dark');
 });
+
+async function mockOrganizationCreation(page) {
+  await page.route('**/api/core-settings/Organization/CreateOrganization', async (route) => {
+    const headers = {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Headers': 'authorization,x-correlation-id,content-type',
+      'Access-Control-Allow-Methods': 'POST',
+    };
+    const request = route.request();
+    if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+    expect(request.method()).toBe('POST');
+    expect(request.headers()['content-type']).toContain('multipart/form-data; boundary=');
+    await route.fulfill({ headers, json: { Message: 'Created', Icon: 'success' } });
+  });
+}
 
 test('does not request a session in the authenticator preview', async ({ page }) => {
   const posts = [];

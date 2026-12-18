@@ -2965,16 +2965,13 @@
   display: grid;
   width: min(100%, 740px);
   justify-items: center;
+  row-gap: 20px;
   padding: 48px 24px;
   text-align: center;
 }
 .core-wizard-card--success h1 {
-  margin-top: 20px;
   font-size: var(--text-subheading-size);
   line-height: var(--text-subheading-line);
-}
-.core-wizard-card--success > p {
-  max-width: 420px;
 }
 .core-done-mark {
   display: grid;

@@ -1,7 +1,10 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Link, MemoryRouter, Outlet, Route, Routes } from 'react-router-dom';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { createQueryClient } from '@/core/api/queryClient';
+import { apiClient } from '@/core/api/apiClient';
 import {
   CountriesStatesPage,
   DepartmentsPage,
@@ -24,8 +27,117 @@ import { organizationUnits, setupSteps } from '@/admin/feature/core-settings/dat
 import { ThemeToggle } from '@/shared/components/ui/ThemeToggle';
 import { useThemeStore } from '@/core/theme/themeStore';
 
+describe('GST company lookup', () => {
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+  });
+
+  function renderLookup() {
+    render(
+      <QueryClientProvider client={createQueryClient()}>
+        <MemoryRouter initialEntries={['/core-settings/organization/gstin']}>
+          <Routes>
+            <Route path="/core-settings/organization/gstin" element={<GstinStepPage />} />
+            <Route path="/core-settings/company-profile" element={<CompanyProfilePage />} />
+            <Route path="/core-settings/organization/done" element={<h1>Done</h1>} />
+            <Route
+              path="/core-settings/organization/confirm"
+              element={<ConfirmOrganizationPage />}
+            />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    fireEvent.change(screen.getByLabelText(/GST number/), { target: { value: '27abcde1234f1z5' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+  }
+
+  it('prefills a partial company response and matches an industry label', async () => {
+    const get = vi.spyOn(apiClient, 'get').mockResolvedValue({
+      data: { RDHR0000IName: 'Example Ltd', IndustryType: 'Manufacturing', ShortName: null },
+    });
+    renderLookup();
+    expect(await screen.findByLabelText(/Organization name/)).toHaveValue('Example Ltd');
+    expect(get).toHaveBeenCalledWith('/core-settings/GST/GetCompanyByGSTIN', {
+      params: { gstin: '27ABCDE1234F1Z5' },
+      withCredentials: false,
+    });
+    expect(screen.getByLabelText(/Industry type/)).toHaveValue('manufacturing');
+    expect(screen.getByLabelText(/Short name/)).toHaveValue('');
+  });
+
+  it('sends confirmed edits and separate GST fields as multipart data before navigating', async () => {
+    const company = {
+      RDHR0000IName: 'Example Ltd',
+      ShortName: 'Example Industries',
+      IndustryType: 'Wholesale Trade',
+      EstablishedDate: '2026-12-18T00:00:00Z',
+      AddressLine1: 'Example Road',
+      AddressLine2: 'Block A',
+      AddressLine3: 'Suite 2',
+      City: 'Pune',
+      State: 'Maharashtra',
+      Country: 'India',
+      PostalCode: '411001',
+      PAN: 'ABCDE1234F',
+      GSTNumber: '27ABCDE1234F1Z5',
+      TAN: 'TEST12345A',
+      TaxpayerType: 'Regular',
+      GSTRegistrationStatus: 'Active',
+      ConstitutionOfBusiness: 'Company',
+    };
+    vi.spyOn(apiClient, 'get').mockResolvedValue({ data: company });
+    const post = vi.spyOn(apiClient, 'post').mockResolvedValue({ data: { Icon: 'success' } });
+    renderLookup();
+    fireEvent.change(await screen.findByLabelText(/Organization name/), {
+      target: { value: 'Confirmed Ltd' },
+    });
+    fireEvent.change(screen.getByLabelText(/Industry type/), {
+      target: { value: 'manufacturing' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Create organization' }));
+    expect(await screen.findByRole('heading', { name: 'Done' })).toBeVisible();
+    expect(post).toHaveBeenCalledWith(
+      '/core-settings/Organization/CreateOrganization',
+      expect.any(FormData),
+      { withCredentials: false },
+    );
+    expect(Object.fromEntries(post.mock.calls[0][1])).toEqual({
+      ...company,
+      RDHR0000IName: 'Confirmed Ltd',
+      IndustryType: 'Manufacturing',
+      EstablishedDate: '2026-12-18',
+    });
+  });
+
+  it('keeps the confirmation form open when creation is not confirmed', async () => {
+    vi.spyOn(apiClient, 'get').mockResolvedValue({
+      data: { RDHR0000IName: 'Example Ltd', ShortName: 'EX', IndustryType: 'Retail' },
+    });
+    const post = vi.spyOn(apiClient, 'post').mockResolvedValue({ data: { icon: 'error' } });
+    renderLookup();
+    fireEvent.click(await screen.findByRole('button', { name: 'Create organization' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('not confirmed');
+    expect(screen.getByLabelText(/Organization name/)).toHaveValue('Example Ltd');
+    expect(post).toHaveBeenCalledTimes(1);
+  });
+
+  it('rejects a mismatched GSTIN and still allows blank manual entry', async () => {
+    vi.spyOn(apiClient, 'get').mockResolvedValue({
+      data: { RDHR0000IName: 'Wrong Company', GSTNumber: '27ABCDE1234F1Z6' },
+    });
+    renderLookup();
+    expect(await screen.findByText(/No matching company/)).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: /Enter details manually/ }));
+    expect(await screen.findByRole('heading', { name: 'Company profile' })).toBeVisible();
+    expect(await screen.findByLabelText(/Organization name/)).toHaveValue('');
+  });
+});
+
 describe('Core Settings screens', () => {
   afterEach(cleanup);
+  afterEach(() => vi.restoreAllMocks());
 
   beforeEach(() => {
     useThemeStore.getState().setMode('light');
@@ -109,23 +221,27 @@ describe('Core Settings screens', () => {
     expect(screen.getByRole('status')).toHaveTextContent('not available in this preview');
   });
 
-  it('locks other setup tabs on the welcome screen until the organization preview is completed', async () => {
+  it('unlocks setup tabs and shows a single confirmation after organization creation', async () => {
     const user = userEvent.setup();
+    vi.spyOn(apiClient, 'get').mockResolvedValue({ data: { RDHR0000IName: 'Example Ltd' } });
+    vi.spyOn(apiClient, 'post').mockResolvedValue({ data: { Icon: 'success' } });
     render(
-      <MemoryRouter initialEntries={['/core-settings/setup']}>
-        <Routes>
-          <Route element={<CoreSettingsLayout />}>
-            <Route path="/core-settings/setup" element={<SetupOverviewRoute />} />
-            <Route path="/core-settings/organization/gstin" element={<GstinStepPage />} />
-            <Route
-              path="/core-settings/organization/confirm"
-              element={<ConfirmOrganizationPage />}
-            />
-            <Route path="/core-settings/organization/done" element={<OrganizationDonePage />} />
-            <Route path="/core-settings/company-profile" element={<h1>Company profile</h1>} />
-          </Route>
-        </Routes>
-      </MemoryRouter>,
+      <QueryClientProvider client={createQueryClient()}>
+        <MemoryRouter initialEntries={['/core-settings/setup']}>
+          <Routes>
+            <Route element={<CoreSettingsLayout />}>
+              <Route path="/core-settings/setup" element={<SetupOverviewRoute />} />
+              <Route path="/core-settings/organization/gstin" element={<GstinStepPage />} />
+              <Route
+                path="/core-settings/organization/confirm"
+                element={<ConfirmOrganizationPage />}
+              />
+              <Route path="/core-settings/organization/done" element={<OrganizationDonePage />} />
+              <Route path="/core-settings/company-profile" element={<h1>Company profile</h1>} />
+            </Route>
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
     );
 
     const navigation = screen.getByRole('navigation', { name: 'Core settings sections' });
@@ -149,8 +265,14 @@ describe('Core Settings screens', () => {
 
     await user.click(screen.getByRole('button', { name: 'Add organization' }));
     expect(screen.getByLabelText('Step 1 of 3').querySelectorAll('.is-complete')).toHaveLength(0);
-    await user.click(screen.getByRole('button', { name: 'No GSTIN? Enter details manually' }));
-    expect(screen.getByLabelText('Step 2 of 3').querySelectorAll('.is-complete')).toHaveLength(1);
+    await user.type(screen.getByLabelText(/GST number/), '27ABCDE1234F1Z5');
+    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(
+      (await screen.findByLabelText('Step 2 of 3')).querySelectorAll('.is-complete'),
+    ).toHaveLength(1);
+    expect(screen.getByText('Add organization')).toBeVisible();
+    expect(screen.getByText('Earn your first badge: Identity set')).toBeVisible();
+    expect(screen.getByRole('button', { name: /Exit setup/ })).toBeVisible();
     await user.type(screen.getByLabelText(/Organization name/), 'Preview Company');
     await user.type(screen.getByLabelText(/Short name/), 'PREV');
     await user.selectOptions(screen.getByLabelText(/Industry type/), 'information-technology');
@@ -158,7 +280,12 @@ describe('Core Settings screens', () => {
     const progress = await screen.findByLabelText('Step 3 of 3');
     expect(progress.querySelectorAll('.is-complete')).toHaveLength(2);
     expect(within(progress).getByText('Done')).toHaveAttribute('aria-current', 'step');
-    expect(screen.getByText('Your progress is not saved in this preview.')).toBeVisible();
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
+      'Organization created successfully',
+    );
+    expect(
+      screen.queryByText(/not saved in this preview|No organization was created/),
+    ).not.toBeInTheDocument();
     await user.click(await screen.findByRole('button', { name: 'Go to setup overview' }));
 
     const unlockedNavigation = screen.getByRole('navigation', { name: 'Core settings sections' });
@@ -191,13 +318,15 @@ describe('Core Settings screens', () => {
     ['/settings/appearance', AppearancePage],
   ])('shows one shared AI Copilot on %s', (path, Page) => {
     render(
-      <MemoryRouter initialEntries={[path]}>
-        <Routes>
-          <Route element={<CoreSettingsLayout />}>
-            <Route path={path} element={<Page />} />
-          </Route>
-        </Routes>
-      </MemoryRouter>,
+      <QueryClientProvider client={createQueryClient()}>
+        <MemoryRouter initialEntries={[path]}>
+          <Routes>
+            <Route element={<CoreSettingsLayout />}>
+              <Route path={path} element={<Page />} />
+            </Route>
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
     );
 
     const buttons = screen.getAllByRole('button', { name: 'AI Copilot' });
@@ -286,15 +415,22 @@ describe('Core Settings screens', () => {
     expect(screen.getByRole('button', { name: /Complete setup/ })).toBeInTheDocument();
   });
 
-  it('highlights the current profile section without showing a save notice', async () => {
+  it('validates the blank manual profile and sends the entered fields and branding without GSTIN', async () => {
+    const user = userEvent.setup();
+    const post = vi.spyOn(apiClient, 'post').mockResolvedValue({ data: { icon: 'success' } });
     render(
-      <MemoryRouter initialEntries={['/core-settings/company-profile#profile-4']}>
-        <CompanyProfilePage />
-      </MemoryRouter>,
+      <QueryClientProvider client={createQueryClient()}>
+        <MemoryRouter initialEntries={['/core-settings/company-profile#profile-4']}>
+          <Routes>
+            <Route path="/core-settings/company-profile" element={<CompanyProfilePage />} />
+            <Route path="/core-settings/entities" element={<h1>Entities</h1>} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
     );
 
-    expect(screen.getByText(/No GST registry lookup was performed/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Undo' })).toBeDisabled();
+    expect(screen.getByLabelText(/Organization name/)).toHaveValue('');
+    expect(screen.queryByLabelText(/GST number/)).not.toBeInTheDocument();
     const sectionNavigation = screen.getByRole('navigation', { name: 'Company profile sections' });
     const branding = within(sectionNavigation).getByRole('link', { name: 'Branding' });
     expect(branding).toHaveAttribute('aria-current', 'location');
@@ -304,8 +440,46 @@ describe('Core Settings screens', () => {
     expect(screen.queryByLabelText('LinkedIn')).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Instagram')).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
-    expect(screen.queryByText(/profile changes were not sent or saved/)).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Create organization' }));
+    expect(await screen.findByText('Enter an address.')).toBeVisible();
+    expect(post).not.toHaveBeenCalled();
+    for (const [label, value] of [
+      [/Organization name/, 'Example Ltd'],
+      [/Short name/, 'EX'],
+      [/Address line 1/, 'Example Road'],
+      [/PIN code/, '411001'],
+      [/City/, 'Pune'],
+      [/State/, 'Maharashtra'],
+      [/Country/, 'India'],
+      [/Manager name/, 'Example Manager'],
+      [/Email/, 'office@example.test'],
+      [/CIN/, 'EX123'],
+    ]) {
+      fireEvent.change(screen.getByLabelText(label), { target: { value } });
+    }
+    await user.selectOptions(screen.getByLabelText(/Industry type/), 'manufacturing');
+    const logo = new File(['logo'], 'logo.png', { type: 'image/png' });
+    const stamp = new File(['stamp'], 'stamp.jpg', { type: 'image/jpeg' });
+    await user.upload(screen.getByLabelText('Upload Logo'), logo);
+    await user.upload(screen.getByLabelText('Upload Company stamp'), stamp);
+    await user.click(screen.getByRole('button', { name: /Save and continue to Entities/ }));
+    expect(await screen.findByRole('heading', { name: 'Entities' })).toBeVisible();
+    expect(post).toHaveBeenCalledTimes(1);
+    expect(Object.fromEntries(post.mock.calls[0][1])).toEqual({
+      RDHR0000IName: 'Example Ltd',
+      ShortName: 'EX',
+      IndustryType: 'Manufacturing',
+      AddressLine1: 'Example Road',
+      PostalCode: '411001',
+      City: 'Pune',
+      State: 'Maharashtra',
+      Country: 'India',
+      ManagerName: 'Example Manager',
+      EmailAddress: 'office@example.test',
+      CIN: 'EX123',
+      RDHR0000ILogo: logo,
+      Stamp: stamp,
+    });
   });
 
   it('keeps state tax toggles local without showing a save notice', () => {

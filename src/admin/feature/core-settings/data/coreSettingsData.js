@@ -1,3 +1,10 @@
+export const industryOptions = [
+  { value: 'information-technology', label: 'Information Technology and Services' },
+  { value: 'professional-services', label: 'Professional Services' },
+  { value: 'manufacturing', label: 'Manufacturing' },
+  { value: 'other', label: 'Other' },
+];
+
 export const setupSteps = [
   {
     id: 'company-profile',

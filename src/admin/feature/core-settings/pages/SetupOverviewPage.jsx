@@ -140,9 +140,7 @@ export default function SetupOverviewPage() {
         }
       />
 
-      <p className="core-muted">
-        Preview only: setup progress is sample data. No organization was created or saved.
-      </p>
+      <p className="core-muted">Preview only: setup progress is sample data.</p>
       <section className="core-progress-card" aria-label="Setup progress">
         <div className="core-progress-ring">
           <strong>{Math.round((completedSteps / setupSteps.length) * 100)}%</strong>
