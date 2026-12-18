@@ -6,10 +6,6 @@ import { AppError } from '@/core/errors/apiError';
 import { initializeMsalInstance } from '@/core/auth/msalConfig';
 import { loginWithMicrosoft } from '@/features/auth/api/microsoftLoginApi';
 
-vi.mock('@azure/msal-browser', () => ({
-  InteractionRequiredAuthError: class InteractionRequiredAuthError extends Error {},
-}));
-
 vi.mock('@/config/env', () => ({
   env: {
     apiBaseUrl: 'https://example.test/api',

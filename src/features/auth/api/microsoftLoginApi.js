@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { InteractionRequiredAuthError } from '@azure/msal-browser';
+import { BrowserAuthErrorCodes, InteractionRequiredAuthError } from '@azure/msal-browser';
 import { authConfig } from '@/config/auth.config';
 import { env } from '@/config/env';
 import { apiClient } from '@/core/api/apiClient';
@@ -28,6 +28,13 @@ function decodeClaimsChallenge(wwwAuthenticate) {
   }
 }
 
+function popupError(error) {
+  if (error.errorCode === BrowserAuthErrorCodes.userCancelled) {
+    return new DOMException('Microsoft sign-in cancelled.', 'AbortError');
+  }
+  return new Error('Microsoft sign-in could not be completed. Please try again.', { cause: error });
+}
+
 async function acquireApiToken(instance, account, claims) {
   const request = {
     scopes: [authConfig.apiScope],
@@ -50,10 +57,8 @@ async function acquireApiToken(instance, account, claims) {
     let tokenResult;
     try {
       tokenResult = await instance.acquireTokenPopup(request);
-    } catch (popupError) {
-      throw new Error('Microsoft sign-in could not be completed. Please try again.', {
-        cause: popupError,
-      });
+    } catch (popupFailure) {
+      throw popupError(popupFailure);
     }
     if (!tokenResult?.accessToken) {
       throw new Error('Microsoft sign-in could not be completed. Please try again.', {
@@ -107,8 +112,8 @@ export async function loginWithMicrosoft() {
       scopes: [authConfig.apiScope],
       prompt: 'select_account',
     });
-  } catch {
-    throw new Error('Microsoft sign-in could not be completed. Please try again.');
+  } catch (error) {
+    throw popupError(error);
   }
 
   if (!loginResult.account) {
