@@ -6,7 +6,7 @@ import { PageHeader } from '@/shared/components/ui/PageHeader';
 
 const completedSteps = [
   [
-    'Company profile',
+    'Organization profile',
     'Northwind Logistics · Sample organization',
     '/core-settings/company-profile',
   ],

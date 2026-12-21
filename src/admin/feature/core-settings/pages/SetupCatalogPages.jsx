@@ -91,7 +91,7 @@ function DepartmentEditor({ department, isNew, notice, onCancel }) {
               value: 'Ananya Rao · Director, Engineering',
               label: 'Ananya Rao · Director, Engineering',
             },
-            { value: 'Company administrator', label: 'Company administrator' },
+            { value: 'Organization administrator', label: 'Organization administrator' },
           ]}
           hint="Receives approvals for this department."
         />

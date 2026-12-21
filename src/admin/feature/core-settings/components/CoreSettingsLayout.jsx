@@ -99,7 +99,7 @@ const mainNavigation = [
 
 const settingsNavigation = [
   { label: 'Setup overview', to: '/core-settings/setup', match: 'setup' },
-  { label: 'Company profile', to: '/core-settings/company-profile', match: 'company-profile' },
+  { label: 'Organization profile', to: '/core-settings/company-profile', match: 'company-profile' },
   { label: 'Entities', to: '/core-settings/entities', match: 'entities' },
   { label: 'Departments', to: '/core-settings/departments', match: 'departments' },
   { label: 'Designations', to: '/core-settings/designations', match: 'designations' },

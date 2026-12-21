@@ -36,7 +36,7 @@ export function mapGstinCompany(data, gstin) {
   function text(key) {
     const value = fields.get(key.toLowerCase());
     if (value == null) return '';
-    if (typeof value !== 'string') throw new Error('Invalid GST company details.');
+    if (typeof value !== 'string') throw new Error('Invalid GST organization details.');
     return value.trim();
   }
 
@@ -45,7 +45,7 @@ export function mapGstinCompany(data, gstin) {
   );
   const { organizationName, gstNumber } = company;
   if (!organizationName || (gstNumber && gstNumber.toUpperCase() !== gstin)) {
-    throw new Error('No matching company details were returned for this GSTIN.');
+    throw new Error('No matching organization details were returned for this GSTIN.');
   }
 
   company.establishedDate = company.establishedDate.split('T')[0];

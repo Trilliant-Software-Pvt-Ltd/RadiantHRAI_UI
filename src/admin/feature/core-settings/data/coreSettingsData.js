@@ -9,8 +9,8 @@ export const setupSteps = [
   {
     id: 'company-profile',
     number: 1,
-    title: 'Company profile',
-    navigationLabel: 'Company profile',
+    title: 'Organization profile',
+    navigationLabel: 'Organization profile',
     route: '/core-settings/company-profile',
     badge: 'Identity set',
     points: 100,
@@ -157,7 +157,7 @@ export const departments = [
     code: 'HR',
     subs: 2,
     people: 9,
-    head: 'Company administrator',
+    head: 'Organization administrator',
   },
   {
     id: 'finance',
@@ -165,7 +165,7 @@ export const departments = [
     code: 'FIN',
     subs: 1,
     people: 14,
-    head: 'Company administrator',
+    head: 'Organization administrator',
   },
   { id: 'sales', name: 'Sales', code: 'SAL', subs: 2, people: 38, head: 'Unassigned' },
   { id: 'operations', name: 'Operations', code: 'OPS', subs: 0, people: 21, head: 'Unassigned' },
@@ -175,7 +175,7 @@ export const departments = [
     code: 'MKT',
     subs: 1,
     people: 11,
-    head: 'Company administrator',
+    head: 'Organization administrator',
   },
 ];
 

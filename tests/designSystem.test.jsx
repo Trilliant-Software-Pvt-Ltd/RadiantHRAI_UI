@@ -91,19 +91,19 @@ describe('shared design-system components', () => {
         onChange={onChange}
         tabs={[
           { id: 'overview', label: 'Overview', status: 'done' },
-          { id: 'profile', label: 'Company profile' },
+          { id: 'profile', label: 'Organization profile' },
           { id: 'grades', label: 'Grades', status: 'locked' },
         ]}
       />,
     );
 
-    expect(screen.getByRole('tab', { name: /Company profile/ })).toHaveAttribute(
+    expect(screen.getByRole('tab', { name: /Organization profile/ })).toHaveAttribute(
       'aria-selected',
       'true',
     );
     const overviewTab = screen.getByRole('tab', { name: /Overview/ });
     fireEvent.keyDown(overviewTab, { key: 'ArrowRight' });
-    expect(screen.getByRole('tab', { name: /Company profile/ })).toHaveFocus();
+    expect(screen.getByRole('tab', { name: /Organization profile/ })).toHaveFocus();
     fireEvent.click(overviewTab);
     expect(onChange).toHaveBeenCalledWith('overview');
     expect(screen.getByRole('tab', { name: /Grades/ })).toBeDisabled();
