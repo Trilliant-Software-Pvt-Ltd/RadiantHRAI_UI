@@ -409,6 +409,54 @@ test('previews authenticator 2FA separately without authenticating', async ({ pa
   await expect(page).toHaveURL(/\/login$/);
 });
 
+test('signs out on browser back to login and blocks forward access', async ({ page }) => {
+  await page.route('**/api/auth/login', async (route) => {
+    const headers = {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'POST',
+      'Access-Control-Allow-Headers': 'content-type,x-correlation-id',
+    };
+    if (route.request().method() === 'OPTIONS') {
+      await route.fulfill({ status: 204, headers });
+      return;
+    }
+    await route.fulfill({
+      headers,
+      json: { Status: 200, Token: 'test-token', User: { EmployeeID: 42, EmployeeName: 'Test' } },
+    });
+  });
+
+  await page.goto('/login');
+  await page.getByRole('textbox', { name: /Work Email \/ User Name \/ Login ID/ }).fill('test');
+  await page.getByLabel(/^Password/).fill('example');
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await page.getByRole('button', { name: 'Continue to workspace' }).click();
+  await expect(page).toHaveURL(/\/core-settings\/setup$/);
+
+  await page.getByRole('button', { name: 'Account menu' }).click();
+  await page.getByRole('button', { name: 'More appearance settings' }).click();
+  await expect(page).toHaveURL(/\/settings\/appearance$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/core-settings\/setup$/);
+  await page.goForward();
+  await expect(page).toHaveURL(/\/settings\/appearance$/);
+
+  await page.goBack();
+  await expect(page).toHaveURL(/\/core-settings\/setup$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+  await page.goForward();
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+
+  await page.getByRole('textbox', { name: /Work Email \/ User Name \/ Login ID/ }).fill('test');
+  await page.getByLabel(/^Password/).fill('example');
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await page.getByRole('button', { name: 'Continue to workspace' }).click();
+  await expect(page).toHaveURL(/\/core-settings\/setup$/);
+});
+
 test('opens appearance settings and applies personal preferences', async ({ page }) => {
   await mockOrganizationCreation(page);
   await page.route('**/api/auth/login', async (route) => {
