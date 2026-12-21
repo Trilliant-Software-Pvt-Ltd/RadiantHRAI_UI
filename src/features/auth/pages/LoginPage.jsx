@@ -86,13 +86,6 @@ export default function LoginPage() {
     setLoginError('');
   };
 
-  const openMfaPreview = () => {
-    setNotice('');
-    setLoginError('');
-    resetField('password');
-    setMfaLoginId(getValues('username').trim() || 'your account');
-  };
-
   const handleMicrosoftLogin = async () => {
     setNotice('');
     setLoginError('');
@@ -112,7 +105,8 @@ export default function LoginPage() {
     <main className="login-page">
       <section className="login-visual" aria-label="Trilliant Software">
         <div className="login-brand">
-          <img src={colorMode === 'dark' ? '/trilliant-logo.png' : '/trilliant-logo-light.png'}
+          <img
+            src={colorMode === 'dark' ? '/trilliant-logo.png' : '/trilliant-logo-light.png'}
             alt="Trilliant Software Pvt. Ltd."
           />
         </div>
@@ -225,7 +219,7 @@ export default function LoginPage() {
                       strokeWidth="1.2"
                     />
                   </svg>
-                  Company SSO
+                  Organization SSO
                 </button>
               </div>
               <div className="login-divider">{/* <span>or use your email</span> */}</div>

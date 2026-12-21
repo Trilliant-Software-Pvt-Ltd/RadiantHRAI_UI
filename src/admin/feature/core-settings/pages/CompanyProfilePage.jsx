@@ -81,8 +81,8 @@ export default function CompanyProfilePage() {
         />
       </div>
       <div className="core-profile-layout">
-        <nav className="core-profile-tabs" aria-label="Company profile sections">
-          <p>Company profile sections</p>
+        <nav className="core-profile-tabs" aria-label="Organization profile sections">
+          <p>Organization profile sections</p>
           {profileSections.map((section, index) => (
             <a
               href={`#profile-${index}`}
@@ -147,7 +147,7 @@ export default function CompanyProfilePage() {
             <header className="core-panel__header">
               <div>
                 <h2>Contact and social</h2>
-                <p>How employees and candidates reach the company.</p>
+                <p>How employees and candidates reach the organization.</p>
               </div>
             </header>
             <div className="core-form-grid">
@@ -254,7 +254,7 @@ export default function CompanyProfilePage() {
             <div className="core-branding-grid">
               {[
                 ['logo', 'Logo'],
-                ['stamp', 'Company stamp'],
+                ['stamp', 'Organization stamp'],
               ].map(([field, label]) => (
                 <label className="core-upload-field" key={label}>
                   <span>{label}</span>

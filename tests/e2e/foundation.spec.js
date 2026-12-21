@@ -229,7 +229,7 @@ test('shows the designed login screen without submitting credentials', async ({ 
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
 
-test('switches between mobile and company sign-in without submitting an unverified mobile login', async ({
+test('switches between mobile and organization sign-in without submitting an unverified mobile login', async ({
   page,
 }) => {
   const posts = [];
@@ -258,7 +258,7 @@ test('switches between mobile and company sign-in without submitting an unverifi
   await expect(page.getByRole('status')).toContainText('Mobile sign-in is not available yet.');
   expect(posts).toEqual([]);
 
-  await page.getByRole('button', { name: 'Company SSO', exact: true }).click();
+  await page.getByRole('button', { name: 'Organization SSO', exact: true }).click();
   await expect(
     page.getByRole('textbox', { name: /Work Email \/ User Name \/ Login ID/ }),
   ).toHaveValue('');
@@ -268,7 +268,7 @@ test('switches between mobile and company sign-in without submitting an unverifi
   await expect(
     page.getByRole('textbox', { name: /Work Email \/ User Name \/ Login ID/ }),
   ).toHaveValue('person@example.test');
-  await expect(page.getByRole('button', { name: 'Company SSO', exact: true })).toHaveAttribute(
+  await expect(page.getByRole('button', { name: 'Organization SSO', exact: true })).toHaveAttribute(
     'aria-pressed',
     'true',
   );
@@ -600,7 +600,7 @@ test('opens appearance settings and applies personal preferences', async ({ page
   await expect(page).toHaveURL(/\/core-settings\/setup$/);
   const initialSetupNavigation = page.getByRole('navigation', { name: 'Core settings sections' });
   for (const section of [
-    'Company profile',
+    'Organization profile',
     'Entities',
     'Departments',
     'Designations',
@@ -900,14 +900,14 @@ test('signs in only after a successful login response', async ({ page }) => {
   await expect(
     page.getByRole('heading', { name: 'Organization created successfully' }),
   ).toBeVisible();
-  await page.getByRole('button', { name: 'Complete company profile' }).click();
+  await page.getByRole('button', { name: 'Complete organization profile' }).click();
   await expect(page).toHaveURL(/\/core-settings\/setup$/);
   await expect(page.locator('.core-rail')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Organization structure' })).toBeVisible();
 
   const setupNavigation = page.getByRole('navigation', { name: 'Core settings sections' });
   for (const section of [
-    'Company profile',
+    'Organization profile',
     'Entities',
     'Departments',
     'Designations',
@@ -916,7 +916,7 @@ test('signs in only after a successful login response', async ({ page }) => {
     await setupNavigation.getByRole('link', { name: new RegExp(`^${section}`) }).click();
     await expect(page.locator('.core-rail')).toBeVisible();
     await expect(page.locator('.core-topbar')).toBeVisible();
-    if (section === 'Company profile') {
+    if (section === 'Organization profile') {
       expect((await setupTopbar.boundingBox()).height).toBe(setupTopbarHeight);
       await expect(page.locator('.app-topbar__organization')).toHaveCSS('font-size', setupNavFont);
       await expect(
@@ -1131,12 +1131,12 @@ test('signs in only after a successful login response', async ({ page }) => {
   await expect(page.getByText('Create a new organization without a GSTIN.')).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'Organization name' })).toHaveValue('');
   await expectFieldHeight(page.getByLabel('Upload Logo'));
-  await expectFieldHeight(page.getByLabel('Upload Company stamp'));
+  await expectFieldHeight(page.getByLabel('Upload Organization stamp'));
   await page.setViewportSize({ width: 320, height: 700 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
     true,
   );
-  const sections = page.getByRole('navigation', { name: 'Company profile sections' });
+  const sections = page.getByRole('navigation', { name: 'Organization profile sections' });
   await sections.getByRole('link', { name: 'Branding' }).click();
   await expect(sections.getByRole('link', { name: 'Branding' })).toHaveAttribute(
     'aria-current',
@@ -1144,7 +1144,7 @@ test('signs in only after a successful login response', async ({ page }) => {
   );
   await expect(
     page.getByRole('navigation', { name: 'Core settings sections' }).getByRole('link', {
-      name: /Company profile/,
+      name: /Organization profile/,
     }),
   ).toHaveAttribute('aria-current', 'page');
   await expect(page.getByRole('heading', { name: 'Branding' })).toBeInViewport();

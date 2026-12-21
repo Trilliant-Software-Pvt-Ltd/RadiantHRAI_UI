@@ -50,8 +50,9 @@ export function FirstLoginPage() {
           <StatusChip variant="info">{user?.name ? `Welcome, ${user.name}` : 'Welcome'}</StatusChip>
           <h1>Let&apos;s set up your organization</h1>
           <p>
-            Add your company once and we use it for employee records, payroll, letters and
-            compliance.
+            Add your organization once and RadiantHR uses it for employee records, payroll, letters
+            and compliance. It takes about 10 minutes, and you can save and come back at any
+            time.{' '}
           </p>
           <div className="core-button-row">
             <Button
@@ -72,24 +73,12 @@ export function FirstLoginPage() {
         <aside className="core-initial-setup__handy">
           <h2>Keep these handy</h2>
           <div>
-            <p>
-              <strong>Company basics</strong>
-              <span>Name, industry and date of incorporation.</span>
-            </p>
-            <p>
-              <strong>GSTIN</strong>
-              <span>Use your GSTIN to look up company details or enter them manually.</span>
-            </p>
-            <p>
-              <strong>Logo and stamp</strong>
-              <span>PNG files can be added later.</span>
-            </p>
             <div className="core-initial-setup__handy-item">
               <span className="core-initial-setup__handy-icon" aria-hidden="true">
                 <Icon icon={building2} />
               </span>
               <p>
-                <strong>Company basics</strong>
+                <strong>Organization basics</strong>
                 <span>Name, industry and date of incorporation.</span>
               </p>
             </div>
@@ -99,7 +88,7 @@ export function FirstLoginPage() {
               </span>
               <p>
                 <strong>GSTIN or PAN</strong>
-                <span>Use your GSTIN to look up company details.</span>
+                <span>We use it to fill your legal name and address.</span>
               </p>
             </div>
             <div className="core-initial-setup__handy-item">
@@ -108,7 +97,7 @@ export function FirstLoginPage() {
               </span>
               <p>
                 <strong>Logo and stamp</strong>
-                <span>PNG files can be added later.</span>
+                <span>PNG files. You can add them later.</span>
               </p>
             </div>
           </div>
@@ -162,7 +151,7 @@ export function SetupOverviewRoute() {
 }
 
 function OrganizationWizardProgress({ currentStep }) {
-  const steps = ['Find your company', 'Confirm details', 'Done'];
+  const steps = ['Find your organization', 'Confirm details', 'Done'];
 
   return (
     <nav className="core-wizard-progress" aria-label={`Step ${currentStep} of 3`}>
@@ -197,7 +186,7 @@ export function GstinStepPage() {
       <OrganizationWizardProgress currentStep={1} />
       <div className="core-wizard-card">
         <h1>Start with your GSTIN</h1>
-        <p>Enter your GSTIN to look up your company and prefill its details.</p>
+        <p>Enter your GSTIN to look up your organization and prefill its details.</p>
         <form
           className="core-form-grid core-form-grid--single"
           onSubmit={handleSubmit(lookup)}
@@ -396,7 +385,7 @@ export function OrganizationDonePage() {
             Go to setup overview
           </Button>
           <Button icon={<Icon icon={chevronRight} />} iconPosition="end" onClick={openSetupPreview}>
-            Complete company profile
+            Complete organization profile
           </Button>
         </div>
       </div>

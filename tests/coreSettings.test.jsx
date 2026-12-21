@@ -128,9 +128,9 @@ describe('GST company lookup', () => {
       data: { RDHR0000IName: 'Wrong Company', GSTNumber: '27ABCDE1234F1Z6' },
     });
     renderLookup();
-    expect(await screen.findByText(/No matching company/)).toBeVisible();
+    expect(await screen.findByText(/No matching organization/)).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: /Enter details manually/ }));
-    expect(await screen.findByRole('heading', { name: 'Company profile' })).toBeVisible();
+    expect(await screen.findByRole('heading', { name: 'Organization profile' })).toBeVisible();
     expect(await screen.findByLabelText(/Organization name/)).toHaveValue('');
   });
 });
@@ -160,7 +160,7 @@ describe('Core Settings screens', () => {
       <MemoryRouter initialEntries={['/core-settings/company-profile']}>
         <Routes>
           <Route element={<CoreSettingsLayout />}>
-            <Route path="/core-settings/company-profile" element={<h1>Company profile</h1>} />
+            <Route path="/core-settings/company-profile" element={<h1>Organization profile</h1>} />
             <Route
               path="/core-settings/first-login"
               element={<Link to="/core-settings/company-profile">Back to profile</Link>}
@@ -237,7 +237,10 @@ describe('Core Settings screens', () => {
                 element={<ConfirmOrganizationPage />}
               />
               <Route path="/core-settings/organization/done" element={<OrganizationDonePage />} />
-              <Route path="/core-settings/company-profile" element={<h1>Company profile</h1>} />
+              <Route
+                path="/core-settings/company-profile"
+                element={<h1>Organization profile</h1>}
+              />
             </Route>
           </Routes>
         </MemoryRouter>
@@ -250,7 +253,7 @@ describe('Core Settings screens', () => {
       'page',
     );
     for (const name of [
-      'Company profile',
+      'Organization profile',
       'Entities',
       'Departments',
       'Designations',
@@ -290,7 +293,7 @@ describe('Core Settings screens', () => {
 
     const unlockedNavigation = screen.getByRole('navigation', { name: 'Core settings sections' });
     for (const name of [
-      'Company profile',
+      'Organization profile',
       'Entities',
       'Departments',
       'Designations',
@@ -300,8 +303,10 @@ describe('Core Settings screens', () => {
         within(unlockedNavigation).getByRole('link', { name: new RegExp(`^${name}`) }),
       ).toHaveAttribute('href');
     }
-    await user.click(within(unlockedNavigation).getByRole('link', { name: /^Company profile/ }));
-    expect(screen.getByRole('heading', { name: 'Company profile' })).toBeVisible();
+    await user.click(
+      within(unlockedNavigation).getByRole('link', { name: /^Organization profile/ }),
+    );
+    expect(screen.getByRole('heading', { name: 'Organization profile' })).toBeVisible();
   });
 
   it.each([
@@ -431,7 +436,9 @@ describe('Core Settings screens', () => {
 
     expect(screen.getByLabelText(/Organization name/)).toHaveValue('');
     expect(screen.queryByLabelText(/GST number/)).not.toBeInTheDocument();
-    const sectionNavigation = screen.getByRole('navigation', { name: 'Company profile sections' });
+    const sectionNavigation = screen.getByRole('navigation', {
+      name: 'Organization profile sections',
+    });
     const branding = within(sectionNavigation).getByRole('link', { name: 'Branding' });
     expect(branding).toHaveAttribute('aria-current', 'location');
     expect(screen.getByLabelText('Phone number')).toBeInTheDocument();
@@ -461,7 +468,7 @@ describe('Core Settings screens', () => {
     const logo = new File(['logo'], 'logo.png', { type: 'image/png' });
     const stamp = new File(['stamp'], 'stamp.jpg', { type: 'image/jpeg' });
     await user.upload(screen.getByLabelText('Upload Logo'), logo);
-    await user.upload(screen.getByLabelText('Upload Company stamp'), stamp);
+    await user.upload(screen.getByLabelText('Upload Organization stamp'), stamp);
     await user.click(screen.getByRole('button', { name: /Save and continue to Entities/ }));
     expect(await screen.findByRole('heading', { name: 'Entities' })).toBeVisible();
     expect(post).toHaveBeenCalledTimes(1);

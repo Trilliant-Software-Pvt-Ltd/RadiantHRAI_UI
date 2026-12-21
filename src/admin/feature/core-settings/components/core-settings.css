@@ -521,7 +521,7 @@
 
 .core-badge-row {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 4px;
   padding-left: 18px;
   border-left: 1px solid var(--border);
@@ -2579,8 +2579,8 @@
 .core-initial-setup__welcome {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(250px, 0.8fr);
-  gap: 32px;
-  padding: 36px;
+  gap: 35px;
+  padding: 40px;
 }
 .core-initial-setup__welcome h1 {
   margin: 16px 0 8px;

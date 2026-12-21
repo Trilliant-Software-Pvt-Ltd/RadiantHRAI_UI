@@ -188,7 +188,7 @@ export default function AppearancePage() {
             value={previewTab}
             onChange={setPreviewTab}
             tabs={[
-              { id: 'company', label: 'Company profile' },
+              { id: 'company', label: 'Organization profile' },
               { id: 'entities', label: 'Entities' },
               { id: 'departments', label: 'Departments' },
             ]}
