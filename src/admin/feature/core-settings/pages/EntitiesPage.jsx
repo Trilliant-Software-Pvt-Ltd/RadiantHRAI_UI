@@ -1,5 +1,13 @@
 import { useMemo, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
+import { AnimatePresence, motion } from 'framer-motion';
+import {
+  durations,
+  motionTransition,
+  PresenceSurface,
+  useAppReducedMotion,
+  variants,
+} from '@/shared/components/animations';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { TextInput } from '@/shared/components/forms/TextInput';
 import { SearchInput } from '@/shared/components/forms/SearchInput';
@@ -146,6 +154,7 @@ export default function EntitiesPage() {
   const [pendingAction, setPendingAction] = useState(null);
   const [notice, setNotice] = useState('');
   const [nextPreviewId, setNextPreviewId] = useState(1);
+  const reduced = useAppReducedMotion();
   const formKind = activeDraft?.kind ?? 'entity';
   const {
     register,
@@ -238,15 +247,15 @@ export default function EntitiesPage() {
     setPendingAction(null);
   };
 
-  const requestSelection = (id, expand = false) => {
+  const requestSelection = (id) => {
     if (activeDraft && isDirty) {
-      setPendingAction({ type: expand ? 'expand' : 'select', id });
+      setPendingAction({ type: 'select', id });
       return;
     }
     setActiveDraft(null);
     setPendingAction(null);
     setSelectedId(id);
-    setExpandedCardId(expand ? id : null);
+    setExpandedCardId(null);
   };
 
   const requestOpenDraft = (kind, parent, node) => {
@@ -395,6 +404,7 @@ export default function EntitiesPage() {
               className="core-tree-toggle"
               type="button"
               aria-label={`${isExpanded ? 'Collapse' : 'Expand'} ${subEntity.name}`}
+              aria-expanded={isExpanded}
               onClick={() => toggleExpandedNode(subEntity.id)}
             >
               <span
@@ -419,30 +429,37 @@ export default function EntitiesPage() {
             {subEntity.children?.length ? <small>{subEntity.children.length}</small> : null}
           </button>
         </div>
-        {isExpanded ? (
-          <div className="core-tree-nested">
-            {visibleCells.map((cell) => (
-              <button
-                className={`core-tree-item core-tree-item--cell${selectedId === cell.id ? ' is-selected' : ''}`}
-                key={cell.id}
-                type="button"
-                aria-label={cell.name}
-                aria-pressed={selectedId === cell.id}
-                onClick={() => requestSelection(cell.id)}
-              >
-                <span className="core-tree-item__icon" aria-hidden="true">
-                  <StructureIcon kind="Cell" />
-                </span>
-                <span>{cell.name}</span>
-              </button>
-            ))}
-            {activeDraft?.kind === 'cell' &&
-            !activeDraft.nodeId &&
-            activeDraft.parentId === subEntity.id
-              ? renderDraftRow('cell', `cell:${subEntity.id}`)
-              : null}
-          </div>
-        ) : null}
+        <AnimatePresence initial={false}>
+          {isExpanded ? (
+            <PresenceSurface
+              className="core-tree-nested"
+              variant="collapse"
+              duration={durations.collapse}
+              style={{ overflow: 'hidden' }}
+            >
+              {visibleCells.map((cell) => (
+                <button
+                  className={`core-tree-item core-tree-item--cell${selectedId === cell.id ? ' is-selected' : ''}`}
+                  key={cell.id}
+                  type="button"
+                  aria-label={cell.name}
+                  aria-pressed={selectedId === cell.id}
+                  onClick={() => requestSelection(cell.id)}
+                >
+                  <span className="core-tree-item__icon" aria-hidden="true">
+                    <StructureIcon kind="Cell" />
+                  </span>
+                  <span>{cell.name}</span>
+                </button>
+              ))}
+              {activeDraft?.kind === 'cell' &&
+              !activeDraft.nodeId &&
+              activeDraft.parentId === subEntity.id
+                ? renderDraftRow('cell', `cell:${subEntity.id}`)
+                : null}
+            </PresenceSurface>
+          ) : null}
+        </AnimatePresence>
       </div>
     );
   };
@@ -465,6 +482,7 @@ export default function EntitiesPage() {
             className="core-tree-toggle"
             type="button"
             aria-label={`${isExpanded ? 'Collapse' : 'Expand'} ${entity.name}`}
+            aria-expanded={isExpanded}
             onClick={() => toggleExpandedNode(entity.id)}
           >
             <span
@@ -486,16 +504,23 @@ export default function EntitiesPage() {
             {entity.children?.length ? <small>{entity.children.length}</small> : null}
           </button>
         </div>
-        {isExpanded ? (
-          <div className="core-tree-nested">
-            {visibleChildren.map(renderSubEntity)}
-            {activeDraft?.kind === 'subEntity' &&
-            !activeDraft.nodeId &&
-            activeDraft.parentId === entity.id
-              ? renderDraftRow('subEntity', `subEntity:${entity.id}`)
-              : null}
-          </div>
-        ) : null}
+        <AnimatePresence initial={false}>
+          {isExpanded ? (
+            <PresenceSurface
+              className="core-tree-nested"
+              variant="collapse"
+              duration={durations.collapse}
+              style={{ overflow: 'hidden' }}
+            >
+              {visibleChildren.map(renderSubEntity)}
+              {activeDraft?.kind === 'subEntity' &&
+              !activeDraft.nodeId &&
+              activeDraft.parentId === entity.id
+                ? renderDraftRow('subEntity', `subEntity:${entity.id}`)
+                : null}
+            </PresenceSurface>
+          ) : null}
+        </AnimatePresence>
       </div>
     );
   };
@@ -515,7 +540,7 @@ export default function EntitiesPage() {
       ? `a new ${kindByForm[pendingAction.kind].toLowerCase()}`
       : 'the current screen';
 
-  const renderDetails = (node, path, switchableSiblings = []) => {
+  const renderDetails = (node, path) => {
     const parent = path[path.length - 2];
     const entity = path.find((item) => item.kind === 'Entity');
     let details;
@@ -551,23 +576,12 @@ export default function EntitiesPage() {
     }
 
     return (
-      <div className="core-structure-card__details">
-        {switchableSiblings.length > 1 ? (
-          <>
-            <div className="core-structure-card__sibling-switcher">
-              <Select
-                label={`Switch ${node.kind.toLowerCase()}`}
-                value={node.id}
-                options={switchableSiblings.map((sibling) => ({
-                  value: sibling.id,
-                  label: sibling.name,
-                }))}
-                onChange={(event) => requestSelection(event.target.value, true)}
-              />
-            </div>
-            <p className="core-structure-card__sibling-summary">{getNodeSummary(node)}</p>
-          </>
-        ) : null}
+      <PresenceSurface
+        className="core-structure-card__details"
+        variant="collapse"
+        duration={durations.collapse}
+        style={{ overflow: 'hidden' }}
+      >
         <dl className="core-structure-card__detail-grid">
           {details.map(([label, value]) => (
             <div key={label}>
@@ -591,7 +605,7 @@ export default function EntitiesPage() {
             <span className="core-muted">Part of {entity.name}</span>
           ) : null}
         </div>
-      </div>
+      </PresenceSurface>
     );
   };
 
@@ -845,10 +859,6 @@ export default function EntitiesPage() {
               const isExpanded = expandedCardId === node.id;
               const nodePath = node.id === 'draft' ? displayPath : findPath(units, node.id);
               const editParent = nodePath[nodePath.length - 2];
-              const switchableSiblings =
-                ['Sub-entity', 'Cell'].includes(node.kind) && !isEditing
-                  ? (editParent?.children ?? []).filter((child) => child.kind === node.kind)
-                  : [];
               return (
                 <section
                   className={`core-entity-step${isEditing ? ' core-entity-step--editing' : ''}`}
@@ -876,15 +886,11 @@ export default function EntitiesPage() {
                             ? `${activeDraft.nodeId ? 'Edit' : 'Add'} ${node.kind.toLowerCase()}`
                             : node.name}
                         </h2>
-                        {isEditing ||
-                        !['Sub-entity', 'Cell'].includes(node.kind) ||
-                        switchableSiblings.length <= 1 ? (
-                          <p>
-                            {isEditing
-                              ? `Under ${activeDraft.kind === 'entity' ? 'Northwind Logistics' : parentLabel}`
-                              : getNodeSummary(node)}
-                          </p>
-                        ) : null}
+                        <p>
+                          {isEditing
+                            ? `Under ${activeDraft.kind === 'entity' ? 'Northwind Logistics' : parentLabel}`
+                            : getNodeSummary(node)}
+                        </p>
                       </div>
                       {isEditing ? (
                         <>
@@ -963,7 +969,14 @@ export default function EntitiesPage() {
                     </header>
 
                     {isEditing ? (
-                      <form onSubmit={handleSubmit((values) => saveDraft(values))} noValidate>
+                      <motion.form
+                        onSubmit={handleSubmit((values) => saveDraft(values))}
+                        noValidate
+                        variants={variants.fade}
+                        initial={reduced ? false : 'hidden'}
+                        animate="visible"
+                        transition={motionTransition(durations.content, reduced)}
+                      >
                         {pendingAction ? (
                           <div className="core-entity-guard" role="alert">
                             <span className="core-entity-guard__icon" aria-hidden="true">
@@ -1027,10 +1040,11 @@ export default function EntitiesPage() {
                             </Button>
                           </div>
                         </footer>
-                      </form>
-                    ) : isExpanded ? (
-                      renderDetails(node, nodePath, switchableSiblings)
+                      </motion.form>
                     ) : null}
+                    <AnimatePresence initial={false}>
+                      {!isEditing && isExpanded ? renderDetails(node, nodePath) : null}
+                    </AnimatePresence>
                   </article>
                 </section>
               );

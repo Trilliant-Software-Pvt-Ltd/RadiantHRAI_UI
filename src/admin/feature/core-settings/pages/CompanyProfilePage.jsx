@@ -66,7 +66,7 @@ export default function CompanyProfilePage() {
           +
         </span>
         <PageHeader
-          title="Company profile"
+          title="Organization profile"
           description="Create a new organization without a GSTIN."
           actions={
             <>

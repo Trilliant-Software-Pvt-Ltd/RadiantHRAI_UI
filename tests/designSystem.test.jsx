@@ -1,5 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { Drawer } from '@/shared/components/dialogs/Drawer';
 import { Checkbox } from '@/shared/components/forms/Checkbox';
 import { RadioGroup } from '@/shared/components/forms/RadioGroup';
 import { TextInput } from '@/shared/components/forms/TextInput';
@@ -105,5 +107,38 @@ describe('shared design-system components', () => {
     fireEvent.click(overviewTab);
     expect(onChange).toHaveBeenCalledWith('overview');
     expect(screen.getByRole('tab', { name: /Grades/ })).toBeDisabled();
+  });
+
+  it('restores focus on drawer close and permits reopening while it exits', () => {
+    function Example() {
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          <button type="button" onClick={() => setOpen(true)}>
+            Open drawer
+          </button>
+          <Drawer open={open} title="Editor" onClose={() => setOpen(false)}>
+            <button type="button">Save</button>
+          </Drawer>
+        </>
+      );
+    }
+
+    render(<Example />);
+    const trigger = screen.getByRole('button', { name: 'Open drawer' });
+    trigger.focus();
+    fireEvent.click(trigger);
+    expect(screen.getByRole('button', { name: 'Close panel' })).toHaveFocus();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(trigger).toHaveFocus();
+    expect(screen.queryByRole('dialog', { name: 'Editor' })).not.toBeInTheDocument();
+    const exiting = document.querySelector('.drawer-backdrop');
+    if (exiting) {
+      expect(exiting).toHaveAttribute('inert');
+      expect(exiting).toHaveStyle({ pointerEvents: 'none' });
+    }
+    fireEvent.click(trigger);
+    expect(screen.getByRole('dialog', { name: 'Editor' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Close panel' })).toHaveFocus();
   });
 });

@@ -1,4 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import { AnimatePresence } from 'framer-motion';
+import { durations, PresenceSurface } from '@/shared/components/animations';
 import './account-menu.css';
 
 const icons = {
@@ -105,102 +107,107 @@ export function AccountMenu({
       >
         {initials}
       </button>
-      {open ? (
-        <section
-          ref={panelRef}
-          id={menuId}
-          className="account-menu__panel"
-          role="dialog"
-          aria-label="Account options"
-        >
-          <div className="account-menu__identity">
-            <span className="account-menu__avatar account-menu__avatar--large" aria-hidden="true">
-              {initials}
-            </span>
-            <div>
-              <strong>{displayName}</strong>
-              <span>{organization ? `${organization} · ` : ''}Preview</span>
+      <AnimatePresence>
+        {open ? (
+          <PresenceSurface
+            as="section"
+            variant="menu"
+            duration={durations.overlay}
+            ref={panelRef}
+            id={menuId}
+            className="account-menu__panel"
+            role="dialog"
+            aria-label="Account options"
+          >
+            <div className="account-menu__identity">
+              <span className="account-menu__avatar account-menu__avatar--large" aria-hidden="true">
+                {initials}
+              </span>
+              <div>
+                <strong>{displayName}</strong>
+                <span>{organization ? `${organization} · ` : ''}Preview</span>
+              </div>
             </div>
-          </div>
-          <div className="account-menu__group">
-            <button
-              type="button"
-              className="account-menu__item"
-              onClick={() => unavailable('My profile')}
-            >
-              <MenuIcon name="profile" /> My profile
-            </button>
-            <button
-              type="button"
-              className="account-menu__item"
-              onClick={() => unavailable('My settings')}
-            >
-              <MenuIcon name="settings" /> My settings
-            </button>
-          </div>
-          <div className="account-menu__appearance">
-            <strong>Appearance</strong>
-            <div className="account-menu__modes" role="group" aria-label="Appearance mode">
-              {['light', 'dark', 'system'].map((mode) => (
-                <button
-                  type="button"
-                  key={mode}
-                  aria-pressed={preference === mode}
-                  onClick={() => onModeChange(mode)}
-                >
-                  {mode[0].toUpperCase() + mode.slice(1)}
-                </button>
-              ))}
+            <div className="account-menu__group">
+              <button
+                type="button"
+                className="account-menu__item"
+                onClick={() => unavailable('My profile')}
+              >
+                <MenuIcon name="profile" /> My profile
+              </button>
+              <button
+                type="button"
+                className="account-menu__item"
+                onClick={() => unavailable('My settings')}
+              >
+                <MenuIcon name="settings" /> My settings
+              </button>
             </div>
-            <div className="account-menu__colors" role="group" aria-label="Color theme">
-              {colorThemes.map((theme) => (
-                <button
-                  type="button"
-                  key={theme.value}
-                  className={`account-menu__color account-menu__color--${theme.value}`}
-                  aria-label={`${theme.label} color theme`}
-                  aria-pressed={colorTheme === theme.value}
-                  onClick={() => onColorChange(theme.value)}
-                >
-                  {colorTheme === theme.value ? '✓' : ''}
-                </button>
-              ))}
+            <div className="account-menu__appearance">
+              <strong>Appearance</strong>
+              <div className="account-menu__modes" role="group" aria-label="Appearance mode">
+                {['light', 'dark', 'system'].map((mode) => (
+                  <button
+                    type="button"
+                    key={mode}
+                    aria-pressed={preference === mode}
+                    onClick={() => onModeChange(mode)}
+                  >
+                    {mode[0].toUpperCase() + mode.slice(1)}
+                  </button>
+                ))}
+              </div>
+              <div className="account-menu__colors" role="group" aria-label="Color theme">
+                {colorThemes.map((theme) => (
+                  <button
+                    type="button"
+                    key={theme.value}
+                    className={`account-menu__color account-menu__color--${theme.value}`}
+                    aria-label={`${theme.label} color theme`}
+                    aria-pressed={colorTheme === theme.value}
+                    onClick={() => onColorChange(theme.value)}
+                  >
+                    {colorTheme === theme.value ? '✓' : ''}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                className="account-menu__more"
+                onClick={() => {
+                  setOpen(false);
+                  onAppearanceSettings();
+                }}
+              >
+                More appearance settings ›
+              </button>
             </div>
-            <button
-              type="button"
-              className="account-menu__more"
-              onClick={() => {
-                setOpen(false);
-                onAppearanceSettings();
-              }}
-            >
-              More appearance settings ›
-            </button>
-          </div>
-          <div className="account-menu__group">
-            <button
-              type="button"
-              className="account-menu__item"
-              onClick={() => unavailable('Help and support')}
-            >
-              <MenuIcon name="help" /> Help and support
-            </button>
-            <button
-              type="button"
-              className="account-menu__item"
-              onClick={onSignOut}
-              title="Clears this browser session; server revocation is not verified"
-            >
-              <MenuIcon name="signout" /> Sign out
-            </button>
-          </div>
-          {notice ? (
-            <p className="account-menu__notice" role="status">
-              {notice}
-            </p>
-          ) : null}
-        </section>
-      ) : null}
+            <div className="account-menu__group">
+              <button
+                type="button"
+                className="account-menu__item"
+                onClick={() => unavailable('Help and support')}
+              >
+                <MenuIcon name="help" /> Help and support
+              </button>
+              <button
+                type="button"
+                className="account-menu__item"
+                onClick={onSignOut}
+                title="Clears this browser session; server revocation is not verified"
+              >
+                <MenuIcon name="signout" /> Sign out
+              </button>
+            </div>
+            {notice ? (
+              <p className="account-menu__notice" role="status">
+                {notice}
+              </p>
+            ) : null}
+          </PresenceSurface>
+        ) : null}
+      </AnimatePresence>
     </div>
   );
 }

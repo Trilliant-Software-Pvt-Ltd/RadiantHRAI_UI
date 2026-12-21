@@ -1,5 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { AnimatePresence, motion } from 'framer-motion';
 import { Icon } from '@iconify/react';
 import lockKeyhole from '@iconify-icons/lucide/lock-keyhole';
 import rocket from '@iconify-icons/lucide/rocket';
@@ -13,6 +14,13 @@ import { ThemeToggle } from '@/shared/components/ui/ThemeToggle';
 import { AICopilotButton } from '@/shared/components/ui/AICopilotButton';
 import { StatusChip } from '@/shared/components/ui/StatusChip';
 import { SearchInput } from '@/shared/components/forms/SearchInput';
+import {
+  durations,
+  motionTransition,
+  PageTransition,
+  PresenceSurface,
+  useAppReducedMotion,
+} from '@/shared/components/animations';
 import { setupSteps } from '@/admin/feature/core-settings/data/coreSettingsData';
 import { useAuthStore } from '@/core/auth/authStore';
 import { logoutSession } from '@/core/auth/sessionLifecycle';
@@ -132,6 +140,8 @@ export default function CoreSettingsLayout() {
   const organizationButtonRef = useRef(null);
   const organizationMenuRef = useRef(null);
   const organizationMenuId = useId();
+  const indicatorId = useId();
+  const reduced = useAppReducedMotion();
   const location = useLocation();
   const navigate = useNavigate();
   const user = useAuthStore((state) => state.user);
@@ -163,7 +173,7 @@ export default function CoreSettingsLayout() {
     syncTopbarHeight();
 
     const observer = window.ResizeObserver ? new window.ResizeObserver(syncTopbarHeight) : null;
-    observer?.observe(topbar);
+    observer?.observe(topbar, { box: 'border-box' });
     window.addEventListener('resize', syncTopbarHeight);
     window.addEventListener('scroll', syncTopbarHeight, { passive: true });
     return () => {
@@ -335,38 +345,46 @@ export default function CoreSettingsLayout() {
           }
           profile={accountMenu}
         >
-          {organizationMenuOpen && !isWelcomeRoute ? (
-            <div
-              ref={organizationMenuRef}
-              id={organizationMenuId}
-              className="core-org-menu"
-              role="menu"
-              aria-label="Organizations"
-            >
-              <p className="core-org-menu__caption">SWITCH ORGANIZATION</p>
-              <button type="button" role="menuitem" onClick={() => setOrganizationMenuOpen(false)}>
-                <span className="core-organization-mark">NW</span>
-                <span>
-                  <strong>Northwind Logistics</strong>
-                  <small>Current organization</small>
-                </span>
-                <span aria-hidden="true">✓</span>
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  setOrganizationMenuOpen(false);
-                  navigate('/core-settings/first-login');
-                }}
+          <AnimatePresence>
+            {organizationMenuOpen && !isWelcomeRoute ? (
+              <PresenceSurface
+                ref={organizationMenuRef}
+                variant="menu"
+                duration={durations.overlay}
+                id={organizationMenuId}
+                className="core-org-menu"
+                role="menu"
+                aria-label="Organizations"
               >
-                <span aria-hidden="true">＋</span>
-                <span>
-                  <strong>Manage organizations</strong>
-                </span>
-              </button>
-            </div>
-          ) : null}
+                <p className="core-org-menu__caption">SWITCH ORGANIZATION</p>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => setOrganizationMenuOpen(false)}
+                >
+                  <span className="core-organization-mark">NW</span>
+                  <span>
+                    <strong>Northwind Logistics</strong>
+                    <small>Current organization</small>
+                  </span>
+                  <span aria-hidden="true">✓</span>
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setOrganizationMenuOpen(false);
+                    navigate('/core-settings/first-login');
+                  }}
+                >
+                  <span aria-hidden="true">＋</span>
+                  <span>
+                    <strong>Manage organizations</strong>
+                  </span>
+                </button>
+              </PresenceSurface>
+            ) : null}
+          </AnimatePresence>
         </AppTopBar>
       )}
 
@@ -412,6 +430,14 @@ export default function CoreSettingsLayout() {
                   aria-current={active ? 'page' : undefined}
                 >
                   {item.label}
+                  {active ? (
+                    <motion.span
+                      className="core-subnav__indicator"
+                      layoutId={indicatorId}
+                      transition={motionTransition(durations.content, reduced)}
+                      aria-hidden="true"
+                    />
+                  ) : null}
                   {status ? (
                     <span
                       className={`core-subnav__status core-subnav__status--${status}`}
@@ -428,14 +454,14 @@ export default function CoreSettingsLayout() {
           </nav>
         ) : null}
 
-        <main className="core-content">
+        <PageTransition className="core-content" pageKey={location.pathname}>
           {isWelcomeRoute && headerNotice ? (
             <p className="core-inline-notice" role="status">
               {headerNotice}
             </p>
           ) : null}
           <Outlet context={{ showSetupPreview, setShowSetupPreview }} />
-        </main>
+        </PageTransition>
       </div>
       <CopilotPreview key={location.pathname} />
     </div>

@@ -1,5 +1,13 @@
 import { useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { AnimatePresence, motion } from 'framer-motion';
+import {
+  durations,
+  motionTransition,
+  PresenceSurface,
+  useAppReducedMotion,
+  variants,
+} from '@/shared/components/animations';
 
 const focusableSelector =
   'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -9,6 +17,7 @@ export function Drawer({ open, title, description, onClose, children, backdropCl
   const drawerRef = useRef(null);
   const closeRef = useRef(null);
   const onCloseRef = useRef(onClose);
+  const reduced = useAppReducedMotion();
 
   useEffect(() => {
     onCloseRef.current = onClose;
@@ -48,41 +57,47 @@ export function Drawer({ open, title, description, onClose, children, backdropCl
     };
   }, [open]);
 
-  if (!open) return null;
-
   return createPortal(
-    <div
-      className={`drawer-backdrop ${backdropClassName}`.trim()}
-      role="presentation"
-      onClick={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
-    >
-      <section
-        ref={drawerRef}
-        className="drawer"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-      >
-        <header className="drawer__header">
-          <div>
-            <h2 id={titleId}>{title}</h2>
-            {description ? <p>{description}</p> : null}
-          </div>
-          <button
-            ref={closeRef}
-            type="button"
-            className="drawer__close"
-            aria-label="Close panel"
-            onClick={onClose}
+    <AnimatePresence>
+      {open ? (
+        <PresenceSurface
+          className={`drawer-backdrop ${backdropClassName}`.trim()}
+          variant="fade"
+          duration={durations.overlay}
+          role="presentation"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) onClose();
+          }}
+        >
+          <motion.section
+            ref={drawerRef}
+            className="drawer"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={titleId}
+            variants={variants.drawer}
+            transition={motionTransition(durations.overlay, reduced)}
           >
-            ×
-          </button>
-        </header>
-        <div className="drawer__body">{children}</div>
-      </section>
-    </div>,
+            <header className="drawer__header">
+              <div>
+                <h2 id={titleId}>{title}</h2>
+                {description ? <p>{description}</p> : null}
+              </div>
+              <button
+                ref={closeRef}
+                type="button"
+                className="drawer__close"
+                aria-label="Close panel"
+                onClick={onClose}
+              >
+                ×
+              </button>
+            </header>
+            <div className="drawer__body">{children}</div>
+          </motion.section>
+        </PresenceSurface>
+      ) : null}
+    </AnimatePresence>,
     document.body,
   );
 }

@@ -655,34 +655,6 @@ describe('Core Settings screens', () => {
     ).toBeVisible();
   });
 
-  it('switches between sibling sub-entities from the main detail panel', () => {
-    render(
-      <MemoryRouter>
-        <EntitiesPage />
-      </MemoryRouter>,
-    );
-
-    fireEvent.click(screen.getByRole('button', { name: 'Expand Kharadi' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Shared Services' }));
-    const sharedServicesCard = screen
-      .getByRole('heading', { name: 'Shared Services' })
-      .closest('article');
-    fireEvent.click(within(sharedServicesCard).getByRole('button', { name: 'Expand' }));
-    fireEvent.change(screen.getByRole('combobox', { name: 'Switch sub-entity' }), {
-      target: { value: 'finance-hub' },
-    });
-
-    expect(screen.getByRole('navigation', { name: 'Entity path' })).toHaveTextContent(
-      /Kharadi.*Finance Hub/,
-    );
-    expect(screen.getByRole('button', { name: 'Finance Hub' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
-    expect(screen.getByRole('heading', { name: 'Finance Hub' })).toBeVisible();
-    expect(screen.getByText('Sub-entity code')).toBeVisible();
-  });
-
   it('adds a cell under its sub-entity in the local preview', async () => {
     render(
       <MemoryRouter>
@@ -708,16 +680,6 @@ describe('Core Settings screens', () => {
       ),
     ).toBeVisible();
     expect(screen.getByRole('navigation', { name: 'Entity path' })).toHaveTextContent('Dispatch');
-    fireEvent.change(screen.getByRole('combobox', { name: 'Switch cell' }), {
-      target: { value: 'fleet-control' },
-    });
-    expect(screen.getByRole('navigation', { name: 'Entity path' })).toHaveTextContent(
-      /Operations.*Fleet Control/,
-    );
-    expect(screen.getByRole('button', { name: 'Fleet Control' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
   });
 
   it('opens the designation and country/state add panels', async () => {

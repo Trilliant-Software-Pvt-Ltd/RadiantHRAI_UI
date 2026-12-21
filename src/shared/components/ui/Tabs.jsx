@@ -1,7 +1,10 @@
 import { useId } from 'react';
+import { motion } from 'framer-motion';
+import { durations, motionTransition, useAppReducedMotion } from '@/shared/components/animations';
 
 export function Tabs({ tabs = [], value, onChange, label = 'Sections', className = '' }) {
   const generatedId = useId();
+  const reduced = useAppReducedMotion();
   const activeTab = value ?? tabs.find((tab) => !tab.disabled)?.id;
 
   return (
@@ -49,6 +52,14 @@ export function Tabs({ tabs = [], value, onChange, label = 'Sections', className
             }}
           >
             <span>{tab.label}</span>
+            {selected ? (
+              <motion.span
+                className="section-tabs__indicator"
+                layoutId={`${generatedId}-indicator`}
+                transition={motionTransition(durations.content, reduced)}
+                aria-hidden="true"
+              />
+            ) : null}
             {tab.status === 'done' ? (
               <span className="section-tabs__done" aria-label="Complete" />
             ) : null}
