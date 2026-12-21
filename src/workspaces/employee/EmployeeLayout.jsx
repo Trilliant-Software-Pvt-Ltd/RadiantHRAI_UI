@@ -1,6 +1,8 @@
-import { NavLink, Outlet } from 'react-router-dom';
+import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { PageTransition } from '@/shared/components/animations';
 
 export default function EmployeeLayout() {
+  const { pathname } = useLocation();
   return (
     <div className="workspace">
       <aside className="workspace__sidebar">
@@ -9,9 +11,9 @@ export default function EmployeeLayout() {
           <NavLink to="/me">My workspace</NavLink>
         </nav>
       </aside>
-      <main className="workspace__main">
+      <PageTransition className="workspace__main" pageKey={pathname}>
         <Outlet />
-      </main>
+      </PageTransition>
     </div>
   );
 }

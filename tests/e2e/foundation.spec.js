@@ -33,6 +33,146 @@ async function expectSubnavToStayBelowTopbar(page) {
   await page.evaluate(() => window.scrollTo(0, 0));
 }
 
+async function expectOverlayOpening(page, overlay, open) {
+  const start = Date.now();
+  await open();
+  await expect(overlay).toBeAttached();
+  await page.waitForTimeout(500);
+  const opacity = Number(await overlay.evaluate((element) => getComputedStyle(element).opacity));
+  expect(opacity).toBeGreaterThan(0);
+  expect(opacity).toBeLessThan(0.999);
+  await expect(overlay).toHaveCSS('opacity', '1');
+  expect(Date.now() - start).toBeGreaterThanOrEqual(850);
+  expect(Date.now() - start).toBeLessThan(2000);
+}
+
+async function expectOverlayClosing(page, overlay, close) {
+  const start = Date.now();
+  await close();
+  await expect(overlay).toHaveAttribute('inert', '');
+  await expect(overlay).toHaveCSS('pointer-events', 'none');
+  await page.waitForTimeout(500);
+  await expect(overlay).toHaveCount(1);
+  await expect(overlay).toHaveCount(0);
+  expect(Date.now() - start).toBeGreaterThanOrEqual(850);
+  expect(Date.now() - start).toBeLessThan(2000);
+}
+
+for (const reducedMotion of ['no-preference', 'reduce']) {
+  test(`keeps animated navigation and drawer interactions accessible (${reducedMotion})`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion });
+    if (reducedMotion === 'reduce') await page.setViewportSize({ width: 390, height: 844 });
+    const errors = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.route('**/api/auth/login', async (route) => {
+      if (route.request().method() === 'OPTIONS') {
+        await route.fulfill({
+          status: 204,
+          headers: {
+            'Access-Control-Allow-Origin': '*',
+            'Access-Control-Allow-Methods': 'POST',
+            'Access-Control-Allow-Headers': 'content-type,x-correlation-id',
+          },
+        });
+        return;
+      }
+      await route.fulfill({
+        status: 200,
+        headers: { 'Access-Control-Allow-Origin': '*' },
+        json: { Status: 200, Token: 'test-token', User: { EmployeeID: 42, EmployeeName: 'Test' } },
+      });
+    });
+
+    await page.goto('/login');
+    await page.getByRole('textbox', { name: /Work Email \/ User Name \/ Login ID/ }).fill('test');
+    await page.getByLabel(/^Password/).fill('example');
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+    await page.getByRole('button', { name: 'Continue to workspace' }).click();
+    const accountButton = page.getByRole('button', { name: 'Account menu' });
+    if (reducedMotion === 'no-preference') {
+      const accountPanel = page.locator('.account-menu__panel');
+      await expectOverlayOpening(page, accountPanel, () => accountButton.click());
+      await expect(page.getByRole('button', { name: 'My profile' })).toBeFocused();
+      await expectOverlayClosing(page, accountPanel, () => page.keyboard.press('Escape'));
+    } else {
+      await accountButton.click();
+      await expect(page.getByRole('button', { name: 'My profile' })).toBeFocused();
+      await page.keyboard.press('Escape');
+    }
+    await expect(accountButton).toBeFocused();
+    await accountButton.click();
+    await page.getByRole('button', { name: 'More appearance settings' }).click();
+
+    if (reducedMotion === 'no-preference') {
+      const organizationButton = page.getByRole('button', { name: /Current organization/ });
+      const organizationPanel = page.locator('.core-org-menu');
+      await expectOverlayOpening(page, organizationPanel, () => organizationButton.click());
+      await expectOverlayClosing(page, organizationPanel, () => page.keyboard.press('Escape'));
+    }
+
+    await page.getByRole('link', { name: 'Entities', exact: true }).click();
+    await page.getByRole('button', { name: 'Expand Kharadi' }).click();
+    await expect(page.getByRole('button', { name: 'Shared Services' })).toBeVisible();
+    await page.getByRole('button', { name: 'Collapse Kharadi' }).click();
+    await expect(page.getByRole('button', { name: 'Shared Services' })).toHaveCount(0);
+
+    await page.getByRole('link', { name: 'Departments', exact: true }).click();
+    const add = page.getByRole('button', { name: /Add department/ });
+    const drawer = page.getByRole('dialog', { name: 'Add department' });
+    if (reducedMotion === 'no-preference') {
+      const backdrop = page.locator('.drawer-backdrop');
+      await expectOverlayOpening(page, backdrop, () => add.click());
+      await expect(drawer.getByRole('button', { name: 'Close panel' })).toBeFocused();
+      await expectOverlayClosing(page, backdrop, () => page.keyboard.press('Escape'));
+    } else {
+      await add.click();
+      await expect(drawer.getByRole('button', { name: 'Close panel' })).toBeFocused();
+      await page.keyboard.press('Escape');
+    }
+    await expect(drawer).toHaveCount(0);
+    await expect(add).toBeFocused();
+    expect(
+      await page
+        .locator('.drawer-backdrop')
+        .evaluateAll((elements) =>
+          elements.every(
+            (element) => element.inert && getComputedStyle(element).pointerEvents === 'none',
+          ),
+        ),
+    ).toBe(true);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await add.click();
+    await expect(drawer).toBeVisible();
+    await expect(drawer).toHaveCSS('transform', 'none');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.drawer-backdrop')).toHaveCount(0);
+
+    await page.emulateMedia({ reducedMotion });
+    const opacitySamples = await page.evaluate(async () => {
+      document.querySelector('.core-subnav a[href="/core-settings/entities"]').click();
+      const values = [];
+      const start = performance.now();
+      while (performance.now() - start < 400) {
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+        if (location.pathname === '/core-settings/entities') {
+          values.push(Number(getComputedStyle(document.querySelector('.core-content')).opacity));
+        }
+      }
+      return values;
+    });
+    expect(opacitySamples.length).toBeGreaterThan(1);
+    if (reducedMotion === 'reduce') {
+      expect(Math.min(...opacitySamples)).toBe(1);
+    } else {
+      expect(Math.min(...opacitySamples)).toBeLessThan(0.5);
+      expect(opacitySamples.at(-1)).toBeCloseTo(1, 2);
+    }
+    expect(errors).toEqual([]);
+  });
+}
+
 test('illustration panel follows the light and dark themes', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('radianthr-color-mode', 'light'));
   await page.goto('/login');
@@ -938,7 +1078,7 @@ test('signs in only after a successful login response', async ({ page }) => {
   await expectFieldHeight(drawer.getByRole('combobox', { name: 'Head of department' }));
   await page.keyboard.press('Escape');
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.getByRole('link', { name: /Company profile/ }).click();
+  await page.getByRole('link', { name: /Organization profile/ }).click();
   await expect(page.getByRole('region', { name: 'Sample setup progress' })).toBeVisible();
   await expect(page.getByText('Create a new organization without a GSTIN.')).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'Organization name' })).toHaveValue('');

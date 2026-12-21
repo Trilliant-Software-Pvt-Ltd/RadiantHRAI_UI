@@ -1,7 +1,9 @@
-import { NavLink, Outlet } from 'react-router-dom';
+import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { env } from '@/config/env';
+import { PageTransition } from '@/shared/components/animations';
 
 export default function AdminLayout() {
+  const { pathname } = useLocation();
   return (
     <div className="workspace">
       <aside className="workspace__sidebar">
@@ -11,9 +13,9 @@ export default function AdminLayout() {
           <NavLink to="/core-settings/setup">Core settings</NavLink>
         </nav>
       </aside>
-      <main className="workspace__main">
+      <PageTransition className="workspace__main" pageKey={pathname}>
         <Outlet />
-      </main>
+      </PageTransition>
     </div>
   );
 }
