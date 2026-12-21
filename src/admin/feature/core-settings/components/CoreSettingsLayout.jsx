@@ -93,7 +93,7 @@ const mainNavigation = [
     id: 'authorization',
     label: 'Authorization',
     icon: <NavigationIcon name="authorization" />,
-    disabled: true,
+    to: '/authorization/roles',
   },
 ];
 
@@ -151,9 +151,10 @@ export default function CoreSettingsLayout() {
   const setColorTheme = useThemeStore((state) => state.setColorTheme);
   const activePath = `${location.pathname}${location.hash}`;
   const hasMatchingNavigation = settingsNavigation.some((item) => item.to === activePath);
+  const isAuthorizationRoute = location.pathname === '/authorization/roles';
   const isWizardRoute = location.pathname.startsWith('/core-settings/organization/');
   const showSetupSubnavigation =
-    location.pathname !== '/core-settings/first-login' && isWizardRoute === false;
+    location.pathname !== '/core-settings/first-login' && !isWizardRoute && !isAuthorizationRoute;
   const isWelcomeRoute =
     location.pathname === '/core-settings/first-login' ||
     (location.pathname === '/core-settings/setup' && !showSetupPreview);
@@ -233,10 +234,7 @@ export default function CoreSettingsLayout() {
   );
 
   return (
-    <div
-      ref={shellRef}
-      className={`core-shell${onboardingLayout ? ' core-shell--onboarding' : ''}`}
-    >
+    <div ref={shellRef} className={`core-shell${isWizardRoute ? ' core-shell--onboarding' : ''}`}>
       {isWizardRoute ? (
         <AppTopBar
           className="core-topbar core-topbar--wizard"
@@ -388,12 +386,18 @@ export default function CoreSettingsLayout() {
         </AppTopBar>
       )}
 
-      {onboardingLayout ? null : (
+      {isWizardRoute ? null : (
         <aside className="core-rail">
           <SideNavigation
             className="core-navigation"
             label="Application areas"
-            activeId={location.pathname === '/settings/appearance' ? undefined : 'core-settings'}
+            activeId={
+              location.pathname === '/settings/appearance'
+                ? undefined
+                : isAuthorizationRoute
+                  ? 'authorization'
+                  : 'core-settings'
+            }
             items={mainNavigation}
             onNavigate={(item) => item.to && navigate(item.to)}
           />

@@ -90,6 +90,10 @@ The reference feature is intentionally blocked because no Swagger or backend rep
 The organization setup screens are a session-only preview. Creating an organization, determining
 whether setup is needed at login, and restoring setup progress require verified backend contracts.
 
+The Role and Access screen uses local sample data. Its changes are temporary and do not affect
+authorization; role management and assignment contracts must be verified before connecting it
+to real access.
+
 ## Missing Contracts
 
 - MFA challenge and verification models

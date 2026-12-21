@@ -457,6 +457,49 @@ test('signs out on browser back to login and blocks forward access', async ({ pa
   await expect(page).toHaveURL(/\/core-settings\/setup$/);
 });
 
+test('opens Authorization from initial setup and keeps the route protected', async ({ page }) => {
+  await page.route('**/api/auth/login', async (route) => {
+    const headers = {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'POST',
+      'Access-Control-Allow-Headers': 'content-type,x-correlation-id',
+    };
+    if (route.request().method() === 'OPTIONS') {
+      await route.fulfill({ status: 204, headers });
+      return;
+    }
+    await route.fulfill({
+      headers,
+      json: { Status: 200, Token: 'test-token', User: { EmployeeID: 42, EmployeeName: 'Test' } },
+    });
+  });
+
+  await page.goto('/authorization/roles');
+  await expect(page).toHaveURL(/\/login$/);
+  await page.getByRole('textbox', { name: /Work Email \/ User Name \/ Login ID/ }).fill('test');
+  await page.getByLabel(/^Password/).fill('example');
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await page.getByRole('button', { name: 'Continue to workspace' }).click();
+  await expect(page).toHaveURL(/\/core-settings\/setup$/);
+  await expect(page.getByRole('heading', { name: "Let's set up your organization" })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Role and Access preview' })).toHaveCount(0);
+
+  const navigation = page.getByRole('navigation', { name: 'Application areas' });
+  await page.setViewportSize({ width: 320, height: 700 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await navigation.getByRole('button', { name: 'Authorization' }).click();
+  await expect(page).toHaveURL(/\/authorization\/roles$/);
+  await expect(page.getByRole('heading', { name: 'Role and Access', exact: true })).toBeVisible();
+  await expect(page.getByRole('note')).toContainText('do not affect actual access');
+  await expect(navigation.getByRole('button', { name: 'Authorization' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+  await expect(page.getByRole('navigation', { name: 'Core settings sections' })).toHaveCount(0);
+
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
 test('opens appearance settings and applies personal preferences', async ({ page }) => {
   await mockOrganizationCreation(page);
   await page.route('**/api/auth/login', async (route) => {
@@ -756,7 +799,7 @@ test('signs in only after a successful login response', async ({ page }) => {
   await page.getByRole('button', { name: 'Continue to workspace', exact: true }).click();
   await expect(page).toHaveURL(/\/core-settings\/setup$/);
   expect(loginRequests).toBe(1);
-  await expect(page.locator('.core-rail')).toHaveCount(0);
+  await expect(page.locator('.core-rail')).toBeVisible();
   await expect(page.locator('.core-topbar')).toBeVisible();
   await expect(
     page.getByRole('searchbox', { name: 'Search employees, settings, actions' }),
