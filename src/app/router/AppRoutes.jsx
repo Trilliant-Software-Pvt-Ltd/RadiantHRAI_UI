@@ -11,6 +11,7 @@ const EmployeeLayout = lazy(() => import('@/workspaces/employee/EmployeeLayout')
 const CoreSettingsLayout = lazy(
   () => import('@/admin/feature/core-settings/components/CoreSettingsLayout'),
 );
+const RoleAndAccess = lazy(() => import('@/admin/feature/authorization/roleAndAccess'));
 const SetupOverviewRoute = lazy(() =>
   import('@/admin/feature/core-settings/pages/OrganizationSetupPages').then((module) => ({
     default: module.SetupOverviewRoute,
@@ -84,6 +85,7 @@ export function AppRoutes() {
             <Route path="/me" element={<Navigate to="/core-settings/setup" replace />} />
           </Route>
           <Route element={<CoreSettingsLayout />}>
+            <Route path="/authorization/roles" element={<RoleAndAccess />} />
             <Route path="/settings/appearance" element={<AppearancePage />} />
             <Route path="/core-settings" element={<Navigate to="/core-settings/setup" replace />} />
             <Route path="/core-settings/setup" element={<SetupOverviewRoute />} />
