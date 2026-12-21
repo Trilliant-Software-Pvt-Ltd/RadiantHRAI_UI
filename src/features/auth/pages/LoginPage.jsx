@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
@@ -12,6 +12,8 @@ import { AuthenticatorPreview } from '@/features/auth/pages/AuthenticatorPreview
 import { PasswordRecoveryPreview } from '@/features/auth/pages/PasswordRecoveryPreview';
 import { useLogin } from '@/features/auth/hooks/useLogin';
 import { useMicrosoftLogin } from '@/features/auth/hooks/useMicrosoftLogin';
+import { AUTH_STATES, useAuthStore } from '@/core/auth/authStore';
+import { logoutSession } from '@/core/auth/sessionLifecycle';
 import { useThemeStore } from '@/core/theme/themeStore';
 
 import './login-page.css';
@@ -46,6 +48,12 @@ export default function LoginPage() {
   } = useForm({
     resolver: zodResolver(loginMethod === 'mobile' ? mobileLoginSchema : loginSchema),
   });
+
+  useEffect(() => {
+    if (useAuthStore.getState().state === AUTH_STATES.AUTHENTICATED) {
+      logoutSession();
+    }
+  }, []);
 
   const showUnavailableMessage = (feature) => {
     setNotice(`${feature} is not available yet. Contact your administrator.`);
@@ -90,7 +98,7 @@ export default function LoginPage() {
     setLoginError('');
     try {
       await microsoftLogin.mutateAsync();
-      navigate('/core-settings/setup', { replace: true });
+      navigate('/core-settings/setup');
     } catch (error) {
       if (error.name === 'AbortError') {
         microsoftLogin.reset();
@@ -139,7 +147,7 @@ export default function LoginPage() {
             ? (
                 <AuthenticatorPreview
                   loginId={demoLoginId}
-                  onFinishDemo={() => navigate('/core-settings/setup', { replace: true })}
+                  onFinishDemo={() => navigate('/core-settings/setup')}
                 />
               )
             : mfaLoginId
