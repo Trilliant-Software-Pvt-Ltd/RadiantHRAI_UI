@@ -431,6 +431,12 @@
   box-shadow: var(--shadow-card);
 }
 
+.core-panel:has(.advanced-select__panel) {
+  position: relative;
+  z-index: 1;
+  overflow: visible;
+}
+
 .core-panel__header {
   display: flex;
   align-items: flex-start;

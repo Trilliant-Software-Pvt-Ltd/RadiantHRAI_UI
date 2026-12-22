@@ -1,4 +1,4 @@
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { useLocation, useNavigate, useOutletContext } from 'react-router-dom';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Select } from '@/shared/components/forms/Select';
@@ -30,6 +30,7 @@ export default function CompanyProfilePage() {
   );
   const {
     register,
+    control,
     handleSubmit,
     formState: { errors },
   } = useForm({
@@ -125,13 +126,20 @@ export default function CompanyProfilePage() {
                 hint="2 to 50 characters. Used in employee codes."
                 error={errors.shortName?.message}
               />
-              <Select
-                {...register('industry')}
-                label="Industry type"
-                required
-                options={industryOptions}
-                placeholder="Select an industry"
-                error={errors.industry?.message}
+              <Controller
+                name="industry"
+                control={control}
+                defaultValue=""
+                render={({ field }) => (
+                  <Select
+                    {...field}
+                    label="Industry type"
+                    required
+                    options={industryOptions}
+                    placeholder="Select an industry"
+                    error={errors.industry?.message}
+                  />
+                )}
               />
               <TextInput
                 {...register('establishedDate')}

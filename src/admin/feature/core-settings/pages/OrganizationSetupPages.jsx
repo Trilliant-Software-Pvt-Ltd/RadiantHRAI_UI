@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { Navigate, useLocation, useNavigate, useOutletContext } from 'react-router-dom';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Icon } from '@iconify/react';
@@ -259,6 +259,7 @@ export function ConfirmOrganizationPage() {
   ];
   const {
     register,
+    control,
     handleSubmit,
     formState: { errors },
   } = useForm({
@@ -315,14 +316,20 @@ export function ConfirmOrganizationPage() {
             hint="2 to 50 characters. Used in employee codes."
             error={errors.shortName?.message}
           />
-          <Select
-            {...register('industry')}
-            disabled={isPending}
-            label="Industry type"
-            required
-            options={options}
-            placeholder="Select an industry"
-            error={errors.industry?.message}
+          <Controller
+            name="industry"
+            control={control}
+            render={({ field }) => (
+              <Select
+                {...field}
+                disabled={isPending}
+                label="Industry type"
+                required
+                options={options}
+                placeholder="Select an industry"
+                error={errors.industry?.message}
+              />
+            )}
           />
           <TextInput
             {...register('establishedDate')}

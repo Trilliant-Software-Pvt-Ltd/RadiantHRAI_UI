@@ -1,9 +1,12 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
+import { Controller, useForm } from 'react-hook-form';
 import { describe, expect, it, vi } from 'vitest';
 import { Drawer } from '@/shared/components/dialogs/Drawer';
 import { Checkbox } from '@/shared/components/forms/Checkbox';
 import { RadioGroup } from '@/shared/components/forms/RadioGroup';
+import { MultiSelect, SearchableSelect } from '@/shared/components/forms/AdvancedSelect';
 import { TextInput } from '@/shared/components/forms/TextInput';
 import { ToggleSwitch } from '@/shared/components/forms/ToggleSwitch';
 import { Button } from '@/shared/components/ui/Button';
@@ -81,6 +84,142 @@ describe('shared design-system components', () => {
     rerender(<RadioGroup label="Mode" value="dark" onChange={onChange} options={options} />);
     fireEvent.click(screen.getByRole('radio', { name: 'Light' }));
     expect(onChange).toHaveBeenCalledWith('light', expect.anything());
+  });
+
+  it('filters searchable options and selects them by keyboard', async () => {
+    const user = userEvent.setup();
+    function Example() {
+      const [value, setValue] = useState('');
+      return (
+        <SearchableSelect
+          label="Manager"
+          value={value}
+          onChange={setValue}
+          hint="Choose a manager."
+          options={[
+            { value: 'priya', label: 'Priya Kulkarni', description: 'Engineering' },
+            { value: 'disabled', label: 'Priya Disabled', disabled: true },
+            { value: 'sam', label: 'Sam Reed' },
+          ]}
+        />
+      );
+    }
+
+    render(<Example />);
+    const trigger = screen.getByRole('combobox', { name: 'Manager' });
+    expect(trigger).toHaveAccessibleDescription('Choose a manager.');
+    await user.click(trigger);
+    const search = screen.getByRole('combobox', { name: 'Search Manager' });
+    expect(search).toHaveFocus();
+    await user.type(search, 'priya');
+    expect(screen.queryByRole('option', { name: 'Sam Reed' })).not.toBeInTheDocument();
+    await user.keyboard('{ArrowDown}{Enter}');
+    expect(trigger).toHaveTextContent('Priya Kulkarni');
+    expect(trigger).toHaveFocus();
+    await user.click(trigger);
+    await user.type(screen.getByRole('combobox', { name: 'Search Manager' }), 'unknown');
+    expect(screen.getByRole('status')).toHaveTextContent('No matches found.');
+    await user.keyboard('{Escape}');
+    expect(trigger).toHaveFocus();
+  });
+
+  it('supports remote search loading and retains the selected label while results change', async () => {
+    const user = userEvent.setup();
+    const onSearchChange = vi.fn();
+    const { rerender } = render(
+      <SearchableSelect
+        label="Employee"
+        value="1"
+        selectedOption={{ value: '1', label: 'Selected employee' }}
+        onSearchChange={onSearchChange}
+        loading
+        loadingMessage="Loading employees..."
+      />,
+    );
+    await user.click(screen.getByRole('combobox', { name: 'Employee' }));
+    expect(screen.getByRole('status')).toHaveTextContent('Loading employees...');
+    await user.type(screen.getByRole('combobox', { name: 'Search Employee' }), 'ra');
+    expect(onSearchChange).toHaveBeenLastCalledWith('ra');
+    rerender(
+      <SearchableSelect
+        label="Employee"
+        value="1"
+        selectedOption={{ value: '1', label: 'Selected employee' }}
+        onSearchChange={onSearchChange}
+        options={[{ value: '2', label: 'Remote result' }]}
+      />,
+    );
+    expect(screen.getByRole('combobox', { name: 'Employee' })).toHaveTextContent(
+      'Selected employee',
+    );
+    expect(screen.getByRole('option', { name: 'Remote result' })).toBeVisible();
+  });
+
+  it('submits a searchable selection through React Hook Form', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    function Example() {
+      const { control, handleSubmit } = useForm({ defaultValues: { manager: '' } });
+      return (
+        <form onSubmit={handleSubmit(onSubmit)}>
+          <Controller
+            name="manager"
+            control={control}
+            render={({ field }) => (
+              <SearchableSelect
+                {...field}
+                label="Reporting manager"
+                options={[{ value: 'priya', label: 'Priya' }]}
+              />
+            )}
+          />
+          <button type="submit">Save</button>
+        </form>
+      );
+    }
+
+    render(<Example />);
+    await user.click(screen.getByRole('combobox', { name: 'Reporting manager' }));
+    await user.click(screen.getByRole('option', { name: 'Priya' }));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(onSubmit).toHaveBeenCalledWith({ manager: 'priya' }, expect.anything());
+  });
+
+  it('selects, removes and clears enabled multi-select options without changing disabled values', async () => {
+    const user = userEvent.setup();
+    function Example() {
+      const [value, setValue] = useState(['locked']);
+      return (
+        <MultiSelect
+          label="Departments"
+          value={value}
+          onChange={setValue}
+          maxVisible={2}
+          options={[
+            { value: 'locked', label: 'Locked', disabled: true },
+            { value: 'finance', label: 'Finance' },
+            { value: 'operations', label: 'Operations' },
+          ]}
+        />
+      );
+    }
+    render(<Example />);
+    const trigger = screen.getByRole('button', { name: 'Departments' });
+    await user.click(trigger);
+    const group = screen.getByRole('group', { name: 'Departments choices' });
+    await user.click(within(group).getByRole('checkbox', { name: 'Finance' }));
+    expect(within(group).getByRole('checkbox', { name: 'Select all' })).toBePartiallyChecked();
+    await user.click(within(group).getByRole('checkbox', { name: 'Select all' }));
+    expect(within(group).getByRole('checkbox', { name: 'Operations' })).toBeChecked();
+    expect(screen.getByText('+1')).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Remove Finance' }));
+    expect(within(group).getByRole('checkbox', { name: 'Finance' })).not.toBeChecked();
+    await user.click(within(group).getByRole('button', { name: 'Clear all' }));
+    expect(within(group).getByRole('checkbox', { name: 'Locked' })).toBeChecked();
+    expect(within(group).getByRole('checkbox', { name: 'Locked' })).toBeDisabled();
+    expect(within(group).getByRole('button', { name: 'Clear all' })).toBeDisabled();
+    await user.keyboard('{Escape}');
+    expect(trigger).toHaveFocus();
   });
 
   it('reports selected section changes through the tabs callback', () => {
