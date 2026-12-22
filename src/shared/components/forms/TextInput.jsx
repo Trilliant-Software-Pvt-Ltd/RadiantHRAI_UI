@@ -1,6 +1,9 @@
 import { forwardRef, useId } from 'react';
 
-export const TextInput = forwardRef(function TextInput({ label, error, hint, ...props }, ref) {
+export const TextInput = forwardRef(function TextInput(
+  { label, error, hint, hintStyle, labelSuffix, ...props },
+  ref,
+) {
   const generatedId = useId();
   const id = props.id || generatedId;
   const hintId = hint ? `${id}-hint` : undefined;
@@ -24,6 +27,7 @@ export const TextInput = forwardRef(function TextInput({ label, error, hint, ...
               *
             </span>
           ) : null}
+          {labelSuffix ? <span className="field__label-suffix">{labelSuffix}</span> : null}
         </label>
       ) : null}
       <input
@@ -36,7 +40,7 @@ export const TextInput = forwardRef(function TextInput({ label, error, hint, ...
         aria-describedby={[describedBy, hintId, errorId].filter(Boolean).join(' ') || undefined}
       />
       {hint ? (
-        <span id={hintId} className="field__hint">
+        <span id={hintId} className="field__hint" style={hintStyle}>
           {hint}
         </span>
       ) : null}

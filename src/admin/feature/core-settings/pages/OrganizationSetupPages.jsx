@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { useEffect, useState } from 'react';
+import { Controller, useForm } from 'react-hook-form';
 import { Navigate, useLocation, useNavigate, useOutletContext } from 'react-router-dom';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Icon } from '@iconify/react';
@@ -173,6 +173,9 @@ function OrganizationWizardProgress({ currentStep }) {
 
 export function GstinStepPage() {
   const navigate = useNavigate();
+  useEffect(() => {
+    window.sessionStorage.removeItem('organizationManualEntry');
+  }, []);
   const {
     register,
     handleSubmit,
@@ -209,7 +212,10 @@ export function GstinStepPage() {
               className="core-text-button"
               type="button"
               disabled={isPending}
-              onClick={() => navigate('/core-settings/company-profile')}
+              onClick={() => {
+                window.sessionStorage.setItem('organizationManualEntry', 'true');
+                navigate('/core-settings/company-profile', { state: { manualEntry: true } });
+              }}
             >
               No GSTIN? Enter details manually
             </button>
@@ -251,14 +257,10 @@ export function ConfirmOrganizationPage() {
     ['PAN', company?.pan || 'Not provided'],
     ['Registered address', address || 'Not provided'],
     ['State and country', region || 'Not provided'],
-    ['GSTIN', company?.gstNumber],
-    ['TAN', company?.tan],
-    ['Taxpayer type', company?.taxpayerType],
-    ['GST registration status', company?.registrationStatus],
-    ['Constitution of business', company?.constitution],
   ];
   const {
     register,
+    control,
     handleSubmit,
     formState: { errors },
   } = useForm({
@@ -285,14 +287,14 @@ export function ConfirmOrganizationPage() {
   return (
     <section className="core-page core-wizard-page">
       <OrganizationWizardProgress currentStep={2} />
-      <div className="core-wizard-card core-wizard-card--wide">
+      <div className="core-wizard-card" style={{ width: '649px', maxWidth: '100%' }}>
         <h1>Confirm your details</h1>
-        <p>Review the details below before creating your organization.</p>
+        <p>Check what we found and fill the three fields we could not.</p>
         <div className="core-gst-summary">
           {summary.map(([label, value]) =>
             value ? (
               <div key={label}>
-                <span>{label}</span>
+                <span>{label} · From GST</span>
                 <strong>{value}</strong>
               </div>
             ) : null,
@@ -305,6 +307,7 @@ export function ConfirmOrganizationPage() {
             label="Organization name"
             required
             hint="The name employees see. Can be shorter than the legal name."
+            hintStyle={{ fontSize: '10px' }}
             error={errors.organizationName?.message}
           />
           <TextInput
@@ -313,16 +316,23 @@ export function ConfirmOrganizationPage() {
             label="Short name"
             required
             hint="2 to 50 characters. Used in employee codes."
+            hintStyle={{ fontSize: '10px' }}
             error={errors.shortName?.message}
           />
-          <Select
-            {...register('industry')}
-            disabled={isPending}
-            label="Industry type"
-            required
-            options={options}
-            placeholder="Select an industry"
-            error={errors.industry?.message}
+          <Controller
+            name="industry"
+            control={control}
+            render={({ field }) => (
+              <Select
+                {...field}
+                disabled={isPending}
+                label="Industry type"
+                required
+                options={options}
+                placeholder="Select an industry"
+                error={errors.industry?.message}
+              />
+            )}
           />
           <TextInput
             {...register('establishedDate')}
@@ -334,6 +344,7 @@ export function ConfirmOrganizationPage() {
                 ? 'GST registration date. Check your incorporation date.'
                 : 'Optional. Date of incorporation.'
             }
+            hintStyle={{ fontSize: '10px' }}
           />
           {lookupExpired || error ? (
             <p className="core-inline-notice core-form-actions" role="alert">

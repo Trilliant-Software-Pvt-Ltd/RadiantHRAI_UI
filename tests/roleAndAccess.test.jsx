@@ -15,6 +15,15 @@ function renderPreview() {
 describe('role and access preview', () => {
   afterEach(cleanup);
 
+  it('filters roles by status using the shared select', async () => {
+    const user = userEvent.setup();
+    renderPreview();
+    await user.click(screen.getByRole('combobox', { name: 'Filter roles by status' }));
+    await user.click(screen.getByRole('option', { name: 'Inactive' }));
+    expect(screen.getByRole('button', { name: /^HR Executive/ })).toBeVisible();
+    expect(screen.queryByRole('button', { name: /^HR Manager/ })).not.toBeInTheDocument();
+  });
+
   it('keeps unsaved module changes per role and supports saving and discarding', async () => {
     const user = userEvent.setup();
     const { unmount } = renderPreview();

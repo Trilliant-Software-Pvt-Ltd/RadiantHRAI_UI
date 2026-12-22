@@ -5,6 +5,14 @@ async function expectFieldHeight(field) {
   expect((await field.boundingBox()).height).toBe(40);
 }
 
+async function expectSearchFocusRing(search) {
+  await search.focus();
+  await expect(search).toBeFocused();
+  await expect.poll(() => search.evaluate((input) => input.matches(':focus-visible'))).toBe(true);
+  await expect(search).toHaveCSS('box-shadow', 'none');
+  await expect(search.locator('..')).not.toHaveCSS('box-shadow', 'none');
+}
+
 async function expectSubnavToStayBelowTopbar(page) {
   const topbar = page.locator('.core-topbar');
   const subnav = page.getByRole('navigation', { name: 'Core settings sections' });
@@ -498,6 +506,18 @@ test('opens Authorization from initial setup and keeps the route protected', asy
   await expect(page.getByRole('navigation', { name: 'Core settings sections' })).toHaveCount(0);
 
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const roleSearch = page.getByRole('searchbox', { name: 'Search roles' });
+  await expectSearchFocusRing(roleSearch);
+  await roleSearch.fill('HR Manager');
+  await expect(page.getByRole('button', { name: /^HR Manager/ })).toBeVisible();
+  await page.getByRole('tab', { name: /User Assignment/ }).click();
+  const employeeSearch = page.getByRole('searchbox', { name: 'Search sample employees' });
+  await expectSearchFocusRing(employeeSearch);
+  await employeeSearch.fill('Taylor');
+  await expect(page.getByRole('checkbox', { name: 'Taylor Reed' })).toBeVisible();
+  await expect(page.getByRole('checkbox', { name: 'Alex Morgan' })).toHaveCount(0);
 });
 
 test('opens appearance settings and applies personal preferences', async ({ page }) => {
@@ -678,7 +698,8 @@ test('opens appearance settings and applies personal preferences', async ({ page
   await checkConfirmAlignment();
   await page.getByLabel('Organization name', { exact: false }).fill('Preview Organization');
   await page.getByLabel('Short name', { exact: false }).fill('PREV');
-  await page.getByLabel('Industry type', { exact: false }).selectOption('information-technology');
+  await page.getByLabel('Industry type', { exact: false }).click();
+  await page.getByRole('option', { name: 'Information Technology and Services' }).click();
   await page.getByLabel(/Address line 1/).fill('Example Road');
   await page.getByLabel(/PIN code/).fill('411001');
   await page.getByLabel(/City/).fill('Pune');
@@ -930,13 +951,14 @@ test('signs in only after a successful login response', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Confirm your details' })).toBeVisible();
   await expect(page.getByLabel(/Organization name/)).toHaveValue('Example Industries');
   await expect(page.getByLabel(/Short name/)).toHaveValue('EXI');
-  await expect(page.getByLabel(/Industry type/)).toHaveValue('Wholesale Trade');
+  await expect(page.getByLabel(/Industry type/)).toContainText('Wholesale Trade');
   await expect(page.getByLabel(/Established date/)).toHaveValue('2026-12-18');
   await expect(page.getByText('Example Road, Pune, 411001')).toBeVisible();
   await expect(page.getByText('ABCDE1234F', { exact: true })).toBeVisible();
   await page.getByLabel('Organization name', { exact: false }).fill('Preview Organization');
   await page.getByLabel('Short name', { exact: false }).fill('PREV');
-  await page.getByLabel('Industry type', { exact: false }).selectOption('information-technology');
+  await page.getByLabel('Industry type', { exact: false }).click();
+  await page.getByRole('option', { name: 'Information Technology and Services' }).click();
   await page.getByRole('button', { name: 'Create organization' }).click();
   await expect(page).toHaveURL(/\/core-settings\/organization\/done$/);
   await expect(page.locator('.core-rail')).toHaveCount(0);

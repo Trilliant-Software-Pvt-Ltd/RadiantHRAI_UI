@@ -27,6 +27,15 @@ import { organizationUnits, setupSteps } from '@/admin/feature/core-settings/dat
 import { ThemeToggle } from '@/shared/components/ui/ThemeToggle';
 import { useThemeStore } from '@/core/theme/themeStore';
 
+async function selectIndustry(user, option) {
+  await user.click(screen.getByRole('combobox', { name: /Industry type/ }));
+  await user.click(
+    within(screen.getByRole('listbox', { name: 'Industry type' })).getByRole('option', {
+      name: option,
+    }),
+  );
+}
+
 describe('GST company lookup', () => {
   afterEach(() => {
     cleanup();
@@ -63,11 +72,12 @@ describe('GST company lookup', () => {
       params: { gstin: '27ABCDE1234F1Z5' },
       withCredentials: false,
     });
-    expect(screen.getByLabelText(/Industry type/)).toHaveValue('manufacturing');
+    expect(screen.getByLabelText(/Industry type/)).toHaveTextContent('Manufacturing');
     expect(screen.getByLabelText(/Short name/)).toHaveValue('');
   });
 
   it('sends confirmed edits and separate GST fields as multipart data before navigating', async () => {
+    const user = userEvent.setup();
     const company = {
       RDHR0000IName: 'Example Ltd',
       ShortName: 'Example Industries',
@@ -93,9 +103,7 @@ describe('GST company lookup', () => {
     fireEvent.change(await screen.findByLabelText(/Organization name/), {
       target: { value: 'Confirmed Ltd' },
     });
-    fireEvent.change(screen.getByLabelText(/Industry type/), {
-      target: { value: 'manufacturing' },
-    });
+    await selectIndustry(user, 'Manufacturing');
     fireEvent.click(screen.getByRole('button', { name: 'Create organization' }));
     expect(await screen.findByRole('heading', { name: 'Done' })).toBeVisible();
     expect(post).toHaveBeenCalledWith(
@@ -130,7 +138,7 @@ describe('GST company lookup', () => {
     renderLookup();
     expect(await screen.findByText(/No matching organization/)).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: /Enter details manually/ }));
-    expect(await screen.findByRole('heading', { name: 'Organization profile' })).toBeVisible();
+    expect(await screen.findByRole('heading', { name: 'Company profile' })).toBeVisible();
     expect(await screen.findByLabelText(/Organization name/)).toHaveValue('');
   });
 });
@@ -278,7 +286,7 @@ describe('Core Settings screens', () => {
     expect(screen.getByRole('button', { name: /Exit setup/ })).toBeVisible();
     await user.type(screen.getByLabelText(/Organization name/), 'Preview Company');
     await user.type(screen.getByLabelText(/Short name/), 'PREV');
-    await user.selectOptions(screen.getByLabelText(/Industry type/), 'information-technology');
+    await selectIndustry(user, 'Information Technology and Services');
     await user.click(screen.getByRole('button', { name: 'Create organization' }));
     const progress = await screen.findByLabelText('Step 3 of 3');
     expect(progress.querySelectorAll('.is-complete')).toHaveLength(2);
@@ -425,7 +433,15 @@ describe('Core Settings screens', () => {
     const post = vi.spyOn(apiClient, 'post').mockResolvedValue({ data: { icon: 'success' } });
     render(
       <QueryClientProvider client={createQueryClient()}>
-        <MemoryRouter initialEntries={['/core-settings/company-profile#profile-4']}>
+        <MemoryRouter
+          initialEntries={[
+            {
+              pathname: '/core-settings/company-profile',
+              hash: '#profile-4',
+              state: { manualEntry: true },
+            },
+          ]}
+        >
           <Routes>
             <Route path="/core-settings/company-profile" element={<CompanyProfilePage />} />
             <Route path="/core-settings/entities" element={<h1>Entities</h1>} />
@@ -444,10 +460,8 @@ describe('Core Settings screens', () => {
     expect(screen.getByLabelText('Phone number')).toBeInTheDocument();
     expect(screen.getByLabelText('Email')).toBeInTheDocument();
     expect(screen.getByLabelText('Website')).toBeInTheDocument();
-    expect(screen.queryByLabelText('LinkedIn')).not.toBeInTheDocument();
-    expect(screen.queryByLabelText('Instagram')).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Create organization' }));
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
     expect(await screen.findByText('Enter an address.')).toBeVisible();
     expect(post).not.toHaveBeenCalled();
     for (const [label, value] of [
@@ -458,13 +472,13 @@ describe('Core Settings screens', () => {
       [/City/, 'Pune'],
       [/State/, 'Maharashtra'],
       [/Country/, 'India'],
-      [/Manager name/, 'Example Manager'],
+      [/Owner name/, 'Example Manager'],
       [/Email/, 'office@example.test'],
       [/CIN/, 'EX123'],
     ]) {
       fireEvent.change(screen.getByLabelText(label), { target: { value } });
     }
-    await user.selectOptions(screen.getByLabelText(/Industry type/), 'manufacturing');
+    await selectIndustry(user, 'Manufacturing');
     const logo = new File(['logo'], 'logo.png', { type: 'image/png' });
     const stamp = new File(['stamp'], 'stamp.jpg', { type: 'image/jpeg' });
     await user.upload(screen.getByLabelText('Upload Logo'), logo);

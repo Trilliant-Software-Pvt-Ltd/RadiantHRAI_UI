@@ -18,6 +18,34 @@ const organizationFields = {
   constitution: 'ConstitutionOfBusiness',
 };
 
+export const mapOrganizationStructure = (organizations = []) => {
+  if (!Array.isArray(organizations)) return [];
+
+  return organizations.map((organization) => ({
+    id: organization.organizationId,
+    name: organization.organizationName,
+    kind: "Organization",
+
+    children: (organization.entities ?? []).map((entity) => ({
+      id: entity.entityId,
+      name: entity.entityName,
+      kind: "Entity",
+
+      children: (entity.subEntities ?? []).map((subEntity) => ({
+        id: subEntity.subEntityId,
+        name: subEntity.subEntityName,
+        kind: "Sub Entity",
+
+        children: (subEntity.cells ?? []).map((cell) => ({
+          id: cell.cellId,
+          name: cell.cellName,
+          kind: "Cell",
+        })),
+      })),
+    })),
+  }));
+};
+
 const profileFields = {
   ...organizationFields,
   managerName: 'ManagerName',

@@ -17,6 +17,7 @@ export function useGstinLookup() {
   function lookup({ gstin }) {
     mutate(gstin, {
       onSuccess(company) {
+        window.sessionStorage.removeItem('organizationManualEntry');
         client.setQueryData(queryKey, company);
         navigate('/core-settings/organization/confirm', { state: { lookupKey: key } });
       },

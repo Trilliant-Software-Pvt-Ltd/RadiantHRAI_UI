@@ -1,4 +1,4 @@
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { useLocation, useNavigate, useOutletContext } from 'react-router-dom';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Select } from '@/shared/components/forms/Select';
@@ -21,7 +21,10 @@ const profileSections = [
 
 export default function CompanyProfilePage() {
   const navigate = useNavigate();
-  const { hash } = useLocation();
+  const { hash, state } = useLocation();
+  const isManualEntry =
+    state?.manualEntry === true ||
+    window.sessionStorage.getItem('organizationManualEntry') === 'true';
   const outletContext = useOutletContext();
   const { create, isPending, error } = useCreateOrganization();
   const activeSection = Math.max(
@@ -30,10 +33,54 @@ export default function CompanyProfilePage() {
   );
   const {
     register,
+    control,
     handleSubmit,
     formState: { errors },
   } = useForm({
     resolver: zodResolver(companyProfileSchema),
+    defaultValues: isManualEntry
+      ? {
+          organizationName: '',
+          shortName: '',
+          legalName: '',
+          managerName: '',
+          industry: '',
+          establishedDate: '',
+          phone: '',
+          email: '',
+          website: '',
+          addressLine1: '',
+          addressLine2: '',
+          postalCode: '',
+          city: '',
+          state: '',
+          country: '',
+          gstNumber: '',
+          pan: '',
+          cin: '',
+          tan: '',
+        }
+      : {
+          organizationName: 'Northwind Logistics',
+          shortName: 'NWL',
+          legalName: 'Northwind Logistics Private Limited',
+          managerName: 'Abhishek Digital',
+          industry: 'information-technology',
+          establishedDate: '2016-01-31',
+          phone: '+91 9876543122',
+          email: 'hr@northwindlogistics.in',
+          website: 'https://northwindlogistics.in',
+          addressLine1: 'Office 402, Pentagon Tower, Mumbai-Pune Highway',
+          addressLine2: 'Near Akurdi Railway Station',
+          postalCode: '411019',
+          city: 'Pimpri-Chinchwad',
+          state: 'Maharashtra',
+          country: 'India',
+          gstNumber: '27ABCDE1234F1Z6',
+          pan: 'AABCT1234F',
+          cin: 'U72900PN2016PTC098765',
+          tan: 'PNET12345C',
+        },
   });
 
   const cancel = () => navigate('/core-settings/setup');
@@ -63,18 +110,18 @@ export default function CompanyProfilePage() {
 
       <div className="core-profile-heading">
         <span className="core-company-logo" aria-hidden="true">
-          +
+          NW
         </span>
         <PageHeader
           title="Organization profile"
-          description="Create a new organization without a GSTIN."
+          description="Northwind Logistics · Last saved 8 Dec 2026, 13:40 PM by Abhishek Digital"
           actions={
             <>
               <Button size="small" variant="secondary" onClick={cancel} disabled={isPending}>
                 Cancel
               </Button>
               <Button size="small" type="submit" loading={isPending}>
-                Create organization
+                Save changes
               </Button>
             </>
           }
@@ -82,7 +129,11 @@ export default function CompanyProfilePage() {
       </div>
       <div className="core-profile-layout">
         <nav className="core-profile-tabs" aria-label="Organization profile sections">
-          <p>Organization profile sections</p>
+          <p>
+            Organization profile
+            <br />
+            sections
+          </p>
           {profileSections.map((section, index) => (
             <a
               href={`#profile-${index}`}
@@ -90,12 +141,31 @@ export default function CompanyProfilePage() {
               className={activeSection === index ? 'is-active' : undefined}
               aria-current={activeSection === index ? 'location' : undefined}
             >
-              <span aria-hidden="true">{index + 1}</span>
+              <span aria-hidden="true" className={index < 4 ? 'is-complete' : undefined}>
+                {index < 4 ? '✓' : index + 1}
+              </span>
               {section}
             </a>
           ))}
         </nav>
         <div className="core-profile-content">
+          {isManualEntry ? null : (
+            <div className="core-profile-notice" role="status">
+              <span className="core-profile-notice__icon" aria-hidden="true">
+                ◆
+              </span>
+              <div>
+                <strong>Filled 6 fields from your GSTIN</strong>
+                <span>
+                  Legal name, address, state and PAN were from the GST registry. Fields marked from
+                  GST can still be edited.
+                </span>
+              </div>
+              <button type="button" aria-label="Dismiss GSTIN field notice">
+                Undo
+              </button>
+            </div>
+          )}
           {error ? (
             <AlertBanner
               variant="error"
@@ -115,15 +185,32 @@ export default function CompanyProfilePage() {
                 {...register('organizationName')}
                 label="Organization name"
                 required
-                hint="Enter the legal name as shown on the registration documents."
+                placeholder="Northwind Logistics"
+                labelSuffix={isManualEntry ? undefined : 'From GST'}
+                hint="Shown on GST and PAN records."
                 error={errors.organizationName?.message}
               />
               <TextInput
                 {...register('shortName')}
                 label="Short name"
                 required
+                placeholder="NWL"
+                labelSuffix={isManualEntry ? undefined : 'From GST'}
                 hint="2 to 50 characters. Used in employee codes."
                 error={errors.shortName?.message}
+              />
+              <TextInput
+                {...register('legalName')}
+                label="Legal name"
+                placeholder="Northwind Logistics Private Limited"
+                labelSuffix={isManualEntry ? undefined : 'From GST'}
+                hint="As shown on GST and PAN records."
+              />
+              <TextInput
+                {...register('managerName')}
+                label="Owner name"
+                placeholder="Abhishek Digital"
+                hint="Main account holder or authorized signatory."
               />
               <Select
                 {...register('industry')}
@@ -131,6 +218,8 @@ export default function CompanyProfilePage() {
                 required
                 options={industryOptions}
                 placeholder="Select an industry"
+                hint="Sets the primary industry for internal teams."
+                labelSuffix={isManualEntry ? undefined : 'From GST'}
                 error={errors.industry?.message}
               />
               <TextInput
@@ -139,7 +228,6 @@ export default function CompanyProfilePage() {
                 type="date"
                 hint="Date of incorporation."
               />
-              <TextInput {...register('managerName')} label="Manager name" />
             </div>
           </section>
 
@@ -151,12 +239,19 @@ export default function CompanyProfilePage() {
               </div>
             </header>
             <div className="core-form-grid">
-              <TextInput {...register('phone')} label="Phone number" type="tel" placeholder="+91" />
+              <TextInput
+                {...register('phone')}
+                label="Phone number"
+                type="tel"
+                placeholder="+91"
+                hint="Main office line."
+              />
               <TextInput
                 {...register('email')}
                 label="Email"
                 type="email"
                 placeholder="hr@example.com"
+                hint="Official HR or corporate mailbox."
                 error={errors.email?.message}
               />
               <TextInput
@@ -164,6 +259,7 @@ export default function CompanyProfilePage() {
                 label="Website"
                 type="url"
                 placeholder="https://"
+                hint="Use a public URL."
                 error={errors.website?.message}
               />
             </div>
@@ -176,18 +272,21 @@ export default function CompanyProfilePage() {
                 <p>Registered office address.</p>
               </div>
             </header>
-            <div className="core-form-grid">
+            <div className="core-form-grid core-form-grid--address">
               <TextInput
                 {...register('addressLine1')}
                 label="Address line 1"
                 required
                 placeholder="Building, street"
+                labelSuffix={isManualEntry ? undefined : 'From GST'}
+                hint="Registered office. Must match GST records."
                 error={errors.addressLine1?.message}
               />
               <TextInput
                 {...register('addressLine2')}
                 label="Address line 2"
                 placeholder="Area, landmark"
+                hint="Area or landmark."
                 error={errors.addressLine2?.message}
               />
               <TextInput
@@ -195,19 +294,29 @@ export default function CompanyProfilePage() {
                 label="PIN code"
                 required
                 inputMode="numeric"
+                hint="Zip or postal code."
                 error={errors.postalCode?.message}
               />
-              <TextInput {...register('city')} label="City" required error={errors.city?.message} />
+              <TextInput
+                {...register('city')}
+                label="City"
+                required
+                hint="Match the registered city."
+                error={errors.city?.message}
+              />
               <TextInput
                 {...register('state')}
                 label="State"
                 required
+                labelSuffix={isManualEntry ? undefined : 'From GST'}
+                hint="Match GST state records."
                 error={errors.state?.message}
               />
               <TextInput
                 {...register('country')}
                 label="Country"
                 required
+                hint="Primary operating country."
                 error={errors.country?.message}
               />
             </div>
@@ -221,25 +330,36 @@ export default function CompanyProfilePage() {
               </div>
             </header>
             <div className="core-form-grid">
+              {isManualEntry ? null : (
+                <TextInput
+                  {...register('gstNumber')}
+                  label="GST number (GSTIN)"
+                  placeholder="15-character GSTIN"
+                  labelSuffix={isManualEntry ? undefined : 'From GST'}
+                  hint="Verified with GST registry. Active."
+                  error={errors.gstNumber?.message}
+                />
+              )}
               <TextInput
                 {...register('pan')}
                 label="PAN"
                 error={errors.pan?.message}
                 placeholder="10-character PAN"
+                labelSuffix={isManualEntry ? undefined : 'From GST'}
                 hint="Permanent Account Number."
               />
               <TextInput
                 {...register('cin')}
                 label="CIN"
                 placeholder="Corporate identity number"
-                hint="Companies and LLPs only."
+                hint="21 characters. Refer to MCA for exact format."
               />
               <TextInput
                 {...register('tan')}
                 label="TAN"
                 error={errors.tan?.message}
                 placeholder="Tax deduction account number"
-                hint="Needed for TDS returns."
+                hint="10 characters. e.g. ABCD12345C"
               />
             </div>
           </section>
@@ -252,24 +372,38 @@ export default function CompanyProfilePage() {
               </div>
             </header>
             <div className="core-branding-grid">
-              {[
-                ['logo', 'Logo'],
-                ['stamp', 'Organization stamp'],
-              ].map(([field, label]) => (
-                <label className="core-upload-field" key={label}>
-                  <span>{label}</span>
-                  <input
-                    {...register(field)}
-                    type="file"
-                    accept="image/png,image/jpeg"
-                    aria-label={`Upload ${label}`}
-                  />
-                  <small>PNG or JPG</small>
-                  {errors[field] ? (
-                    <span className="field__error">{errors[field].message}</span>
-                  ) : null}
-                </label>
-              ))}
+              <div className="core-logo-preview">
+                <span>Logo</span>
+                <input
+                  {...register('logo')}
+                  className="core-logo-preview__file"
+                  type="file"
+                  accept="image/png,image/jpeg"
+                  aria-label="Upload Logo"
+                />
+                <div className="core-logo-preview__value">
+                  <span className="core-logo-preview__image" aria-hidden="true">
+                    NW
+                  </span>
+                  <span className="core-logo-preview__meta">
+                    <strong>northwind-logo.png</strong>
+                    <small>512 x 512 px · 65 KB</small>
+                    <small>Replace</small>
+                  </span>
+                </div>
+                {errors.logo ? <span className="field__error">{errors.logo.message}</span> : null}
+              </div>
+              <label className="core-upload-field">
+                <span>Organization stamp</span>
+                <input
+                  {...register('stamp')}
+                  type="file"
+                  accept="image/png,image/jpeg"
+                  aria-label="Upload Organization stamp"
+                />
+                <small>PNG or JPG</small>
+                {errors.stamp ? <span className="field__error">{errors.stamp.message}</span> : null}
+              </label>
             </div>
           </section>
           <div className="core-form-footer">

@@ -7,6 +7,7 @@ export const Select = forwardRef(function Select(
     placeholder = 'Select...',
     error,
     hint,
+    labelSuffix,
     className = '',
     id: suppliedId,
     required,
@@ -30,6 +31,7 @@ export const Select = forwardRef(function Select(
               *
             </span>
           ) : null}
+          {labelSuffix ? <span className="field__label-suffix">{labelSuffix}</span> : null}
         </label>
       ) : null}
       <select
