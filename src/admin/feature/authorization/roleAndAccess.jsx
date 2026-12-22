@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+﻿import { useId, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -6,11 +6,11 @@ import { Icon } from '@iconify/react';
 import usersIcon from '@iconify-icons/lucide/users';
 import gridIcon from '@iconify-icons/lucide/layout-grid';
 import shieldIcon from '@iconify-icons/lucide/shield';
-import userIcon from '@iconify-icons/lucide/user-round';
 import searchIcon from '@iconify-icons/lucide/search';
 import pencilIcon from '@iconify-icons/lucide/pencil';
 import trashIcon from '@iconify-icons/lucide/trash-2';
 import plusIcon from '@iconify-icons/lucide/plus';
+import { AuthorizationPageHeader } from '@/admin/feature/authorization/AuthorizationPageHeader';
 import { Drawer } from '@/shared/components/dialogs/Drawer';
 import { ConfirmationDialog } from '@/shared/components/dialogs/ConfirmationDialog';
 import { Checkbox } from '@/shared/components/forms/Checkbox';
@@ -338,7 +338,7 @@ export default function RoleAndAccess() {
       delete next[role.id];
       return next;
     });
-    
+    setNotice('Changes saved locally. Actual access has not changed.');
   };
 
   const saveRole = (values) => {
@@ -382,35 +382,17 @@ export default function RoleAndAccess() {
       {/* <div className="role-access__breadcrumb">
         <Link to="/core-settings/setup">Home</Link> <span>/</span> Role and Access
       </div> */}
-      <header className="role-access__header">
-        <div>
-          <h1>Role and Access</h1>
-          <p>Create roles, assign module access and manage permissions with ease.</p>
-          <p role="note">Sample data; changes are temporary and do not affect actual access.</p>
-        </div>
-        <Button icon={<Icon icon={plusIcon} />} onClick={() => setEditor('new')}>
-          Create New Role
-        </Button>
-      </header>
-      <div className="role-access__stats" aria-label="Sample summary">
-        {[
-          ['Total Roles', roles.length, usersIcon],
-          ['Total Users', previewEmployees.length, userIcon],
-          ['Total Modules', previewModules.length, gridIcon],
-          ['Permission Levels', 2, shieldIcon],
-        ].map(([label, count, icon], index) => (
-          <div className="role-access__stat" key={label}>
-            <span className={`role-access__icon role-access__icon--${index}`}>
-              <Icon icon={icon} aria-hidden="true" />
-            </span>
-            <span>
-              <small>{label}</small>
-              <strong>{count}</strong>
-              <small>Sample data</small>
-            </span>
-          </div>
-        ))}
-      </div>
+      <AuthorizationPageHeader
+        currentTab="roles"
+        title="Role and Access"
+        description="Create roles, assign module access and manage permissions with ease."
+        icon={<Icon icon={usersIcon} />}
+        actions={
+          <Button size="small" icon={<Icon icon={plusIcon} />} onClick={() => setEditor('new')}>
+            Create New Role
+          </Button>
+        }
+      />
       {notice ? (
         <p className="role-access__notice" role="status">
           {notice}

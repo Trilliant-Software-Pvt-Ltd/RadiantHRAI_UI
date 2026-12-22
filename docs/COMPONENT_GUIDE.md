@@ -19,7 +19,7 @@ The Roboto type scale, colors, theme palettes, spacing, radii, and elevation val
 
 The default palette is `navy`. Optional themes use `data-color-theme="bright-blue|teal|emerald|indigo|violet|rose|sunset"` on the document root. `ThemeToggle` switches between light and dark mode. `AccountMenu` also offers system mode and palette selection. These non-sensitive preferences are stored in local storage; system mode follows changes to the system color preference.
 
-The account menu's appearance page also provides locally saved contrast and reduced-motion preferences. Organization defaults and reset are unavailable until their backend contracts and permissions are verified; no settings are synchronized across devices.
+The account menu's appearance page also provides locally saved contrast and reduced-motion preferences. Light and dark mode changes smoothly transition colors; the system reduced-motion preference and the appearance setting disable that motion. Organization defaults and reset are unavailable until their backend contracts and permissions are verified; no settings are synchronized across devices.
 
 ## Motion
 
