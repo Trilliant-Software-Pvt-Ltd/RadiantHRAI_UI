@@ -112,6 +112,12 @@ const settingsNavigation = [
   },
 ];
 
+const authorizationNavigation = [
+  { label: 'Role and Access', to: '/authorization/roles', match: 'roles' },
+  { label: 'Entity Mapping', to: '/authorization/entity-mapping', match: 'entity-mapping' },
+  { label: 'Employee Mapping', to: '/authorization/employee-mapping', match: 'employee-mapping' },
+];
+
 function CopilotPreview() {
   const [noticeOpen, setNoticeOpen] = useState(false);
 
@@ -192,10 +198,13 @@ export default function CoreSettingsLayout() {
   const setColorTheme = useThemeStore((state) => state.setColorTheme);
   const activePath = `${location.pathname}${location.hash}`;
   const hasMatchingNavigation = settingsNavigation.some((item) => item.to === activePath);
-  const isAuthorizationRoute = location.pathname === '/authorization/roles';
+  const isAuthorizationRoute = location.pathname.startsWith('/authorization/');
+  const isCoreSettingsRoute = location.pathname.startsWith('/core-settings/');
   const isWizardRoute = location.pathname.startsWith('/core-settings/organization/');
   const showSetupSubnavigation =
-    location.pathname !== '/core-settings/first-login' && !isWizardRoute && !isAuthorizationRoute;
+    (isCoreSettingsRoute || isAuthorizationRoute) &&
+    location.pathname !== '/core-settings/first-login' &&
+    !isWizardRoute;
   const isWelcomeRoute =
     location.pathname === '/core-settings/first-login' ||
     (location.pathname === '/core-settings/setup' && !showSetupPreview);
@@ -556,8 +565,11 @@ chevronIcon={<span className="core-chevron" />}
 
       <div className="core-main">
         {showSetupSubnavigation ? (
-          <nav className="core-subnav" aria-label="Core settings sections">
-            {settingsNavigation.map((item) => {
+          <nav
+            className="core-subnav"
+            aria-label={isAuthorizationRoute ? 'Authorization sections' : 'Core settings sections'}
+          >
+            {(isAuthorizationRoute ? authorizationNavigation : settingsNavigation).map((item) => {
               const active =
                 activePath === item.to || (!hasMatchingNavigation && item.to === location.pathname);
               const locked = isWelcomeRoute && item.match !== 'setup';

@@ -5,6 +5,13 @@
   margin: 0 auto;
 }
 
+.authorization-mapping {
+  display: grid;
+  width: min(100%, 1600px);
+  gap: 14px;
+  margin: 0 auto;
+}
+
 .role-access h1,
 .role-access h2,
 .role-access h3,
@@ -58,7 +65,147 @@
 }
 
 .role-access__header {
-  justify-content: space-between;
+  justify-content: flex-end;
+}
+
+.authorization-progress {
+  display: grid;
+  grid-template-columns: auto minmax(100px, 1fr) auto auto;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--surface);
+}
+
+.authorization-progress__badge {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.authorization-progress__icon {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  place-items: center;
+  border-radius: 6px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: 16px;
+}
+
+.authorization-progress__icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.authorization-progress__badge > div {
+  display: grid;
+  gap: 3px;
+  white-space: nowrap;
+}
+
+.authorization-progress__badge > div > span {
+  color: var(--text-3);
+  font-size: 12px;
+}
+
+.authorization-progress__badge strong {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.authorization-progress__segments {
+  display: flex;
+  gap: 5px;
+}
+
+.authorization-progress__segments span {
+  height: 7px;
+  flex: 1;
+  border-radius: 999px;
+  background: var(--border);
+}
+
+.authorization-progress__segments .is-complete {
+  background: var(--success);
+}
+
+.authorization-progress__segments .is-current {
+  background: var(--warning);
+}
+
+.authorization-progress__count {
+  color: var(--warning-text);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.authorization-progress__actions {
+  display: flex;
+  gap: 6px;
+}
+
+.authorization-progress__actions .button {
+  padding-inline: 10px;
+  font-size: 12px;
+}
+
+.authorization-progress__actions .button--secondary {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.authorization-page-heading {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.authorization-page-heading__icon {
+  display: grid;
+  width: 48px;
+  height: 48px;
+  flex: 0 0 48px;
+  place-items: center;
+  border-radius: 8px;
+  background: #183976;
+  color: #fff;
+  font-size: 16px;
+}
+
+.authorization-page-heading__icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.authorization-page-heading__content {
+  min-width: 0;
+}
+
+.authorization-page-heading h1 {
+  margin: 0;
+  font-size: var(--text-heading-size);
+  line-height: var(--text-heading-line);
+}
+
+.authorization-page-heading p {
+  margin: 2px 0 0;
+  color: var(--text-3);
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-line);
+}
+
+.authorization-page-heading__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
 }
 
 .role-access .role-access__notice,
@@ -436,6 +583,51 @@
 }
 
 @media (max-width: 600px) {
+  .authorization-progress {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 12px;
+  }
+
+  .authorization-progress__segments {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .authorization-progress__count {
+    display: none;
+  }
+
+  .authorization-progress__actions {
+    grid-column: 1 / -1;
+    justify-content: flex-end;
+  }
+
+  .authorization-page-heading {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .authorization-page-heading__icon {
+    width: 48px;
+    height: 48px;
+    flex-basis: 48px;
+    font-size: 16px;
+  }
+
+  .authorization-page-heading h1 {
+    font-size: var(--text-heading-size);
+  }
+
+  .authorization-page-heading p {
+    font-size: var(--text-caption-size);
+  }
+
+  .authorization-page-heading__actions {
+    width: 100%;
+    margin-left: 62px;
+  }
+
   .role-access__header,
   .role-access__configuration-header {
     align-items: flex-start;

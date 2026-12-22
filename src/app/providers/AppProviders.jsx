@@ -18,11 +18,23 @@ export function AppProviders({ children }) {
   }, [queryClient]);
 
   useEffect(() => {
+    let previousMode;
+    let transitionTimeout;
     const applyTheme = ({ mode, colorTheme, increaseContrast, reduceMotion }) => {
+      if (previousMode !== undefined && previousMode !== mode) {
+        document.documentElement.dataset.themeTransition = 'true';
+        window.clearTimeout(transitionTimeout);
+        transitionTimeout = window.setTimeout(() => {
+          delete document.documentElement.dataset.themeTransition;
+          transitionTimeout = undefined;
+        }, 250);
+      }
+
       document.documentElement.dataset.colorMode = mode;
       document.documentElement.dataset.colorTheme = colorTheme;
       document.documentElement.dataset.increaseContrast = String(increaseContrast);
       document.documentElement.dataset.reduceMotion = String(reduceMotion);
+      previousMode = mode;
     };
 
     applyTheme(useThemeStore.getState());
@@ -33,6 +45,8 @@ export function AppProviders({ children }) {
     return () => {
       unsubscribe();
       media?.removeEventListener('change', handleChange);
+      window.clearTimeout(transitionTimeout);
+      delete document.documentElement.dataset.themeTransition;
     };
   }, []);
 

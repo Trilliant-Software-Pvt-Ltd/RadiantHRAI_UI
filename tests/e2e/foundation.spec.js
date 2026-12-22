@@ -603,6 +603,10 @@ test('opens appearance settings and applies personal preferences', async ({ page
   );
   await page.getByRole('radio', { name: /^Dark/ }).check();
   await expect(page.locator('html')).toHaveAttribute('data-color-mode', 'dark');
+  await expect(page.locator('html')).toHaveAttribute('data-theme-transition', 'true');
+  expect(
+    await page.locator('body').evaluate((element) => getComputedStyle(element).transitionDuration),
+  ).toContain('0.22s');
   await expect(page.locator('.appearance-preview__row .status-chip--success')).toHaveCSS(
     'color',
     'rgb(131, 224, 174)',
