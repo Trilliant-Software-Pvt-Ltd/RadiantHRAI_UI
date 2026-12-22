@@ -60,11 +60,13 @@ const brandingImage = z.preprocess(
 
 export const companyProfileSchema = organizationSchema.extend({
   managerName: z.string().trim(),
+  legalName: z.string().trim(),
   phone: z.string().trim(),
   email: z.string().trim().email('Enter a valid email address.').or(z.literal('')),
   website: z.string().trim().url('Enter a valid website URL.').or(z.literal('')),
   addressLine1: z.string().trim().min(1, 'Enter an address.').max(100),
   addressLine2: z.string().trim().max(100),
+  gstNumber: z.string().trim().optional(),
   postalCode: z.string().trim().min(1, 'Enter a PIN code.').max(20),
   city: z.string().trim().min(1, 'Enter a city.').max(50),
   state: z.string().trim().min(1, 'Enter a state.').max(50),

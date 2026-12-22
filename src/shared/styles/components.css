@@ -227,6 +227,16 @@ select.field__control {
   resize: vertical;
 }
 
+.field__label-suffix {
+  margin-left: 7px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--success-soft);
+  color: var(--success);
+  font-size: 9px;
+  font-weight: 600;
+}
+
 .field__hint,
 .field__error {
   font-size: var(--text-caption-size);

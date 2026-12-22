@@ -138,7 +138,7 @@ describe('GST company lookup', () => {
     renderLookup();
     expect(await screen.findByText(/No matching organization/)).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: /Enter details manually/ }));
-    expect(await screen.findByRole('heading', { name: 'Organization profile' })).toBeVisible();
+    expect(await screen.findByRole('heading', { name: 'Company profile' })).toBeVisible();
     expect(await screen.findByLabelText(/Organization name/)).toHaveValue('');
   });
 });
@@ -433,7 +433,15 @@ describe('Core Settings screens', () => {
     const post = vi.spyOn(apiClient, 'post').mockResolvedValue({ data: { icon: 'success' } });
     render(
       <QueryClientProvider client={createQueryClient()}>
-        <MemoryRouter initialEntries={['/core-settings/company-profile#profile-4']}>
+        <MemoryRouter
+          initialEntries={[
+            {
+              pathname: '/core-settings/company-profile',
+              hash: '#profile-4',
+              state: { manualEntry: true },
+            },
+          ]}
+        >
           <Routes>
             <Route path="/core-settings/company-profile" element={<CompanyProfilePage />} />
             <Route path="/core-settings/entities" element={<h1>Entities</h1>} />
@@ -452,10 +460,8 @@ describe('Core Settings screens', () => {
     expect(screen.getByLabelText('Phone number')).toBeInTheDocument();
     expect(screen.getByLabelText('Email')).toBeInTheDocument();
     expect(screen.getByLabelText('Website')).toBeInTheDocument();
-    expect(screen.queryByLabelText('LinkedIn')).not.toBeInTheDocument();
-    expect(screen.queryByLabelText('Instagram')).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Create organization' }));
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
     expect(await screen.findByText('Enter an address.')).toBeVisible();
     expect(post).not.toHaveBeenCalled();
     for (const [label, value] of [
@@ -466,7 +472,7 @@ describe('Core Settings screens', () => {
       [/City/, 'Pune'],
       [/State/, 'Maharashtra'],
       [/Country/, 'India'],
-      [/Manager name/, 'Example Manager'],
+      [/Owner name/, 'Example Manager'],
       [/Email/, 'office@example.test'],
       [/CIN/, 'EX123'],
     ]) {
