@@ -6,7 +6,7 @@ Business-independent UI belongs in `src/shared/components`. Shared components mu
 
 - **Typography and layout:** `Typography`, `PageContainer`, `PageHeader`, `Card`
 - **Actions:** `Button`, `AICopilotButton`, `ThemeToggle`
-- **Fields:** `TextInput`, `Select`, `Textarea`, `SearchInput`, `Checkbox`, `RadioGroup`, `ToggleSwitch`
+- **Fields:** `TextInput`, `Select`, `SearchableSelect`, `MultiSelect`, `Textarea`, `SearchInput`, `Checkbox`, `RadioGroup`, `ToggleSwitch`
 - **Status and feedback:** `StatusChip`, `AlertBanner`, `EmptyState`, `ErrorState`, `LoadingSpinner`
 - **Content and navigation:** `DataTable`, `Tabs`, `AppTopBar`, `SideNavigation`
 - **Dialogs:** `ConfirmationDialog`, `Drawer` (modal side panel with Escape, focus trapping, and focus restoration)
@@ -23,11 +23,14 @@ The account menu's appearance page also provides locally saved contrast and redu
 
 ## Motion
 
-Shared motion durations, easing, and variants live in `src/shared/components/animations`. Use `PresenceSurface` inside `AnimatePresence` for app-controlled surfaces that need an exit; it makes exiting content inert and non-interactive. Drawers, dialogs, and menus use the one-second overlay duration in both directions. `PageTransition` animates route changes without delaying navigation or retaining the previous screen. Both the system reduced-motion preference and the appearance setting disable motion, including when either changes at runtime. Native select and date-picker popups remain browser-controlled.
+Shared motion durations, easing, and variants live in `src/shared/components/animations`. Use `PresenceSurface` inside `AnimatePresence` for app-controlled surfaces that need an exit; it makes exiting content inert and non-interactive. Drawers, dialogs, and menus use the one-second overlay duration in both directions. `PageTransition` animates route changes without delaying navigation or retaining the previous screen. Both the system reduced-motion preference and the appearance setting disable motion, including when either changes at runtime. Date-picker popups remain browser-controlled.
 
 For forms, use React Hook Form with Zod. Use `Controller` for controlled shared controls such as `RadioGroup`; pass field-level errors to the component's `error` prop. Do not embed backend field names in the shared layer.
 
+Use `Select` for searchable single-value fields and `MultiSelect` from `forms/AdvancedSelect` for multiple values. Both are controlled; use `Controller` with React Hook Form and pass its `field` props. They take `options` with `{ value, label, disabled? }` and call `onChange` with the selected value or array of values. `MultiSelect` shows up to `maxVisible` tags (default 3); select-all and clear-all leave disabled selections unchanged. `Select` filters labels locally unless `onSearchChange` is supplied, in which case the caller owns filtering and can provide `loading`, `loadingMessage`, and `noResultsMessage`. Supply `selectedOption` when remote results may omit the selected value; options may also include a `description`. Fetching and validation remain the caller's responsibility.
+
 Single-line text inputs, selects, search fields, and file inputs use the shared `--field-height` token (40px). Textareas and choice controls retain sizes appropriate to their content and interaction.
+Use `SearchInput` for search fields; its focus indicator surrounds the entire control.
 
 ## Core Settings preview
 

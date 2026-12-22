@@ -15,6 +15,7 @@ import { Drawer } from '@/shared/components/dialogs/Drawer';
 import { ConfirmationDialog } from '@/shared/components/dialogs/ConfirmationDialog';
 import { Checkbox } from '@/shared/components/forms/Checkbox';
 import { SearchInput } from '@/shared/components/forms/SearchInput';
+import { Select } from '@/shared/components/forms/Select';
 import { TextInput } from '@/shared/components/forms/TextInput';
 import { ToggleSwitch } from '@/shared/components/forms/ToggleSwitch';
 import { Button } from '@/shared/components/ui/Button';
@@ -337,7 +338,7 @@ export default function RoleAndAccess() {
       delete next[role.id];
       return next;
     });
-    setNotice('Changes kept locally. Actual access has not changed.');
+    
   };
 
   const saveRole = (values) => {
@@ -426,14 +427,17 @@ export default function RoleAndAccess() {
               value={search}
               onChange={(event) => setSearch(event.target.value)}
             />
-            <label>
-              <span className="sr-only">Filter roles by status</span>
-              <select value={status} onChange={(event) => setStatus(event.target.value)}>
-                <option value="all">All Status</option>
-                <option value="active">Active</option>
-                <option value="inactive">Inactive</option>
-              </select>
-            </label>
+            <Select
+              aria-label="Filter roles by status"
+              placeholder={null}
+              value={status}
+              onChange={setStatus}
+              options={[
+                { value: 'all', label: 'All Status' },
+                { value: 'active', label: 'Active' },
+                { value: 'inactive', label: 'Inactive' },
+              ]}
+            />
           </div>
           <div className="role-access__role-list">
             {filteredRoles.map((item) => (

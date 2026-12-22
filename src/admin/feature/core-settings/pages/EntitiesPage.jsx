@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { useForm, useWatch } from 'react-hook-form';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   durations,
@@ -653,15 +653,21 @@ export default function EntitiesPage() {
               error={errors.pinCode?.message}
             />
             <TextInput {...register('city')} label="City" required error={errors.city?.message} />
-            <Select
-              {...register('state')}
-              label="State"
-              required
-              options={operatingStates.map((state) => ({
-                value: state.shortCode,
-                label: state.name,
-              }))}
-              error={errors.state?.message}
+            <Controller
+              name="state"
+              control={control}
+              render={({ field }) => (
+                <Select
+                  {...field}
+                  label="State"
+                  required
+                  options={operatingStates.map((state) => ({
+                    value: state.shortCode,
+                    label: state.name,
+                  }))}
+                  error={errors.state?.message}
+                />
+              )}
             />
           </div>
         ) : null}

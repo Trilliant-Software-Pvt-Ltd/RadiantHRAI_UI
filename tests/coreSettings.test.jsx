@@ -27,6 +27,15 @@ import { organizationUnits, setupSteps } from '@/admin/feature/core-settings/dat
 import { ThemeToggle } from '@/shared/components/ui/ThemeToggle';
 import { useThemeStore } from '@/core/theme/themeStore';
 
+async function selectIndustry(user, option) {
+  await user.click(screen.getByRole('combobox', { name: /Industry type/ }));
+  await user.click(
+    within(screen.getByRole('listbox', { name: 'Industry type' })).getByRole('option', {
+      name: option,
+    }),
+  );
+}
+
 describe('GST company lookup', () => {
   afterEach(() => {
     cleanup();
@@ -63,11 +72,12 @@ describe('GST company lookup', () => {
       params: { gstin: '27ABCDE1234F1Z5' },
       withCredentials: false,
     });
-    expect(screen.getByLabelText(/Industry type/)).toHaveValue('manufacturing');
+    expect(screen.getByLabelText(/Industry type/)).toHaveTextContent('Manufacturing');
     expect(screen.getByLabelText(/Short name/)).toHaveValue('');
   });
 
   it('sends confirmed edits and separate GST fields as multipart data before navigating', async () => {
+    const user = userEvent.setup();
     const company = {
       RDHR0000IName: 'Example Ltd',
       ShortName: 'Example Industries',
@@ -93,9 +103,7 @@ describe('GST company lookup', () => {
     fireEvent.change(await screen.findByLabelText(/Organization name/), {
       target: { value: 'Confirmed Ltd' },
     });
-    fireEvent.change(screen.getByLabelText(/Industry type/), {
-      target: { value: 'manufacturing' },
-    });
+    await selectIndustry(user, 'Manufacturing');
     fireEvent.click(screen.getByRole('button', { name: 'Create organization' }));
     expect(await screen.findByRole('heading', { name: 'Done' })).toBeVisible();
     expect(post).toHaveBeenCalledWith(
@@ -278,7 +286,7 @@ describe('Core Settings screens', () => {
     expect(screen.getByRole('button', { name: /Exit setup/ })).toBeVisible();
     await user.type(screen.getByLabelText(/Organization name/), 'Preview Company');
     await user.type(screen.getByLabelText(/Short name/), 'PREV');
-    await user.selectOptions(screen.getByLabelText(/Industry type/), 'information-technology');
+    await selectIndustry(user, 'Information Technology and Services');
     await user.click(screen.getByRole('button', { name: 'Create organization' }));
     const progress = await screen.findByLabelText('Step 3 of 3');
     expect(progress.querySelectorAll('.is-complete')).toHaveLength(2);
@@ -464,7 +472,7 @@ describe('Core Settings screens', () => {
     ]) {
       fireEvent.change(screen.getByLabelText(label), { target: { value } });
     }
-    await user.selectOptions(screen.getByLabelText(/Industry type/), 'manufacturing');
+    await selectIndustry(user, 'Manufacturing');
     const logo = new File(['logo'], 'logo.png', { type: 'image/png' });
     const stamp = new File(['stamp'], 'stamp.jpg', { type: 'image/jpeg' });
     await user.upload(screen.getByLabelText('Upload Logo'), logo);

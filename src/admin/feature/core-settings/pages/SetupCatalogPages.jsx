@@ -1,8 +1,9 @@
 import { useId, useMemo, useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Checkbox } from '@/shared/components/forms/Checkbox';
 import { Select } from '@/shared/components/forms/Select';
+import { SearchableSelect } from '@/shared/components/forms/AdvancedSelect';
 import { SearchInput } from '@/shared/components/forms/SearchInput';
 import { TextInput } from '@/shared/components/forms/TextInput';
 import { Textarea } from '@/shared/components/forms/Textarea';
@@ -43,8 +44,10 @@ function PencilIcon() {
 }
 
 function DepartmentEditor({ department, isNew, notice, onCancel }) {
+  const [parentDepartment, setParentDepartment] = useState('');
   const {
     register,
+    control,
     handleSubmit,
     formState: { errors },
   } = useForm({
@@ -82,27 +85,39 @@ function DepartmentEditor({ department, isNew, notice, onCancel }) {
           hint="Used in reports and integrations."
           error={errors.code?.message}
         />
-        <Select
-          {...register('head')}
-          label="Head of department"
-          options={[
-            { value: 'Unassigned', label: 'No head assigned' },
-            {
-              value: 'Ananya Rao · Director, Engineering',
-              label: 'Ananya Rao · Director, Engineering',
-            },
-            { value: 'Organization administrator', label: 'Organization administrator' },
-          ]}
-          hint="Receives approvals for this department."
+        <Controller
+          name="head"
+          control={control}
+          render={({ field }) => (
+            <SearchableSelect
+              {...field}
+              label="Head of department"
+              options={[
+                { value: 'Unassigned', label: 'No head assigned' },
+                {
+                  value: 'Ananya Rao · Director, Engineering',
+                  label: 'Ananya Rao · Director, Engineering',
+                },
+                { value: 'Organization administrator', label: 'Organization administrator' },
+              ]}
+              hint="Receives approvals for this department."
+            />
+          )}
         />
-        <Select
-          {...register('entities')}
-          label="Applies to entities"
-          options={[
-            { value: 'all', label: 'All entities (3)' },
-            { value: 'specific', label: 'Pick specific entities' },
-          ]}
-          hint="Pick specific entities if this department exists only in some."
+        <Controller
+          name="entities"
+          control={control}
+          render={({ field }) => (
+            <Select
+              {...field}
+              label="Applies to entities"
+              options={[
+                { value: 'all', label: 'All entities (3)' },
+                { value: 'specific', label: 'Pick specific entities' },
+              ]}
+              hint="Pick specific entities if this department exists only in some."
+            />
+          )}
         />
         <TextInput
           {...register('costCenter')}
@@ -112,6 +127,8 @@ function DepartmentEditor({ department, isNew, notice, onCancel }) {
         />
         <Select
           label="Parent department"
+          value={parentDepartment}
+          onChange={setParentDepartment}
           options={[
             { value: '', label: 'None (top level)' },
             { value: 'engineering', label: 'Engineering' },
@@ -479,6 +496,7 @@ function DesignationEditor({ designation, isNew = false, notice, onNotice, onCan
   const [eligibilityEnabled, setEligibilityEnabled] = useState(true);
   const {
     register,
+    control,
     handleSubmit,
     formState: { errors },
   } = useForm({
@@ -532,25 +550,37 @@ function DesignationEditor({ designation, isNew = false, notice, onNotice, onCan
             hint="Short code for reports."
             error={errors.code?.message}
           />
-          <Select
-            {...register('department')}
-            label="Department"
-            options={[
-              { value: 'Engineering', label: 'Engineering' },
-              { value: 'Human Resources', label: 'Human Resources' },
-              { value: 'Finance', label: 'Finance' },
-            ]}
+          <Controller
+            name="department"
+            control={control}
+            render={({ field }) => (
+              <Select
+                {...field}
+                label="Department"
+                options={[
+                  { value: 'Engineering', label: 'Engineering' },
+                  { value: 'Human Resources', label: 'Human Resources' },
+                  { value: 'Finance', label: 'Finance' },
+                ]}
+              />
+            )}
           />
-          <Select
-            {...register('level')}
-            label="Level (grade)"
-            options={[
-              { value: 'L5', label: 'L5 · Lead' },
-              { value: 'L4', label: 'L4 · Senior' },
-              { value: 'L3', label: 'L3 · Mid' },
-              { value: 'L2', label: 'L2 · Junior' },
-            ]}
-            hint="Grades are managed under Job architecture | Grades."
+          <Controller
+            name="level"
+            control={control}
+            render={({ field }) => (
+              <Select
+                {...field}
+                label="Level (grade)"
+                options={[
+                  { value: 'L5', label: 'L5 · Lead' },
+                  { value: 'L4', label: 'L4 · Senior' },
+                  { value: 'L3', label: 'L3 · Mid' },
+                  { value: 'L2', label: 'L2 · Junior' },
+                ]}
+                hint="Grades are managed under Job architecture | Grades."
+              />
+            )}
           />
         </div>
         <RangeField

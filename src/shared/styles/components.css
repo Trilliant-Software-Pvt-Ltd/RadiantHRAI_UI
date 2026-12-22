@@ -812,6 +812,10 @@ select.field__control {
   font-size: var(--text-caption-size);
 }
 
+.search-input input:focus-visible {
+  box-shadow: none;
+}
+
 .search-input input::placeholder {
   color: var(--text-3);
 }
