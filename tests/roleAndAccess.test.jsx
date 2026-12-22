@@ -1,8 +1,9 @@
-import { cleanup, render, screen, within } from '@testing-library/react';
+﻿import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, describe, expect, it } from 'vitest';
 import RoleAndAccess from '@/admin/feature/authorization/roleAndAccess';
+import AuthorizationMappingPage from '@/admin/feature/authorization/AuthorizationMappingPage';
 
 function renderPreview() {
   return render(
@@ -14,6 +15,57 @@ function renderPreview() {
 
 describe('role and access preview', () => {
   afterEach(cleanup);
+
+  it('shows authorization progress and page header without summary cards', () => {
+    renderPreview();
+    expect(screen.queryByText('Total Roles')).not.toBeInTheDocument();
+    expect(screen.queryByText('Total Users')).not.toBeInTheDocument();
+    expect(screen.queryByText('Total Modules')).not.toBeInTheDocument();
+    expect(screen.queryByText('Permission Levels')).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Role and Access' })).toBeVisible();
+    expect(
+      screen.getByText('Create roles, assign module access and manage permissions with ease.'),
+    ).toBeVisible();
+    expect(
+      screen.queryByText('Sample data; changes are temporary and do not affect actual access.'),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole('progressbar', { name: 'Authorization sections' })).toHaveAttribute(
+      'aria-valuenow',
+      '1',
+    );
+    expect(screen.getByRole('button', { name: 'Create New Role' })).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Roles' })).toBeVisible();
+  });
+
+  it('moves from entity mapping to employee mapping using the progress navigation', async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={['/authorization/entity-mapping']}>
+        <Routes>
+          <Route
+            path="/authorization/entity-mapping"
+            element={<AuthorizationMappingPage mappingType="entity" />}
+          />
+          <Route
+            path="/authorization/employee-mapping"
+            element={<AuthorizationMappingPage mappingType="employee" />}
+          />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByRole('heading', { name: 'Entity Mapping' })).toBeVisible();
+    expect(screen.getByRole('progressbar', { name: 'Authorization sections' })).toHaveAttribute(
+      'aria-valuenow',
+      '2',
+    );
+    await user.click(screen.getByRole('button', { name: 'Next: Employee Mapping' }));
+    expect(screen.getByRole('heading', { name: 'Employee Mapping' })).toBeVisible();
+    expect(screen.getByRole('progressbar', { name: 'Authorization sections' })).toHaveAttribute(
+      'aria-valuenow',
+      '3',
+    );
+  });
 
   it('filters roles by status using the shared select', async () => {
     const user = userEvent.setup();
@@ -27,7 +79,6 @@ describe('role and access preview', () => {
   it('keeps unsaved module changes per role and supports saving and discarding', async () => {
     const user = userEvent.setup();
     const { unmount } = renderPreview();
-    expect(screen.getByRole('note')).toHaveTextContent('do not affect actual access');
     await user.click(screen.getByRole('checkbox', { name: 'Sub Entity' }));
     expect(screen.getByText('Unsaved changes')).toBeVisible();
     await user.click(screen.getByRole('button', { name: /^Basic/ }));
