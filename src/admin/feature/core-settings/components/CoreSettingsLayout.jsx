@@ -1,10 +1,26 @@
-import { useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { AnimatePresence, motion } from 'framer-motion';
+import { Icon } from '@iconify/react';
+import lockKeyhole from '@iconify-icons/lucide/lock-keyhole';
+import rocket from '@iconify-icons/lucide/rocket';
+import settings from '@iconify-icons/lucide/settings';
+import trophy from '@iconify-icons/lucide/trophy';
+import x from '@iconify-icons/lucide/x';
 import { AppTopBar } from '@/shared/components/navigation/AppTopBar';
 import { AccountMenu } from '@/shared/components/navigation/AccountMenu';
 import { SideNavigation } from '@/shared/components/navigation/SideNavigation';
 import { ThemeToggle } from '@/shared/components/ui/ThemeToggle';
+import { AICopilotButton } from '@/shared/components/ui/AICopilotButton';
+import { StatusChip } from '@/shared/components/ui/StatusChip';
 import { SearchInput } from '@/shared/components/forms/SearchInput';
+import {
+  durations,
+  motionTransition,
+  PageTransition,
+  PresenceSurface,
+  useAppReducedMotion,
+} from '@/shared/components/animations';
 import { setupSteps } from '@/admin/feature/core-settings/data/coreSettingsData';
 import { useAuthStore } from '@/core/auth/authStore';
 import { logoutSession } from '@/core/auth/sessionLifecycle';
@@ -77,18 +93,16 @@ const mainNavigation = [
     id: 'authorization',
     label: 'Authorization',
     icon: <NavigationIcon name="authorization" />,
-    disabled: true,
+    to: '/authorization/roles',
   },
 ];
 
 const settingsNavigation = [
   { label: 'Setup overview', to: '/core-settings/setup', match: 'setup' },
-  { label: 'Company profile', to: '/core-settings/company-profile', match: 'company-profile' },
+  { label: 'Organization profile', to: '/core-settings/company-profile', match: 'company-profile' },
   { label: 'Entities', to: '/core-settings/entities', match: 'entities' },
   { label: 'Departments', to: '/core-settings/departments', match: 'departments' },
-  { label: 'Cells', to: '/core-settings/setup#cells', match: 'setup' },
   { label: 'Designations', to: '/core-settings/designations', match: 'designations' },
-  { label: 'Grades', to: '/core-settings/designations#grades', match: 'designations' },
   {
     label: 'Countries and states',
     to: '/core-settings/countries-states',
@@ -96,9 +110,38 @@ const settingsNavigation = [
   },
 ];
 
+function CopilotPreview() {
+  const [noticeOpen, setNoticeOpen] = useState(false);
+
+  return (
+    <>
+      {noticeOpen ? (
+        <div className="core-copilot-notice">
+          <span role="status">AI Copilot is not available in this preview.</span>
+          <button
+            type="button"
+            aria-label="Dismiss AI Copilot notice"
+            onClick={() => setNoticeOpen(false)}
+          >
+            <Icon icon={x} aria-hidden="true" />
+          </button>
+        </div>
+      ) : null}
+      <AICopilotButton onClick={() => setNoticeOpen(true)} />
+    </>
+  );
+}
+
 export default function CoreSettingsLayout() {
   const [organizationMenuOpen, setOrganizationMenuOpen] = useState(false);
   const [showSetupPreview, setShowSetupPreview] = useState(false);
+  const [headerNotice, setHeaderNotice] = useState('');
+  const shellRef = useRef(null);
+  const organizationButtonRef = useRef(null);
+  const organizationMenuRef = useRef(null);
+  const organizationMenuId = useId();
+  const indicatorId = useId();
+  const reduced = useAppReducedMotion();
   const location = useLocation();
   const navigate = useNavigate();
   const user = useAuthStore((state) => state.user);
@@ -108,13 +151,64 @@ export default function CoreSettingsLayout() {
   const setColorTheme = useThemeStore((state) => state.setColorTheme);
   const activePath = `${location.pathname}${location.hash}`;
   const hasMatchingNavigation = settingsNavigation.some((item) => item.to === activePath);
+  const isAuthorizationRoute = location.pathname === '/authorization/roles';
   const isWizardRoute = location.pathname.startsWith('/core-settings/organization/');
   const showSetupSubnavigation =
-    location.pathname !== '/core-settings/first-login' && isWizardRoute === false;
-  const onboardingLayout =
-    isWizardRoute ||
+    location.pathname !== '/core-settings/first-login' && !isWizardRoute && !isAuthorizationRoute;
+  const isWelcomeRoute =
     location.pathname === '/core-settings/first-login' ||
-    (location.pathname === '/core-settings/setup' && location.hash !== '#cells');
+    (location.pathname === '/core-settings/setup' && !showSetupPreview);
+  const onboardingLayout = isWizardRoute || isWelcomeRoute;
+
+  useLayoutEffect(() => {
+    const shell = shellRef.current;
+    const topbar = shell?.querySelector('.core-topbar');
+    if (!shell || !topbar) return undefined;
+
+    const syncTopbarHeight = () => {
+      const height = `${topbar.getBoundingClientRect().height}px`;
+      if (shell.style.getPropertyValue('--core-topbar-height') !== height) {
+        shell.style.setProperty('--core-topbar-height', height);
+      }
+    };
+    syncTopbarHeight();
+
+    const observer = window.ResizeObserver ? new window.ResizeObserver(syncTopbarHeight) : null;
+    observer?.observe(topbar, { box: 'border-box' });
+    window.addEventListener('resize', syncTopbarHeight);
+    window.addEventListener('scroll', syncTopbarHeight, { passive: true });
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', syncTopbarHeight);
+      window.removeEventListener('scroll', syncTopbarHeight);
+    };
+  }, [location.pathname]);
+
+  useEffect(() => {
+    if (!organizationMenuOpen) return undefined;
+    const handlePointer = (event) => {
+      if (
+        !organizationButtonRef.current?.contains(event.target) &&
+        !organizationMenuRef.current?.contains(event.target)
+      ) {
+        setOrganizationMenuOpen(false);
+      }
+    };
+    const handleKey = (event) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setOrganizationMenuOpen(false);
+        organizationButtonRef.current?.focus();
+      }
+    };
+    document.addEventListener('pointerdown', handlePointer);
+    document.addEventListener('keydown', handleKey);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointer);
+      document.removeEventListener('keydown', handleKey);
+    };
+  }, [organizationMenuOpen]);
+
   const accountMenu = (
     <AccountMenu
       name={user?.name}
@@ -125,6 +219,13 @@ export default function CoreSettingsLayout() {
       onModeChange={setMode}
       onColorChange={setColorTheme}
       onOpen={() => setOrganizationMenuOpen(false)}
+      onAppearanceSettings={() => {
+        if (location.pathname !== '/settings/appearance') {
+          navigate('/settings/appearance', {
+            state: { returnTo: `${location.pathname}${location.search}${location.hash}` },
+          });
+        }
+      }}
       onSignOut={() => {
         logoutSession();
         navigate('/login', { replace: true });
@@ -133,109 +234,170 @@ export default function CoreSettingsLayout() {
   );
 
   return (
-    <div className={`core-shell${onboardingLayout ? ' core-shell--onboarding' : ''}`}>
-      <AppTopBar
-        className="core-topbar"
-        brand={
-          <span className="core-wordmark">
-            <span className="core-brand-mark" aria-hidden="true">
-              N
-            </span>
-            <span>
-              <strong>Northwind</strong>
-              <small>LOGISTICS</small>
-            </span>
-          </span>
-        }
-        organization="Northwind Logistics"
-        organizationIcon={
-          <svg
-            className="core-header-icon"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.7"
-            aria-hidden="true"
-          >
-            <rect x="5" y="3" width="14" height="18" rx="1" />
-            <path d="M9 7h1m4 0h1M9 11h1m4 0h1M9 15h1m4 0h1m-4 6v-3h2v3" />
-          </svg>
-        }
-        onOrganizationClick={() => setOrganizationMenuOpen((open) => !open)}
-        chevronIcon={<span className="core-chevron" />}
-        search={
-          <SearchInput
-            label="Search employees, settings, actions"
-            placeholder="Search employees, settings, actions"
-          />
-        }
-        searchIcon={<span className="core-search-icon" />}
-        actions={
-          <>
-            <button className="core-icon-button" type="button" aria-label="Notifications">
-              <svg
-                className="core-header-icon"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.7"
-                aria-hidden="true"
-              >
-                <path d="M18 8a6 6 0 0 0-12 0c0 7-2 7-2 9h16c0-2-2-2-2-9ZM10 20h4" />
-              </svg>
-            </button>
-            <button className="core-icon-button" type="button" aria-label="Settings">
-              <svg
-                className="core-header-icon"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.7"
-                aria-hidden="true"
-              >
-                <circle cx="12" cy="12" r="3" />
-                <path
-                  d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-1.86 1.86-.06-.06a1.7 1.7 0 0 0-2.88 1.2V20h-2.63v-.08a1.7 1.7 0 0 0-3.4 0V20H6.34v-.08a1.7 1.7 0 0 0-2.88-1.2l-.06.06-1.86-1.86.06-.06A1.7 1.7 0 0 0 .4 14H.32v-2.63H.4a1.7 1.7 0 0 0 1.2-2.88l-.06-.06L3.4 6.57l.06.06a1.7 1.7 0 0 0 2.88-1.2v-.08h2.63v.08a1.7 1.7 0 0 0 3.4 0v-.08H15v.08a1.7 1.7 0 0 0 2.88 1.2l.06-.06 1.86 1.86-.06.06a1.7 1.7 0 0 0 1.2 2.88h.08V14h-.08a1.7 1.7 0 0 0-1.54 1Z"
-                  transform="translate(1 0)"
-                />
-              </svg>
-            </button>
-            <ThemeToggle className="core-theme-toggle" />
-          </>
-        }
-        profile={accountMenu}
-      >
-        {organizationMenuOpen ? (
-          <div className="core-org-menu" role="menu" aria-label="Organizations">
-            <p className="core-org-menu__caption">SWITCH ORGANIZATION</p>
-            <button type="button" role="menuitem" onClick={() => setOrganizationMenuOpen(false)}>
-              <span className="core-organization-mark">NW</span>
-              <span>
-                <strong>Northwind Logistics</strong>
-                <small>Current organization</small>
+    <div ref={shellRef} className={`core-shell${isWizardRoute ? ' core-shell--onboarding' : ''}`}>
+      {isWizardRoute ? (
+        <AppTopBar
+          className="core-topbar core-topbar--wizard"
+          brand={
+            <span className="core-wordmark core-wordmark--compact">
+              <span className="core-brand-mark" aria-hidden="true">
+                N
               </span>
-              <span aria-hidden="true">✓</span>
-            </button>
+            </span>
+          }
+          leading={
+            <div className="core-topbar__wizard-title">
+              <strong>Add organization</strong>
+              <StatusChip variant="warning">
+                <Icon icon={trophy} aria-hidden="true" />
+                Earn your first badge: Identity set
+              </StatusChip>
+            </div>
+          }
+          actions={
             <button
+              className="core-topbar__wizard-exit"
               type="button"
-              role="menuitem"
-              onClick={() => navigate('/core-settings/first-login')}
+              onClick={() => navigate('/core-settings/setup')}
             >
-              <span aria-hidden="true">＋</span>
-              <span>
-                <strong>Manage organizations</strong>
-              </span>
+              <Icon icon={x} aria-hidden="true" />
+              Exit setup
             </button>
-          </div>
-        ) : null}
-      </AppTopBar>
+          }
+        />
+      ) : (
+        <AppTopBar
+          className={`core-topbar${isWelcomeRoute ? ' core-topbar--welcome' : ''}`}
+          brand={
+            <span className={`core-wordmark${isWelcomeRoute ? ' core-wordmark--compact' : ''}`}>
+              <span className="core-brand-mark" aria-hidden="true">
+                N
+              </span>
+              {!isWelcomeRoute ? (
+                <span>
+                  <strong>Northwind</strong>
+                  <small>LOGISTICS</small>
+                </span>
+              ) : null}
+            </span>
+          }
+          organization={isWelcomeRoute ? 'No organization yet' : 'Northwind Logistics'}
+          organizationIcon={
+            <svg
+              className="core-header-icon"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.7"
+              aria-hidden="true"
+            >
+              <rect x="5" y="3" width="14" height="18" rx="1" />
+              <path d="M9 7h1m4 0h1M9 11h1m4 0h1M9 15h1m4 0h1m-4 6v-3h2v3" />
+            </svg>
+          }
+          onOrganizationClick={
+            isWelcomeRoute ? undefined : () => setOrganizationMenuOpen((open) => !open)
+          }
+          organizationButtonRef={organizationButtonRef}
+          organizationMenuOpen={organizationMenuOpen}
+          organizationMenuId={organizationMenuId}
+          chevronIcon={<span className="core-chevron" />}
+          search={
+            <SearchInput
+              label="Search employees, settings, actions"
+              placeholder="Search employees, settings, actions"
+            />
+          }
+          searchIcon={<span className="core-search-icon" />}
+          actions={
+            <>
+              {isWelcomeRoute ? (
+                <button
+                  className="core-icon-button"
+                  type="button"
+                  aria-label="Getting started"
+                  onClick={() =>
+                    setHeaderNotice('Getting started is not available in this preview.')
+                  }
+                >
+                  <Icon icon={rocket} className="core-header-icon" aria-hidden="true" />
+                </button>
+              ) : null}
+              <button className="core-icon-button" type="button" aria-label="Notifications">
+                <svg
+                  className="core-header-icon"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.7"
+                  aria-hidden="true"
+                >
+                  <path d="M18 8a6 6 0 0 0-12 0c0 7-2 7-2 9h16c0-2-2-2-2-9ZM10 20h4" />
+                </svg>
+              </button>
+              <button className="core-icon-button" type="button" aria-label="Settings">
+                <Icon icon={settings} className="core-header-icon" aria-hidden="true" />
+              </button>
+              {!isWelcomeRoute ? <ThemeToggle className="core-theme-toggle" /> : null}
+            </>
+          }
+          profile={accountMenu}
+        >
+          <AnimatePresence>
+            {organizationMenuOpen && !isWelcomeRoute ? (
+              <PresenceSurface
+                ref={organizationMenuRef}
+                variant="menu"
+                duration={durations.overlay}
+                id={organizationMenuId}
+                className="core-org-menu"
+                role="menu"
+                aria-label="Organizations"
+              >
+                <p className="core-org-menu__caption">SWITCH ORGANIZATION</p>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => setOrganizationMenuOpen(false)}
+                >
+                  <span className="core-organization-mark">NW</span>
+                  <span>
+                    <strong>Northwind Logistics</strong>
+                    <small>Current organization</small>
+                  </span>
+                  <span aria-hidden="true">✓</span>
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setOrganizationMenuOpen(false);
+                    navigate('/core-settings/first-login');
+                  }}
+                >
+                  <span aria-hidden="true">＋</span>
+                  <span>
+                    <strong>Manage organizations</strong>
+                  </span>
+                </button>
+              </PresenceSurface>
+            ) : null}
+          </AnimatePresence>
+        </AppTopBar>
+      )}
 
-      {onboardingLayout ? null : (
+      {isWizardRoute ? null : (
         <aside className="core-rail">
           <SideNavigation
             className="core-navigation"
             label="Application areas"
-            activeId="core-settings"
+            activeId={
+              location.pathname === '/settings/appearance'
+                ? undefined
+                : isAuthorizationRoute
+                  ? 'authorization'
+                  : 'core-settings'
+            }
             items={mainNavigation}
             onNavigate={(item) => item.to && navigate(item.to)}
           />
@@ -248,12 +410,23 @@ export default function CoreSettingsLayout() {
             {settingsNavigation.map((item) => {
               const active =
                 activePath === item.to || (!hasMatchingNavigation && item.to === location.pathname);
+              const locked = isWelcomeRoute && item.match !== 'setup';
               const step = setupSteps.find((entry) => entry.id === item.match);
               const status =
                 showSetupPreview && ['done', 'in-progress'].includes(step?.status)
                   ? step.status
                   : null;
-              return (
+              return locked ? (
+                <button
+                  key={item.label}
+                  type="button"
+                  disabled
+                  title="Available after completing the organization setup preview"
+                >
+                  {item.label}
+                  <Icon icon={lockKeyhole} className="core-subnav__lock" aria-hidden="true" />
+                </button>
+              ) : (
                 <Link
                   key={item.label}
                   to={item.to}
@@ -261,6 +434,14 @@ export default function CoreSettingsLayout() {
                   aria-current={active ? 'page' : undefined}
                 >
                   {item.label}
+                  {active ? (
+                    <motion.span
+                      className="core-subnav__indicator"
+                      layoutId={indicatorId}
+                      transition={motionTransition(durations.content, reduced)}
+                      aria-hidden="true"
+                    />
+                  ) : null}
                   {status ? (
                     <span
                       className={`core-subnav__status core-subnav__status--${status}`}
@@ -277,10 +458,16 @@ export default function CoreSettingsLayout() {
           </nav>
         ) : null}
 
-        <main className="core-content">
+        <PageTransition className="core-content" pageKey={location.pathname}>
+          {isWelcomeRoute && headerNotice ? (
+            <p className="core-inline-notice" role="status">
+              {headerNotice}
+            </p>
+          ) : null}
           <Outlet context={{ showSetupPreview, setShowSetupPreview }} />
-        </main>
+        </PageTransition>
       </div>
+      <CopilotPreview key={location.pathname} />
     </div>
   );
 }

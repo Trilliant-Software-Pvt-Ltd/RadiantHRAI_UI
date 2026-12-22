@@ -71,9 +71,14 @@
   white-space: nowrap;
   cursor: pointer;
   transition:
-    background-color 120ms ease,
-    border-color 120ms ease,
-    color 120ms ease;
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    transform 150ms ease;
+}
+
+.button:active:not(:disabled) {
+  transform: scale(0.98);
 }
 
 .button:hover:not(:disabled) {
@@ -225,7 +230,7 @@ select.field__control {
 .field__hint,
 .field__error {
   font-size: var(--text-caption-size);
-  line-height: 17px;
+  line-height: var(--text-caption-line);
 }
 
 .field__hint {
@@ -253,15 +258,38 @@ select.field__control {
 }
 
 .choice-field__input {
+  position: relative;
   width: 16px;
   height: 16px;
   flex: 0 0 16px;
   margin: 0;
-  accent-color: var(--primary);
+  appearance: none;
+  border: 1.5px solid var(--border-strong);
+  background-color: var(--surface);
+  cursor: pointer;
 }
 
 .choice-field__input[type='checkbox'] {
   border-radius: 4px;
+}
+
+.choice-field__input[type='checkbox']:checked {
+  border-color: var(--primary);
+  background-color: var(--primary);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m3.5 8 3 3 6-6' fill='none' stroke='%23fff' stroke-linecap='round' stroke-linejoin='round' stroke-width='2'/%3E%3C/svg%3E");
+}
+
+.choice-field__input[type='radio'] {
+  border-radius: 50%;
+}
+
+.choice-field__input[type='radio']:checked {
+  border: 5px solid var(--primary);
+}
+
+.choice-field__input[aria-invalid='true']:not(:disabled),
+.choice-group[aria-invalid='true'] .choice-field__input {
+  border-color: var(--danger);
 }
 
 .choice-field__input:focus-visible,
@@ -272,6 +300,26 @@ select.field__control {
 
 .choice-field__input:disabled + span {
   color: var(--text-4);
+}
+
+.choice-field__input:disabled {
+  border-color: var(--border);
+  background-color: var(--surface-2);
+  cursor: not-allowed;
+}
+
+.choice-field__input:checked:disabled {
+  border-color: var(--primary);
+  background-color: var(--primary);
+  opacity: 0.55;
+}
+
+.choice-field__input[type='radio']:checked:disabled {
+  background-color: var(--surface);
+}
+
+.choice-field__label:has(.choice-field__input:disabled) {
+  cursor: not-allowed;
 }
 
 .choice-group {
@@ -316,20 +364,22 @@ select.field__control {
   display: inline-flex;
   width: 34px;
   height: 20px;
+  flex: 0 0 34px;
   align-items: center;
   padding: 2px;
   border-radius: var(--radius-pill);
   background: var(--border-strong);
-  transition: background-color 120ms ease;
+  transition: background-color 150ms ease;
 }
 
 .toggle-field__thumb {
   width: 16px;
   height: 16px;
+  flex: 0 0 16px;
   border-radius: 50%;
   background: #fff;
   box-shadow: 0 1px 2px rgb(20 28 46 / 18%);
-  transition: transform 120ms ease;
+  transition: transform 150ms ease;
 }
 
 .toggle-field__input:checked + .toggle-field__track {
@@ -342,6 +392,10 @@ select.field__control {
 
 .toggle-field__input:disabled + .toggle-field__track {
   opacity: 0.55;
+}
+
+.toggle-field__input:disabled ~ .toggle-field__label {
+  color: var(--text-4);
 }
 
 .toggle-field__input:disabled,
@@ -372,37 +426,43 @@ select.field__control {
 
 .status-chip--success {
   background: var(--success-soft);
-  color: var(--success-text);
+  color: var(--status-success-text, var(--success-text));
 }
 
 .status-chip--warning {
   background: var(--warning-soft);
-  color: var(--warning-text);
+  color: var(--status-warning-text, var(--warning-text));
 }
 
 .status-chip--info {
   background: var(--primary-soft);
-  color: var(--primary-deep);
+  color: var(--status-info-text);
 }
 
 .status-chip--neutral {
-  background: #eef1f6;
+  background: var(--status-neutral-background);
   color: var(--text-2);
 }
 
 .status-chip--ai {
   background: var(--ai-soft);
-  color: var(--ai-text);
+  color: var(--status-ai-text, var(--ai-text));
 }
 
 .status-chip--error {
   background: var(--danger-soft);
-  color: var(--danger-text);
+  color: var(--status-danger-text, var(--danger-text));
 }
 
 .status-chip--points {
   background: var(--warning-soft);
-  color: var(--warning-text);
+  color: var(--status-warning-text, var(--warning-text));
+}
+
+@media (forced-colors: active) {
+  .choice-field__input {
+    appearance: auto;
+  }
 }
 
 .section-tabs {
@@ -444,14 +504,13 @@ select.field__control {
   font-weight: var(--font-weight-bold);
 }
 
-.section-tabs__tab.is-active::after {
+.section-tabs__indicator {
   position: absolute;
   right: var(--space-12);
   bottom: 0;
   left: var(--space-12);
   height: 2px;
   background: var(--primary);
-  content: '';
 }
 
 .section-tabs__tab:disabled {

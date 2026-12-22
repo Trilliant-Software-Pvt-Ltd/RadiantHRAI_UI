@@ -19,6 +19,12 @@ The Roboto type scale, colors, theme palettes, spacing, radii, and elevation val
 
 The default palette is `navy`. Optional themes use `data-color-theme="bright-blue|teal|emerald|indigo|violet|rose|sunset"` on the document root. `ThemeToggle` switches between light and dark mode. `AccountMenu` also offers system mode and palette selection. These non-sensitive preferences are stored in local storage; system mode follows changes to the system color preference.
 
+The account menu's appearance page also provides locally saved contrast and reduced-motion preferences. Organization defaults and reset are unavailable until their backend contracts and permissions are verified; no settings are synchronized across devices.
+
+## Motion
+
+Shared motion durations, easing, and variants live in `src/shared/components/animations`. Use `PresenceSurface` inside `AnimatePresence` for app-controlled surfaces that need an exit; it makes exiting content inert and non-interactive. Drawers, dialogs, and menus use the one-second overlay duration in both directions. `PageTransition` animates route changes without delaying navigation or retaining the previous screen. Both the system reduced-motion preference and the appearance setting disable motion, including when either changes at runtime. Native select and date-picker popups remain browser-controlled.
+
 For forms, use React Hook Form with Zod. Use `Controller` for controlled shared controls such as `RadioGroup`; pass field-level errors to the component's `error` prop. Do not embed backend field names in the shared layer.
 
 Single-line text inputs, selects, search fields, and file inputs use the shared `--field-height` token (40px). Textareas and choice controls retain sizes appropriate to their content and interaction.

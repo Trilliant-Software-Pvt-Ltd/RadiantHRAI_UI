@@ -1,7 +1,11 @@
 export function AppTopBar({
   brand,
+  leading,
   organization,
   onOrganizationClick,
+  organizationButtonRef,
+  organizationMenuOpen,
+  organizationMenuId,
   organizationIcon,
   searchIcon,
   chevronIcon,
@@ -14,27 +18,39 @@ export function AppTopBar({
   return (
     <header className={`app-topbar ${className}`.trim()}>
       <div className="app-topbar__brand">{brand}</div>
+      {leading}
       {organization ? (
-        <button
-          className="app-topbar__organization"
-          type="button"
-          onClick={onOrganizationClick}
-          aria-label={`Current organization: ${organization}`}
-        >
-          {organizationIcon ? (
-            <span className="app-topbar__organization-icon" aria-hidden="true">
-              {organizationIcon}
-            </span>
-          ) : null}
-          <span>{organization}</span>
-          {chevronIcon ? (
+        onOrganizationClick ? (
+          <button
+            ref={organizationButtonRef}
+            className="app-topbar__organization"
+            type="button"
+            onClick={onOrganizationClick}
+            aria-label={`Current organization: ${organization}`}
+            aria-haspopup="menu"
+            aria-expanded={organizationMenuOpen}
+            aria-controls={organizationMenuId}
+          >
+            {organizationIcon ? (
+              <span className="app-topbar__organization-icon" aria-hidden="true">
+                {organizationIcon}
+              </span>
+            ) : null}
+            <span>{organization}</span>
             <span className="app-topbar__chevron" aria-hidden="true">
               {chevronIcon}
             </span>
-          ) : (
-            <span className="app-topbar__chevron" aria-hidden="true" />
-          )}
-        </button>
+          </button>
+        ) : (
+          <span className="app-topbar__organization">
+            {organizationIcon ? (
+              <span className="app-topbar__organization-icon" aria-hidden="true">
+                {organizationIcon}
+              </span>
+            ) : null}
+            <span>{organization}</span>
+          </span>
+        )
       ) : null}
       {search ? (
         <div className="app-topbar__search">

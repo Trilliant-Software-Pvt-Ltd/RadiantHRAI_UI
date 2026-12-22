@@ -5,6 +5,195 @@ async function expectFieldHeight(field) {
   expect((await field.boundingBox()).height).toBe(40);
 }
 
+async function expectSubnavToStayBelowTopbar(page) {
+  const topbar = page.locator('.core-topbar');
+  const subnav = page.getByRole('navigation', { name: 'Core settings sections' });
+
+  await expect
+    .poll(async () => {
+      const topbarBox = await topbar.boundingBox();
+      const offset = await page
+        .locator('.core-shell')
+        .evaluate((shell) =>
+          Number.parseFloat(getComputedStyle(shell).getPropertyValue('--core-topbar-height')),
+        );
+      return Math.round(offset - topbarBox.height);
+    })
+    .toBe(0);
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(resolve)));
+  await page.evaluate(() => window.scrollTo(0, 500));
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+  await expect
+    .poll(async () => {
+      const topbarBox = await topbar.boundingBox();
+      const subnavBox = await subnav.boundingBox();
+      return Math.round(subnavBox.y - topbarBox.y - topbarBox.height);
+    })
+    .toBe(0);
+  await page.evaluate(() => window.scrollTo(0, 0));
+}
+
+async function expectOverlayOpening(page, overlay, open) {
+  const start = Date.now();
+  await open();
+  await expect(overlay).toBeAttached();
+  await page.waitForTimeout(500);
+  const opacity = Number(await overlay.evaluate((element) => getComputedStyle(element).opacity));
+  expect(opacity).toBeGreaterThan(0);
+  expect(opacity).toBeLessThan(0.999);
+  await expect(overlay).toHaveCSS('opacity', '1');
+  expect(Date.now() - start).toBeGreaterThanOrEqual(850);
+  expect(Date.now() - start).toBeLessThan(2000);
+}
+
+async function expectOverlayClosing(page, overlay, close) {
+  const start = Date.now();
+  await close();
+  await expect(overlay).toHaveAttribute('inert', '');
+  await expect(overlay).toHaveCSS('pointer-events', 'none');
+  await page.waitForTimeout(500);
+  await expect(overlay).toHaveCount(1);
+  await expect(overlay).toHaveCount(0);
+  expect(Date.now() - start).toBeGreaterThanOrEqual(850);
+  expect(Date.now() - start).toBeLessThan(2000);
+}
+
+for (const reducedMotion of ['no-preference', 'reduce']) {
+  test(`keeps animated navigation and drawer interactions accessible (${reducedMotion})`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion });
+    if (reducedMotion === 'reduce') await page.setViewportSize({ width: 390, height: 844 });
+    const errors = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.route('**/api/auth/login', async (route) => {
+      if (route.request().method() === 'OPTIONS') {
+        await route.fulfill({
+          status: 204,
+          headers: {
+            'Access-Control-Allow-Origin': '*',
+            'Access-Control-Allow-Methods': 'POST',
+            'Access-Control-Allow-Headers': 'content-type,x-correlation-id',
+          },
+        });
+        return;
+      }
+      await route.fulfill({
+        status: 200,
+        headers: { 'Access-Control-Allow-Origin': '*' },
+        json: { Status: 200, Token: 'test-token', User: { EmployeeID: 42, EmployeeName: 'Test' } },
+      });
+    });
+
+    await page.goto('/login');
+    await page.getByRole('textbox', { name: /Work Email \/ User Name \/ Login ID/ }).fill('test');
+    await page.getByLabel(/^Password/).fill('example');
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+    await page.getByRole('button', { name: 'Continue to workspace' }).click();
+    const accountButton = page.getByRole('button', { name: 'Account menu' });
+    if (reducedMotion === 'no-preference') {
+      const accountPanel = page.locator('.account-menu__panel');
+      await expectOverlayOpening(page, accountPanel, () => accountButton.click());
+      await expect(page.getByRole('button', { name: 'My profile' })).toBeFocused();
+      await expectOverlayClosing(page, accountPanel, () => page.keyboard.press('Escape'));
+    } else {
+      await accountButton.click();
+      await expect(page.getByRole('button', { name: 'My profile' })).toBeFocused();
+      await page.keyboard.press('Escape');
+    }
+    await expect(accountButton).toBeFocused();
+    await accountButton.click();
+    await page.getByRole('button', { name: 'More appearance settings' }).click();
+
+    if (reducedMotion === 'no-preference') {
+      const organizationButton = page.getByRole('button', { name: /Current organization/ });
+      const organizationPanel = page.locator('.core-org-menu');
+      await expectOverlayOpening(page, organizationPanel, () => organizationButton.click());
+      await expectOverlayClosing(page, organizationPanel, () => page.keyboard.press('Escape'));
+    }
+
+    await page.getByRole('link', { name: 'Entities', exact: true }).click();
+    await page.getByRole('button', { name: 'Expand Kharadi' }).click();
+    await expect(page.getByRole('button', { name: 'Shared Services' })).toBeVisible();
+    await page.getByRole('button', { name: 'Collapse Kharadi' }).click();
+    await expect(page.getByRole('button', { name: 'Shared Services' })).toHaveCount(0);
+
+    await page.getByRole('link', { name: 'Departments', exact: true }).click();
+    const add = page.getByRole('button', { name: /Add department/ });
+    const drawer = page.getByRole('dialog', { name: 'Add department' });
+    if (reducedMotion === 'no-preference') {
+      const backdrop = page.locator('.drawer-backdrop');
+      await expectOverlayOpening(page, backdrop, () => add.click());
+      await expect(drawer.getByRole('button', { name: 'Close panel' })).toBeFocused();
+      await expectOverlayClosing(page, backdrop, () => page.keyboard.press('Escape'));
+    } else {
+      await add.click();
+      await expect(drawer.getByRole('button', { name: 'Close panel' })).toBeFocused();
+      await page.keyboard.press('Escape');
+    }
+    await expect(drawer).toHaveCount(0);
+    await expect(add).toBeFocused();
+    expect(
+      await page
+        .locator('.drawer-backdrop')
+        .evaluateAll((elements) =>
+          elements.every(
+            (element) => element.inert && getComputedStyle(element).pointerEvents === 'none',
+          ),
+        ),
+    ).toBe(true);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await add.click();
+    await expect(drawer).toBeVisible();
+    await expect(drawer).toHaveCSS('transform', 'none');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.drawer-backdrop')).toHaveCount(0);
+
+    await page.emulateMedia({ reducedMotion });
+    const opacitySamples = await page.evaluate(async () => {
+      document.querySelector('.core-subnav a[href="/core-settings/entities"]').click();
+      const values = [];
+      const start = performance.now();
+      while (performance.now() - start < 400) {
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+        if (location.pathname === '/core-settings/entities') {
+          values.push(Number(getComputedStyle(document.querySelector('.core-content')).opacity));
+        }
+      }
+      return values;
+    });
+    expect(opacitySamples.length).toBeGreaterThan(1);
+    if (reducedMotion === 'reduce') {
+      expect(Math.min(...opacitySamples)).toBe(1);
+    } else {
+      expect(Math.min(...opacitySamples)).toBeLessThan(0.5);
+      expect(opacitySamples.at(-1)).toBeCloseTo(1, 2);
+    }
+    expect(errors).toEqual([]);
+  });
+}
+
+test('illustration panel follows the light and dark themes', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('radianthr-color-mode', 'light'));
+  await page.goto('/login');
+  const visual = page.locator('.login-visual');
+  const logo = page.getByRole('img', { name: 'Trilliant Software Pvt. Ltd.' });
+  await expect(logo).toHaveAttribute('src', '/trilliant-logo-light.png');
+  await expect.poll(() => logo.evaluate((image) => image.naturalWidth)).toBeGreaterThan(0);
+  await expect(visual).toHaveCSS('background-color', 'rgb(234, 240, 252)');
+  await expect(page.locator('.login-visual__footer')).toHaveCSS('color', 'rgb(74, 94, 128)');
+
+  await page.getByRole('button', { name: 'Switch to dark mode' }).click();
+  await expect(logo).toHaveAttribute('src', '/trilliant-logo.png');
+  await expect.poll(() => logo.evaluate((image) => image.naturalWidth)).toBeGreaterThan(0);
+  await expect(visual).toHaveCSS('background-color', 'rgb(16, 28, 61)');
+  await expect(page.locator('.login-visual__footer')).toHaveCSS('color', 'rgb(145, 161, 194)');
+
+  await page.getByRole('button', { name: 'Switch to light mode' }).click();
+  await expect(logo).toHaveAttribute('src', '/trilliant-logo-light.png');
+  await expect(visual).toHaveCSS('background-color', 'rgb(234, 240, 252)');
+});
+
 test('shows the designed login screen without submitting credentials', async ({ page }) => {
   await page.goto('/login');
   await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
@@ -18,12 +207,18 @@ test('shows the designed login screen without submitting credentials', async ({ 
     page.getByRole('textbox', { name: /Work Email \/ User Name \/ Login ID/ }),
   );
   await expectFieldHeight(page.getByLabel(/^Password/));
+  await expect(page.getByRole('button', { name: 'Show password' }).locator('svg path')).toHaveCount(
+    1,
+  );
   await page.getByRole('button', { name: 'Show password' }).click();
   await expect(page.getByLabel(/^Password/)).toHaveAttribute('type', 'text');
+  await expect(page.getByRole('button', { name: 'Hide password' }).locator('svg path')).toHaveCount(
+    2,
+  );
   await page.getByRole('button', { name: 'Hide password' }).click();
+  await expect(page.getByLabel(/^Password/)).toHaveAttribute('type', 'password');
   await expect(page.getByLabel(/Keep me signed in/)).toBeDisabled();
-  await page.getByRole('button', { name: 'Google', exact: true }).click();
-  await expect(page.getByRole('status')).toContainText('Google sign-in is not available yet.');
+  await expect(page.getByRole('button', { name: 'Microsoft', exact: true })).toBeEnabled();
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page.getByText('Enter your username.')).toBeVisible();
   await expect(page.getByText('Enter your password.')).toBeVisible();
@@ -34,7 +229,58 @@ test('shows the designed login screen without submitting credentials', async ({ 
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
 
-test('fits desktop login, validation errors and notices without scrolling', async ({ page }) => {
+test('switches between mobile and organization sign-in without submitting an unverified mobile login', async ({
+  page,
+}) => {
+  const posts = [];
+  page.on('request', (request) => {
+    if (request.method() === 'POST') posts.push(request.url());
+  });
+  await page.goto('/login');
+  await page.getByRole('button', { name: 'Mobile', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Mobile', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  const mobile = page.getByRole('textbox', { name: 'Mobile' });
+  await expect(mobile).toHaveAttribute('type', 'tel');
+  await expect(mobile).toHaveAttribute('inputmode', 'numeric');
+  await mobile.pressSequentially('a1b2');
+  await expect(mobile).toHaveValue('12');
+  await mobile.fill('9a8-7');
+  await expect(mobile).toHaveValue('987');
+  await mobile.clear();
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page.getByText('Enter your mobile number.')).toBeVisible();
+  await mobile.fill('9876543210');
+  await page.getByLabel(/^Password/).fill('example');
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page.getByRole('status')).toContainText('Mobile sign-in is not available yet.');
+  expect(posts).toEqual([]);
+
+  await page.getByRole('button', { name: 'Organization SSO', exact: true }).click();
+  await expect(
+    page.getByRole('textbox', { name: /Work Email \/ User Name \/ Login ID/ }),
+  ).toHaveValue('');
+  await page
+    .getByRole('textbox', { name: /Work Email \/ User Name \/ Login ID/ })
+    .fill('person@example.test');
+  await expect(
+    page.getByRole('textbox', { name: /Work Email \/ User Name \/ Login ID/ }),
+  ).toHaveValue('person@example.test');
+  await expect(page.getByRole('button', { name: 'Organization SSO', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(page.getByRole('status')).toHaveCount(0);
+});
+
+test('fits desktop login, validation errors and popup errors without scrolling', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    window.open = () => null;
+  });
   for (const viewport of [
     { width: 1366, height: 768 },
     { width: 1366, height: 600 },
@@ -45,8 +291,8 @@ test('fits desktop login, validation errors and notices without scrolling', asyn
     await page.getByRole('button', { name: 'Sign in', exact: true }).click();
     await expect(page.getByText('Enter your username.')).toBeVisible();
     await expect(page.getByText('Enter your password.')).toBeVisible();
-    await page.getByRole('button', { name: 'Google', exact: true }).click();
-    await expect(page.getByRole('status')).toBeVisible();
+    await page.getByRole('button', { name: 'Microsoft', exact: true }).click();
+    await expect(page.getByRole('alert')).toContainText('Microsoft sign-in could not be completed');
 
     expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(
       viewport.height,
@@ -69,7 +315,6 @@ test('previews password recovery without sending email or verifying a code', asy
     .fill('person@example.test');
   await page.getByRole('button', { name: 'Forgot password?' }).click();
   await expect(page.getByRole('heading', { name: 'Reset your password' })).toBeVisible();
-  await expect(page.getByRole('note')).toContainText('No reset email will be sent');
   await expect(page.getByRole('textbox', { name: 'Work email' })).toHaveValue(
     'person@example.test',
   );
@@ -78,10 +323,8 @@ test('previews password recovery without sending email or verifying a code', asy
   await expect(page.getByText('Enter a valid work email.')).toBeVisible();
   await page.getByRole('textbox', { name: 'Work email' }).fill('person@example.test');
   await page.getByRole('button', { name: 'Send reset link' }).click();
-  await expect(page.getByRole('heading', { name: 'Check your email' })).toBeVisible();
-  await expect(
-    page.getByText('Preview only: no email has been sent.', { exact: false }),
-  ).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Password recovery' })).toBeVisible();
+  await expect(page.getByText('Preview only')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Preview code verification' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Change email' }).click();
   await expect(page.getByRole('textbox', { name: 'Work email' })).toHaveValue(
@@ -166,7 +409,355 @@ test('previews authenticator 2FA separately without authenticating', async ({ pa
   await expect(page).toHaveURL(/\/login$/);
 });
 
+test('signs out on browser back to login and blocks forward access', async ({ page }) => {
+  await page.route('**/api/auth/login', async (route) => {
+    const headers = {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'POST',
+      'Access-Control-Allow-Headers': 'content-type,x-correlation-id',
+    };
+    if (route.request().method() === 'OPTIONS') {
+      await route.fulfill({ status: 204, headers });
+      return;
+    }
+    await route.fulfill({
+      headers,
+      json: { Status: 200, Token: 'test-token', User: { EmployeeID: 42, EmployeeName: 'Test' } },
+    });
+  });
+
+  await page.goto('/login');
+  await page.getByRole('textbox', { name: /Work Email \/ User Name \/ Login ID/ }).fill('test');
+  await page.getByLabel(/^Password/).fill('example');
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await page.getByRole('button', { name: 'Continue to workspace' }).click();
+  await expect(page).toHaveURL(/\/core-settings\/setup$/);
+
+  await page.getByRole('button', { name: 'Account menu' }).click();
+  await page.getByRole('button', { name: 'More appearance settings' }).click();
+  await expect(page).toHaveURL(/\/settings\/appearance$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/core-settings\/setup$/);
+  await page.goForward();
+  await expect(page).toHaveURL(/\/settings\/appearance$/);
+
+  await page.goBack();
+  await expect(page).toHaveURL(/\/core-settings\/setup$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+  await page.goForward();
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+
+  await page.getByRole('textbox', { name: /Work Email \/ User Name \/ Login ID/ }).fill('test');
+  await page.getByLabel(/^Password/).fill('example');
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await page.getByRole('button', { name: 'Continue to workspace' }).click();
+  await expect(page).toHaveURL(/\/core-settings\/setup$/);
+});
+
+test('opens Authorization from initial setup and keeps the route protected', async ({ page }) => {
+  await page.route('**/api/auth/login', async (route) => {
+    const headers = {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'POST',
+      'Access-Control-Allow-Headers': 'content-type,x-correlation-id',
+    };
+    if (route.request().method() === 'OPTIONS') {
+      await route.fulfill({ status: 204, headers });
+      return;
+    }
+    await route.fulfill({
+      headers,
+      json: { Status: 200, Token: 'test-token', User: { EmployeeID: 42, EmployeeName: 'Test' } },
+    });
+  });
+
+  await page.goto('/authorization/roles');
+  await expect(page).toHaveURL(/\/login$/);
+  await page.getByRole('textbox', { name: /Work Email \/ User Name \/ Login ID/ }).fill('test');
+  await page.getByLabel(/^Password/).fill('example');
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await page.getByRole('button', { name: 'Continue to workspace' }).click();
+  await expect(page).toHaveURL(/\/core-settings\/setup$/);
+  await expect(page.getByRole('heading', { name: "Let's set up your organization" })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Role and Access preview' })).toHaveCount(0);
+
+  const navigation = page.getByRole('navigation', { name: 'Application areas' });
+  await page.setViewportSize({ width: 320, height: 700 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await navigation.getByRole('button', { name: 'Authorization' }).click();
+  await expect(page).toHaveURL(/\/authorization\/roles$/);
+  await expect(page.getByRole('heading', { name: 'Role and Access', exact: true })).toBeVisible();
+  await expect(page.getByRole('note')).toContainText('do not affect actual access');
+  await expect(navigation.getByRole('button', { name: 'Authorization' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+  await expect(page.getByRole('navigation', { name: 'Core settings sections' })).toHaveCount(0);
+
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('opens appearance settings and applies personal preferences', async ({ page }) => {
+  await mockOrganizationCreation(page);
+  await page.route('**/api/auth/login', async (route) => {
+    if (route.request().method() === 'OPTIONS') {
+      await route.fulfill({
+        status: 204,
+        headers: {
+          'Access-Control-Allow-Origin': '*',
+          'Access-Control-Allow-Methods': 'POST',
+          'Access-Control-Allow-Headers': 'content-type,x-correlation-id',
+        },
+      });
+      return;
+    }
+    await route.fulfill({
+      status: 200,
+      headers: { 'Access-Control-Allow-Origin': '*' },
+      json: {
+        Status: 200,
+        Token: 'test-token',
+        User: { EmployeeID: 42, EmployeeName: 'Test User' },
+      },
+    });
+  });
+  await page.goto('/settings/appearance');
+  await expect(page).toHaveURL(/\/login$/);
+  await page.getByRole('textbox', { name: /Work Email \/ User Name \/ Login ID/ }).fill('test');
+  await page.getByLabel(/^Password/).fill('example');
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await page.getByRole('button', { name: 'Continue to workspace' }).click();
+  await page.getByRole('button', { name: 'Account menu' }).click();
+  await page.getByRole('button', { name: 'More appearance settings' }).click();
+  await expect(page).toHaveURL(/\/settings\/appearance$/);
+  await expect(page.getByRole('heading', { name: 'Appearance', exact: true })).toBeVisible();
+  await expect(page.locator('.core-topbar')).toBeVisible();
+  const settingsIcon = page.getByRole('button', { name: 'Settings', exact: true }).locator('svg');
+  await expect(settingsIcon).toBeVisible();
+  await expect(settingsIcon).toHaveAttribute('aria-hidden', 'true');
+  await expect(settingsIcon).toHaveCSS('width', '18px');
+  await expect(settingsIcon).toHaveCSS('height', '18px');
+  await expect(page.getByRole('navigation', { name: 'Application areas' })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Core settings sections' })).toBeVisible();
+  await expectSubnavToStayBelowTopbar(page);
+  await page.getByRole('radio', { name: /^Light/ }).check();
+  const controlSizes = await page.evaluate(() => {
+    const size = (element) => {
+      const { width, height } = element.getBoundingClientRect();
+      return [width, height];
+    };
+    return {
+      radio: size(document.querySelector('input[name="appearance-mode"]')),
+      checkbox: size(document.querySelector('.appearance-preview__row .choice-field__input')),
+      toggle: size(document.querySelector('.appearance-preview__row .toggle-field__track')),
+      chipHeight: size(document.querySelector('.appearance-preview__row .status-chip'))[1],
+    };
+  });
+  expect(controlSizes).toEqual({
+    radio: [16, 16],
+    checkbox: [16, 16],
+    toggle: [34, 20],
+    chipHeight: 22,
+  });
+  const previewCheckbox = page.getByRole('checkbox', { name: 'Same as registered' });
+  const previewToggle = page.getByRole('switch', { name: 'Auto-generate codes' });
+  await expect(previewCheckbox).toHaveCSS('background-color', 'rgb(42, 82, 190)');
+  await expect(page.locator('.appearance-preview__row .toggle-field__track')).toHaveCSS(
+    'background-color',
+    'rgb(42, 82, 190)',
+  );
+  await previewCheckbox.uncheck();
+  await page.getByText('Auto-generate codes', { exact: true }).click();
+  await expect(previewToggle).not.toBeChecked();
+  await expect(previewCheckbox).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+  await expect(page.locator('.appearance-preview__row .toggle-field__track')).toHaveCSS(
+    'background-color',
+    'rgb(211, 218, 230)',
+  );
+  await expect(page.locator('.appearance-preview__row .status-chip--success')).toHaveCSS(
+    'background-color',
+    'rgb(229, 246, 238)',
+  );
+  await page.getByRole('radio', { name: /^Dark/ }).check();
+  await expect(page.locator('html')).toHaveAttribute('data-color-mode', 'dark');
+  await expect(page.locator('.appearance-preview__row .status-chip--success')).toHaveCSS(
+    'color',
+    'rgb(131, 224, 174)',
+  );
+  await page.getByRole('radio', { name: /^Teal/ }).check();
+  await expect(page.locator('html')).toHaveAttribute('data-color-theme', 'teal');
+  await page.getByText('Increase contrast', { exact: true }).click();
+  await page.getByText('Reduce motion', { exact: true }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-increase-contrast', 'true');
+  await expect(page.locator('html')).toHaveAttribute('data-reduce-motion', 'true');
+  expect(
+    await page.evaluate(() => [
+      localStorage.getItem('radianthr-color-mode'),
+      localStorage.getItem('radianthr-color-theme'),
+      localStorage.getItem('radianthr-increase-contrast'),
+      localStorage.getItem('radianthr-reduce-motion'),
+    ]),
+  ).toEqual(['dark', 'teal', 'true', 'true']);
+  await expect(page.getByRole('button', { name: 'Reset to organization default' })).toBeDisabled();
+  await expect(page.getByRole('combobox', { name: 'Default mode' })).toBeDisabled();
+  await page.getByRole('button', { name: 'Save and continue' }).click();
+  await expect(page.getByRole('status')).toContainText('Preview only');
+  await page.setViewportSize({ width: 320, height: 700 });
+  await expectSubnavToStayBelowTopbar(page);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await page.getByRole('button', { name: 'Back to previous page' }).click();
+  await expect(page).toHaveURL(/\/core-settings\/setup$/);
+  await page.getByRole('button', { name: 'Account menu' }).click();
+  await page.getByRole('button', { name: 'More appearance settings' }).click();
+  await expect(page.getByRole('radio', { name: /^Dark/ })).toBeChecked();
+  await expect(page.getByRole('radio', { name: /^Teal/ })).toBeChecked();
+  await expect(page.getByRole('switch', { name: 'Increase contrast' })).toBeChecked();
+  await expect(page.getByRole('switch', { name: 'Reduce motion' })).toBeChecked();
+  await page.getByRole('radio', { name: /^Light/ }).check();
+  await expect(page.locator('html')).toHaveAttribute('data-color-mode', 'light');
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.getByRole('radio', { name: /^Match system/ }).check();
+  await expect(page.locator('html')).toHaveAttribute('data-color-mode', 'dark');
+  await page.emulateMedia({ colorScheme: 'light' });
+  await expect(page.locator('html')).toHaveAttribute('data-color-mode', 'light');
+  await page
+    .getByRole('navigation', { name: 'Core settings sections' })
+    .getByRole('link', { name: 'Entities' })
+    .click();
+  await expect(page).toHaveURL(/\/core-settings\/entities$/);
+  await page.getByRole('button', { name: 'Account menu' }).click();
+  await page.getByRole('button', { name: 'More appearance settings' }).click();
+  await page.getByRole('button', { name: 'Account menu' }).click();
+  await page.getByRole('button', { name: 'More appearance settings' }).click();
+  await page.getByRole('button', { name: 'Back to previous page' }).click();
+  await expect(page).toHaveURL(/\/core-settings\/entities$/);
+  await page.getByRole('button', { name: 'Account menu' }).click();
+  await page.getByRole('button', { name: 'More appearance settings' }).click();
+  await page
+    .getByRole('navigation', { name: 'Application areas' })
+    .getByRole('button', { name: 'Home' })
+    .click();
+  await expect(page).toHaveURL(/\/core-settings\/setup$/);
+  const initialSetupNavigation = page.getByRole('navigation', { name: 'Core settings sections' });
+  for (const section of [
+    'Organization profile',
+    'Entities',
+    'Departments',
+    'Designations',
+    'Countries and states',
+  ]) {
+    await expect(initialSetupNavigation.getByRole('button', { name: section })).toBeDisabled();
+  }
+  await page.setViewportSize({ width: 800, height: 900 });
+  await page.getByRole('button', { name: 'Add organization' }).click();
+  await page.getByRole('button', { name: 'No GSTIN? Enter details manually' }).click();
+  await expect(page).toHaveURL(/\/core-settings\/company-profile$/);
+  const checkConfirmAlignment = async () => {
+    for (const [first, second] of [
+      ['Organization name', 'Short name'],
+      ['Industry type', 'Established date'],
+    ]) {
+      const [firstBox, secondBox] = await Promise.all([
+        page.getByLabel(first, { exact: false }).boundingBox(),
+        page.getByLabel(second, { exact: false }).boundingBox(),
+      ]);
+      expect(Math.abs(firstBox.y - secondBox.y)).toBeLessThan(1);
+    }
+  };
+  await checkConfirmAlignment();
+  await page.getByRole('button', { name: 'Create organization' }).click();
+  await expect(page.getByLabel('Industry type', { exact: false })).toHaveAttribute(
+    'aria-invalid',
+    'true',
+  );
+  await checkConfirmAlignment();
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await checkConfirmAlignment();
+  await page.getByLabel('Organization name', { exact: false }).fill('Preview Organization');
+  await page.getByLabel('Short name', { exact: false }).fill('PREV');
+  await page.getByLabel('Industry type', { exact: false }).selectOption('information-technology');
+  await page.getByLabel(/Address line 1/).fill('Example Road');
+  await page.getByLabel(/PIN code/).fill('411001');
+  await page.getByLabel(/City/).fill('Pune');
+  await page.getByLabel(/^State/).fill('Maharashtra');
+  await page.getByLabel(/^Country/).fill('India');
+  await page.getByRole('button', { name: 'Create organization' }).click();
+  const doneCard = page.locator('.core-wizard-card--success');
+  const doneProgress = page.getByRole('navigation', { name: 'Step 3 of 3' });
+  await expect(doneProgress.locator('.is-complete')).toHaveCount(2);
+  await expect(doneProgress.locator('[aria-current="step"]')).toContainText('Done');
+  await expect(doneCard.locator('.core-done-mark')).toHaveCSS(
+    'background-color',
+    'rgb(229, 246, 238)',
+  );
+  expect((await doneCard.boundingBox()).width).toBe(740);
+  await expect(doneCard.getByRole('heading')).toHaveText('Organization created successfully');
+  await expect(page.getByText(/not saved in this preview|No organization was created/)).toHaveCount(
+    0,
+  );
+  await page.setViewportSize({ width: 320, height: 900 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.getByRole('button', { name: 'Go to setup overview' }).click();
+  await page
+    .getByRole('navigation', { name: 'Core settings sections' })
+    .getByRole('link', { name: 'Designations' })
+    .click();
+  for (const width of [320, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const [label, helper] of [
+      ['Age', 'Must be 18 or older. Leave blank for no limit.'],
+      ['Hiring budget per position', 'Must sit inside the salary range.'],
+    ]) {
+      const minimum = page.getByLabel(`${label} minimum`);
+      const maximum = page.getByLabel(`${label} maximum`);
+      const helperText = page.getByText(helper, { exact: true });
+      await expect(helperText).toHaveCount(1);
+      const [minimumBox, maximumBox, helperBox] = await Promise.all([
+        minimum.boundingBox(),
+        maximum.boundingBox(),
+        helperText.boundingBox(),
+      ]);
+      expect(helperBox.y).toBeGreaterThanOrEqual(
+        Math.max(minimumBox.y + minimumBox.height, maximumBox.y + maximumBox.height),
+      );
+    }
+  }
+  await page
+    .getByRole('navigation', { name: 'Core settings sections' })
+    .getByRole('link', { name: 'Departments' })
+    .click();
+  const subDepartments = page.locator('.core-department-subdepartments');
+  const positions = await subDepartments.evaluate((panel) => {
+    const cells = panel.querySelectorAll('tbody tr:first-child td');
+    const inputs = panel.querySelectorAll('.core-subdepartment-add input');
+    return [0, 1].map((index) => {
+      const cell = cells[index];
+      return {
+        cellStart:
+          cell.getBoundingClientRect().left + parseFloat(getComputedStyle(cell).paddingLeft),
+        inputStart: inputs[index].getBoundingClientRect().left,
+      };
+    });
+  });
+  for (const position of positions) {
+    expect(Math.abs(position.cellStart - position.inputStart)).toBeLessThan(1);
+  }
+  await expect(subDepartments.getByRole('cell', { name: 'Frontend', exact: true })).toHaveCSS(
+    'font-weight',
+    '600',
+  );
+  await page.setViewportSize({ width: 320, height: 900 });
+  await expect(subDepartments.getByLabel('New sub-department name')).toBeVisible();
+  await expect(subDepartments.getByLabel('Search employee')).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
 test('signs in only after a successful login response', async ({ page }) => {
+  await mockOrganizationCreation(page);
   let loginRequests = 0;
   await page.route('**/api/auth/login', async (route) => {
     if (route.request().method() === 'OPTIONS') {
@@ -208,16 +799,64 @@ test('signs in only after a successful login response', async ({ page }) => {
   await page.getByRole('button', { name: 'Continue to workspace', exact: true }).click();
   await expect(page).toHaveURL(/\/core-settings\/setup$/);
   expect(loginRequests).toBe(1);
-  await expect(page.locator('.core-rail')).toHaveCount(0);
+  await expect(page.locator('.core-rail')).toBeVisible();
   await expect(page.locator('.core-topbar')).toBeVisible();
   await expect(
     page.getByRole('searchbox', { name: 'Search employees, settings, actions' }),
   ).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Core settings sections' })).toBeVisible();
   await expect(page.getByRole('heading', { name: "Let's set up your organization" })).toBeVisible();
+  const setupTopbar = page.locator('.core-topbar');
+  const setupTopbarHeight = (await setupTopbar.boundingBox()).height;
+  const setupNavFont = await setupTopbar
+    .locator('.app-topbar__organization')
+    .evaluate((element) => getComputedStyle(element).fontSize);
+  const setupSearchFont = await page
+    .getByRole('searchbox', { name: 'Search employees, settings, actions' })
+    .evaluate((element) => getComputedStyle(element).fontSize);
+  const setupSearchHeight = (await page.locator('.app-topbar__search').boundingBox()).height;
+  await expect(page.locator('.core-topbar')).toContainText('No organization yet');
+  await expect(page.getByRole('button', { name: 'Account menu' })).toBeVisible();
+  await expect(page.locator('.core-initial-setup__handy-icon svg')).toHaveCount(3);
+  await expect(page.locator('.core-initial-setup__number svg')).toHaveCount(5);
+  await page.getByRole('button', { name: 'Import from spreadsheet' }).click();
+  await expect(page.getByRole('status')).toContainText(
+    'Spreadsheet import is not connected in this preview.',
+  );
 
+  for (const [path, step] of [
+    ['/core-settings/organization/gstin', 1],
+    ['/core-settings/organization/confirm', 2],
+    ['/core-settings/organization/done', 3],
+  ]) {
+    await page.evaluate((nextPath) => {
+      window.history.pushState({}, '', nextPath);
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    }, path);
+    await expect(page.locator('.core-rail')).toHaveCount(0);
+    await expect(page.locator('.core-topbar')).toBeVisible();
+    expect((await setupTopbar.boundingBox()).height).toBe(setupTopbarHeight);
+    await expect(page.locator('.core-topbar__wizard-title > strong')).toHaveCSS(
+      'font-size',
+      setupNavFont,
+    );
+    await expect(page.getByRole('button', { name: 'Exit setup' })).toHaveCSS(
+      'font-size',
+      setupNavFont,
+    );
+    await expect(page.locator('.core-wizard-card h1')).toHaveCSS(
+      'font-size',
+      step === 3 ? '18px' : '30px',
+    );
+    await expect(page.locator('.core-wizard-card > p').first()).toHaveCSS('font-size', '14px');
+    await expect(page.locator('.core-topbar')).toContainText('Add organization');
+    await expect(page.getByRole('button', { name: 'Exit setup' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Account menu' })).toHaveCount(0);
+    await expect(page.getByRole('navigation', { name: `Step ${step} of 3` })).toBeVisible();
+    await expect(page.locator('.core-wizard-progress [aria-current="step"]')).toHaveCount(1);
+  }
+  await page.setViewportSize({ width: 320, height: 700 });
   for (const path of [
-    '/core-settings/setup',
     '/core-settings/organization/gstin',
     '/core-settings/organization/confirm',
     '/core-settings/organization/done',
@@ -226,14 +865,16 @@ test('signs in only after a successful login response', async ({ page }) => {
       window.history.pushState({}, '', nextPath);
       window.dispatchEvent(new PopStateEvent('popstate'));
     }, path);
-    await expect(page.locator('.core-rail')).toHaveCount(0);
-    await expect(page.locator('.core-topbar')).toBeVisible();
-    await expect(page.getByRole('button', { name: /Current organization/ })).toBeVisible();
-    await page.getByRole('button', { name: 'Account menu' }).click();
-    await expect(page.getByRole('dialog', { name: 'Account options' })).toContainText('Test User');
-    await page.keyboard.press('Escape');
+    await expect(page.getByRole('button', { name: 'Exit setup' })).toBeVisible();
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+    ).toBe(true);
   }
-  await page.setViewportSize({ width: 320, height: 700 });
+  await page.getByRole('button', { name: 'Exit setup' }).click();
+  await expect(page.getByRole('heading', { name: "Let's set up your organization" })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
+    true,
+  );
   await page.getByRole('button', { name: 'Account menu' }).click();
   await page
     .getByRole('dialog', { name: 'Account options' })
@@ -255,11 +896,44 @@ test('signs in only after a successful login response', async ({ page }) => {
   await page.getByRole('button', { name: /Add organization/ }).click();
   await expect(page).toHaveURL(/\/core-settings\/organization\/gstin$/);
   await expect(page.locator('.core-rail')).toHaveCount(0);
-  await page.getByLabel(/GST number/).fill('27ABCDE1234F1Z5');
+  await page.route('**/api/core-settings/GST/GetCompanyByGSTIN*', async (route) => {
+    const request = route.request();
+    const headers = {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Headers': 'authorization,x-correlation-id',
+      'Access-Control-Allow-Methods': 'GET',
+    };
+    if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+    expect(request.method()).toBe('GET');
+    expect(request.headers().authorization === 'Bearer test-token').toBe(true);
+    expect(new URL(request.url()).searchParams.get('gstin')).toBe('27ABCDE1234F1Z5');
+    await route.fulfill({
+      headers,
+      json: {
+        RDHR0000IName: 'Example Industries',
+        ShortName: 'EXI',
+        IndustryType: 'Wholesale Trade',
+        EstablishedDate: '2026-12-18T05:46:46.136Z',
+        PAN: 'ABCDE1234F',
+        GSTNumber: '27ABCDE1234F1Z5',
+        AddressLine1: 'Example Road',
+        City: 'Pune',
+        PostalCode: '411001',
+        GSTRegistrationStatus: 'Active',
+      },
+    });
+  });
+  await page.getByLabel(/GST number/).fill('27abcde1234f1z5');
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await expect(page).toHaveURL(/\/core-settings\/organization\/confirm$/);
   await expect(page.locator('.core-rail')).toHaveCount(0);
-  await expect(page.getByText(/organization will not be created or saved/)).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Confirm your details' })).toBeVisible();
+  await expect(page.getByLabel(/Organization name/)).toHaveValue('Example Industries');
+  await expect(page.getByLabel(/Short name/)).toHaveValue('EXI');
+  await expect(page.getByLabel(/Industry type/)).toHaveValue('Wholesale Trade');
+  await expect(page.getByLabel(/Established date/)).toHaveValue('2026-12-18');
+  await expect(page.getByText('Example Road, Pune, 411001')).toBeVisible();
+  await expect(page.getByText('ABCDE1234F', { exact: true })).toBeVisible();
   await page.getByLabel('Organization name', { exact: false }).fill('Preview Organization');
   await page.getByLabel('Short name', { exact: false }).fill('PREV');
   await page.getByLabel('Industry type', { exact: false }).selectOption('information-technology');
@@ -267,31 +941,42 @@ test('signs in only after a successful login response', async ({ page }) => {
   await expect(page).toHaveURL(/\/core-settings\/organization\/done$/);
   await expect(page.locator('.core-rail')).toHaveCount(0);
   await expect(
-    page.getByText('This screen previews the next step. No organization was created or saved.'),
+    page.getByRole('heading', { name: 'Organization created successfully' }),
   ).toBeVisible();
-  await page.getByRole('button', { name: 'Complete company profile' }).click();
+  await page.getByRole('button', { name: 'Complete organization profile' }).click();
   await expect(page).toHaveURL(/\/core-settings\/setup$/);
-  await expect(page.locator('.core-rail')).toHaveCount(0);
+  await expect(page.locator('.core-rail')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Organization structure' })).toBeVisible();
 
   const setupNavigation = page.getByRole('navigation', { name: 'Core settings sections' });
   for (const section of [
-    'Company profile',
+    'Organization profile',
     'Entities',
     'Departments',
-    'Cells',
     'Designations',
-    'Grades',
     'Countries and states',
   ]) {
     await setupNavigation.getByRole('link', { name: new RegExp(`^${section}`) }).click();
     await expect(page.locator('.core-rail')).toBeVisible();
     await expect(page.locator('.core-topbar')).toBeVisible();
+    if (section === 'Organization profile') {
+      expect((await setupTopbar.boundingBox()).height).toBe(setupTopbarHeight);
+      await expect(page.locator('.app-topbar__organization')).toHaveCSS('font-size', setupNavFont);
+      await expect(
+        page.getByRole('searchbox', { name: 'Search employees, settings, actions' }),
+      ).toHaveCSS('font-size', setupSearchFont);
+      expect((await page.locator('.app-topbar__search').boundingBox()).height).toBe(
+        setupSearchHeight,
+      );
+      await expect(page.locator('.core-profile-heading h1')).toHaveCSS('font-size', '24px');
+      await expect(page.locator('.core-profile-heading p')).toHaveCSS('font-size', '12px');
+    }
     await setupNavigation.getByRole('link', { name: 'Setup overview' }).click();
-    await expect(page.locator('.core-rail')).toHaveCount(0);
+    await expect(page.locator('.core-rail')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Organization structure' })).toBeVisible();
   }
 
+  await expect(setupNavigation.getByRole('link', { name: /^Grades/ })).toHaveCount(0);
   await page.setViewportSize({ width: 1440, height: 600 });
   await expect(page.getByRole('heading', { name: 'Organization structure' })).toBeVisible();
   await expect(
@@ -484,21 +1169,17 @@ test('signs in only after a successful login response', async ({ page }) => {
   await expectFieldHeight(drawer.getByRole('combobox', { name: 'Head of department' }));
   await page.keyboard.press('Escape');
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.getByRole('link', { name: /Company profile/ }).click();
+  await page.getByRole('link', { name: /Organization profile/ }).click();
   await expect(page.getByRole('region', { name: 'Sample setup progress' })).toBeVisible();
-  await expect(
-    page.getByText('No GST registry lookup was performed. You can edit these fields.'),
-  ).toBeVisible();
-  await expect(page.getByRole('textbox', { name: 'Organization name' })).toHaveValue(
-    'Northwind Logistics',
-  );
+  await expect(page.getByText('Create a new organization without a GSTIN.')).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Organization name' })).toHaveValue('');
   await expectFieldHeight(page.getByLabel('Upload Logo'));
-  await expectFieldHeight(page.getByLabel('Upload Company stamp'));
+  await expectFieldHeight(page.getByLabel('Upload Organization stamp'));
   await page.setViewportSize({ width: 320, height: 700 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
     true,
   );
-  const sections = page.getByRole('navigation', { name: 'Company profile sections' });
+  const sections = page.getByRole('navigation', { name: 'Organization profile sections' });
   await sections.getByRole('link', { name: 'Branding' }).click();
   await expect(sections.getByRole('link', { name: 'Branding' })).toHaveAttribute(
     'aria-current',
@@ -506,7 +1187,7 @@ test('signs in only after a successful login response', async ({ page }) => {
   );
   await expect(
     page.getByRole('navigation', { name: 'Core settings sections' }).getByRole('link', {
-      name: /Company profile/,
+      name: /Organization profile/,
     }),
   ).toHaveAttribute('aria-current', 'page');
   await expect(page.getByRole('heading', { name: 'Branding' })).toBeInViewport();
@@ -528,6 +1209,21 @@ test('signs in only after a successful login response', async ({ page }) => {
   await expect(page.locator('html')).toHaveAttribute('data-color-theme', 'bright-blue');
   await expect(page.locator('html')).toHaveAttribute('data-color-mode', 'dark');
 });
+
+async function mockOrganizationCreation(page) {
+  await page.route('**/api/core-settings/Organization/CreateOrganization', async (route) => {
+    const headers = {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Headers': 'authorization,x-correlation-id,content-type',
+      'Access-Control-Allow-Methods': 'POST',
+    };
+    const request = route.request();
+    if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+    expect(request.method()).toBe('POST');
+    expect(request.headers()['content-type']).toContain('multipart/form-data; boundary=');
+    await route.fulfill({ headers, json: { Message: 'Created', Icon: 'success' } });
+  });
+}
 
 test('does not request a session in the authenticator preview', async ({ page }) => {
   const posts = [];

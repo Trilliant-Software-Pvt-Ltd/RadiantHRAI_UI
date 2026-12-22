@@ -35,7 +35,7 @@ stages:
             env:
               VITE_APP_NAME: 'RadiantHRAI'
               VITE_API_BASE_URL: 'https://aiapi.radianthr.in/api'
-              VITE_MICROSOFT_SSO_ENABLED: 'false'
+              VITE_MICROSOFT_SSO_ENABLED: 'true'
 
           - task: PublishPipelineArtifact@1
             displayName: Publish React dist
@@ -91,6 +91,10 @@ stages:
 
                       if (!(Test-Path "$source\web.config")) {
                           throw "web.config not found!"
+                      }
+
+                      if (!(Test-Path "$source\redirect.html")) {
+                          throw "Microsoft SSO redirect.html not found!"
                       }
 
                       # Validate destination

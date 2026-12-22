@@ -1,15 +1,27 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/shared/components/ui/Button';
+import { StatusChip } from '@/shared/components/ui/StatusChip';
 import { PageHeader } from '@/shared/components/ui/PageHeader';
 
 const completedSteps = [
-  ['Company profile', 'Northwind Logistics · Sample organization'],
-  ['Entities and sub-entities', '3 entities · 5 sub-entities'],
-  ['Departments and sub-departments', '6 departments · 9 sub-departments'],
-  ['Cells', '2 cells'],
-  ['Designations and grades', '18 designations · 4 grades'],
-  ['Countries and states', 'India · 4 states'],
+  [
+    'Organization profile',
+    'Northwind Logistics · Sample organization',
+    '/core-settings/company-profile',
+  ],
+  [
+    'Entities, sub-entities and cells',
+    '4 entities · 6 sub-entities · 2 cells',
+    '/core-settings/entities',
+  ],
+  [
+    'Departments and sub-departments',
+    '6 departments · 9 sub-departments',
+    '/core-settings/departments',
+  ],
+  ['Designations and grades', '18 designations · 4 grades', '/core-settings/designations'],
+  ['Countries and states', 'India · 4 states', '/core-settings/countries-states'],
 ];
 
 export default function SetupCompletePage() {
@@ -25,10 +37,10 @@ export default function SetupCompletePage() {
             ✓
           </span>
           <div>
-            <span className="core-pill core-pill--success">Setup complete · 600 / 600 pts</span>
+            <StatusChip variant="success">Setup complete · 500 / 500 pts</StatusChip>
             <h1>Northwind Logistics is set up</h1>
             <p>
-              All 6 steps are complete. Your structure is ready for employees, attendance, leave and
+              All 5 steps are complete. Your structure is ready for employees, attendance, leave and
               payroll.
             </p>
             <small>Setup completion preview</small>
@@ -53,7 +65,6 @@ export default function SetupCompletePage() {
             'Identity set',
             'Structure builder',
             'Team mapper',
-            'Pod starter',
             'Career architect',
             'Compliance ready',
           ].map((badge, index) => (
@@ -72,24 +83,12 @@ export default function SetupCompletePage() {
                 <p>All done. Edit any step at any time.</p>
               </div>
             </header>
-            {completedSteps.map(([title, detail], index) => (
+            {completedSteps.map(([title, detail, route], index) => (
               <button
                 className="core-complete-row"
                 key={title}
                 type="button"
-                onClick={() =>
-                  navigate(
-                    index === 0
-                      ? '/core-settings/company-profile'
-                      : index === 1
-                        ? '/core-settings/entities'
-                        : index === 2
-                          ? '/core-settings/departments'
-                          : index === 4
-                            ? '/core-settings/designations'
-                            : '/core-settings/countries-states',
-                  )
-                }
+                onClick={() => navigate(route)}
               >
                 <span className="core-complete-row__check" aria-hidden="true">
                   ✓
@@ -100,7 +99,7 @@ export default function SetupCompletePage() {
                   </strong>
                   <small>{detail}</small>
                 </span>
-                <span className="core-pill core-pill--success">Edit</span>
+                <span className="core-complete-row__edit">Edit</span>
               </button>
             ))}
           </section>

@@ -28,9 +28,6 @@ export function PasswordRecoveryPreview({ initialEmail, onBack }) {
           <p className="login-panel__subtitle">
             Enter your work email to preview the password recovery flow.
           </p>
-          <p className="login-recovery__preview" role="note">
-            Preview only. No reset email will be sent.
-          </p>
           <form
             className="login-form"
             onSubmit={emailForm.handleSubmit(({ email: nextEmail }) => setEmail(nextEmail))}
@@ -62,10 +59,9 @@ export function PasswordRecoveryPreview({ initialEmail, onBack }) {
               />
             </svg>
           </div>
-          <h1 id="login-heading">Check your email</h1>
+          <h1 id="login-heading">Password recovery</h1>
           <p className="login-panel__subtitle">
-            Preview only: no email has been sent. A recovery message would be sent to{' '}
-            <strong>{email}</strong>.
+            Email address: <strong>{email}</strong>.
           </p>
           <Button className="login-submit" onClick={onBack}>
             Back to sign in

@@ -32,6 +32,10 @@ Evidence found in the existing UI reference:
 
 The historical reference's payload casing has not been independently verified.
 
+The Mobile option changes the login form only. Mobile sign-in does not send a request because
+its backend contract has not been verified. Company SSO selects the existing username/password
+form; it does not initiate a separate SSO flow.
+
 ## Password Recovery
 
 The direct-service Swagger documents `POST /api/ForgotPassword/forgotpassword`,
@@ -85,6 +89,10 @@ The reference feature is intentionally blocked because no Swagger or backend rep
 
 The organization setup screens are a session-only preview. Creating an organization, determining
 whether setup is needed at login, and restoring setup progress require verified backend contracts.
+
+The Role and Access screen uses local sample data. Its changes are temporary and do not affect
+authorization; role management and assignment contracts must be verified before connecting it
+to real access.
 
 ## Missing Contracts
 
