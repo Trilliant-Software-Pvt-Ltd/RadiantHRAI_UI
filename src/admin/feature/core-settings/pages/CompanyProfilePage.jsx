@@ -113,7 +113,7 @@ export default function CompanyProfilePage() {
           NW
         </span>
         <PageHeader
-          title="Company profile"
+          title="Organization profile"
           description="Northwind Logistics · Last saved 8 Dec 2026, 13:40 PM by Abhishek Digital"
           actions={
             <>
