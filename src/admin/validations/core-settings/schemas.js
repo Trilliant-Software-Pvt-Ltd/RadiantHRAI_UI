@@ -39,6 +39,9 @@ export const gstinSchema = z.object({
     .string()
     .trim()
     .toUpperCase()
+    .length(15, {
+      error: ({ input }) => `GSTIN has 15 characters. You've entered ${input.length}.`,
+    })
     .regex(/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/, 'Enter a valid 15-character GSTIN.'),
 });
 

@@ -3018,6 +3018,59 @@
 .core-wizard-card > .core-wizard-footnote {
   margin-top: 14px;
 }
+.core-gstin {
+  width: min(100%, 760px);
+  padding: var(--space-32) min(5%, 36px);
+  border-radius: var(--radius-lg);
+}
+.core-gstin h1 {
+  font-size: var(--text-heading-size);
+  line-height: var(--text-heading-line);
+}
+.core-gstin > p {
+  margin-bottom: var(--space-20);
+  color: var(--text-2);
+}
+.core-gstin form {
+  display: grid;
+  margin: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-20);
+}
+.core-gstin .field {
+  --field-height: 38px;
+  margin: 0;
+  gap: 6px;
+}
+.core-gstin .field__error > span,
+.core-gstin__loading,
+.core-gstin .alert-banner__action {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.core-gstin .field__error svg {
+  flex-shrink: 0;
+}
+.core-gstin__loading svg {
+  animation: spin 1s linear infinite;
+}
+.core-gstin .alert-banner {
+  min-height: 46px;
+  overflow-wrap: anywhere;
+}
+.core-gstin .alert-banner__action .core-text-button {
+  display: inline-flex;
+  padding: 0;
+}
+.core-gstin .alert-banner__description {
+  margin-top: 2px;
+  font-size: var(--text-label-size);
+}
+.core-gstin .core-button-row {
+  padding-top: 4px;
+  gap: var(--space-16);
+}
 .core-gst-summary {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
