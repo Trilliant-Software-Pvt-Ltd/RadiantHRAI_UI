@@ -1,0 +1,219 @@
+.mfa-page {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: #f4f7fb;
+}
+
+.mfa-card {
+  width: min(520px, 100%);
+  padding: 32px;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 12px 32px rgba(29, 78, 216, 0.12);
+  color: #17324d;
+}
+
+.mfa-card h1 {
+  margin: 0 0 10px;
+  font-size: 28px;
+}
+
+.mfa-card form {
+  display: grid;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.mfa-card label {
+  font-weight: 700;
+}
+
+.mfa-card input[type="text"] {
+  width: 100%;
+  min-height: 48px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 18px;
+  letter-spacing: .08em;
+}
+
+.mfa-countdown {
+  margin: 14px 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #eff6ff;
+  color: #1e4d7b;
+}
+
+.mfa-error {
+  margin: 10px 0;
+  color: #b42318;
+  font-weight: 600;
+}
+
+.mfa-link {
+  display: block;
+  border: 0;
+  background: transparent;
+  color: #205b90;
+  padding: 12px 0 0;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.mfa-steps {
+  margin: 14px 0;
+  padding-left: 22px;
+}
+
+.mfa-qr {
+  display: block;
+  width: 220px;
+  height: 220px;
+  margin: 16px auto;
+  object-fit: contain;
+  border: 1px solid #e2e8f0;
+}
+
+.mfa-manual-key {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  align-items: center;
+  margin: 12px 0;
+}
+
+.mfa-manual-key span {
+  grid-column: 1 / -1;
+  font-weight: 700;
+}
+
+.mfa-manual-key code {
+  overflow-wrap: anywhere;
+}
+
+.mfa-recovery-codes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 16px 0;
+}
+
+.mfa-recovery-codes code {
+  padding: 10px;
+  border-radius: 6px;
+  background: #f1f5f9;
+  text-align: center;
+  user-select: all;
+}
+
+.mfa-acknowledge {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 16px 0;
+}
+
+.mfa-security-page {
+  max-width: 900px;
+  margin: 24px auto;
+  padding: 24px;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+}
+
+.mfa-status-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 18px 0;
+}
+
+.mfa-status-grid div {
+  display: grid;
+  gap: 4px;
+  padding: 14px;
+  border-radius: 8px;
+  background: #f8fafc;
+}
+
+.mfa-action-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.mfa-admin-page {
+  max-width: 1100px;
+  margin: 24px auto;
+  padding: 24px;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+}
+
+.mfa-admin-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 18px 0;
+}
+
+.mfa-admin-form label {
+  display: grid;
+  gap: 6px;
+}
+
+.mfa-admin-form input,
+.mfa-admin-form select,
+.mfa-admin-form textarea {
+  min-height: 42px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+
+.mfa-admin-form textarea {
+  min-height: 90px;
+}
+
+.mfa-table-wrapper {
+  overflow-x: auto;
+}
+
+.mfa-table-wrapper table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.mfa-table-wrapper th,
+.mfa-table-wrapper td {
+  padding: 10px;
+  border-bottom: 1px solid #e2e8f0;
+  text-align: left;
+}
+
+@media (max-width: 700px) {
+  .mfa-status-grid,
+  .mfa-admin-form {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .mfa-page {
+    align-items: start;
+    padding: 12px;
+  }
+  .mfa-card {
+    padding: 20px;
+  }
+  .mfa-recovery-codes {
+    grid-template-columns: 1fr;
+  }
+}

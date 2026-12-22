@@ -28,12 +28,7 @@ import { ThemeToggle } from '@/shared/components/ui/ThemeToggle';
 import { useThemeStore } from '@/core/theme/themeStore';
 
 async function selectIndustry(user, option) {
-  await user.click(screen.getByRole('combobox', { name: /Industry type/ }));
-  await user.click(
-    within(screen.getByRole('listbox', { name: 'Industry type' })).getByRole('option', {
-      name: option,
-    }),
-  );
+  await user.selectOptions(screen.getByRole('combobox', { name: /Industry type/ }), option);
 }
 
 describe('GST company lookup', () => {
@@ -42,7 +37,7 @@ describe('GST company lookup', () => {
     vi.restoreAllMocks();
   });
 
-  function renderLookup() {
+  function renderLookup(value = '27abcde1234f1z5') {
     render(
       <QueryClientProvider client={createQueryClient()}>
         <MemoryRouter initialEntries={['/core-settings/organization/gstin']}>
@@ -58,15 +53,75 @@ describe('GST company lookup', () => {
         </MemoryRouter>
       </QueryClientProvider>,
     );
-    fireEvent.change(screen.getByLabelText(/GST number/), { target: { value: '27abcde1234f1z5' } });
+    fireEvent.change(screen.getByLabelText(/GST number/), { target: { value } });
+  }
+
+  async function continueAfterMatch() {
+    expect(await screen.findByText(/^Found: Example Ltd/)).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
   }
+
+  it('checks length and format locally and clears the match when edited', async () => {
+    const get = vi.spyOn(apiClient, 'get').mockResolvedValue({
+      data: { RDHR0000IName: 'Example Ltd', City: 'Pune', State: 'Maharashtra' },
+    });
+    renderLookup('27AABCT1234F1');
+    const input = screen.getByLabelText(/GST number/);
+    const next = screen.getByRole('button', { name: 'Continue' });
+    expect(input).toHaveAccessibleDescription("GSTIN has 15 characters. You've entered 13.");
+    expect(next).toBeDisabled();
+    fireEvent.change(input, { target: { value: '27AABCT1234F1X5' } });
+    expect(input).toHaveAccessibleDescription('Enter a valid 15-character GSTIN.');
+    expect(get).not.toHaveBeenCalled();
+    fireEvent.change(input, { target: { value: '27AABCT1234F1Z5' } });
+    expect(await screen.findByText('Found: Example Ltd, Pune, Maharashtra')).toBeVisible();
+    expect(next).toBeEnabled();
+    fireEvent.change(input, { target: { value: '' } });
+    expect(next).toBeDisabled();
+    expect(screen.queryByText(/^Found:/)).not.toBeInTheDocument();
+    expect(input).toHaveAccessibleDescription(/registration certificate/);
+  });
+
+  it('does not enable Continue for a previous match while a new lookup is pending', async () => {
+    vi.spyOn(apiClient, 'get')
+      .mockResolvedValueOnce({ data: { RDHR0000IName: 'First Ltd' } })
+      .mockImplementationOnce(() => new Promise(() => {}));
+    renderLookup();
+    await screen.findByText('Found: First Ltd');
+    fireEvent.change(screen.getByLabelText(/GST number/), { target: { value: '27ABCDE1234F1Z6' } });
+    expect(screen.getByText(/Looking up the GST registry/)).toBeVisible();
+    expect(screen.queryByText('Found: First Ltd')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Continue' })).toBeDisabled();
+  });
+
+  it('retries an unavailable registry with the same number', async () => {
+    const get = vi
+      .spyOn(apiClient, 'get')
+      .mockRejectedValueOnce({ status: 503 })
+      .mockResolvedValueOnce({ data: { RDHR0000IName: 'Example Ltd' } });
+    renderLookup();
+    expect(await screen.findByText(/registry isn't responding/)).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Continue' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('Found: Example Ltd')).toBeVisible();
+    expect(get.mock.calls[1]).toEqual(get.mock.calls[0]);
+  });
+
+  it('retains the unverified GSTIN for manual entry during an outage', async () => {
+    vi.spyOn(apiClient, 'get').mockRejectedValue({ status: 503 });
+    renderLookup();
+    await screen.findByText(/registry isn't responding/);
+    fireEvent.click(screen.getByRole('button', { name: /Enter details manually/ }));
+    await screen.findByRole('heading', { name: 'Organization profile' });
+    expect(screen.getByLabelText(/GST number/)).toHaveValue('27ABCDE1234F1Z5');
+  });
 
   it('prefills a partial company response and matches an industry label', async () => {
     const get = vi.spyOn(apiClient, 'get').mockResolvedValue({
       data: { RDHR0000IName: 'Example Ltd', IndustryType: 'Manufacturing', ShortName: null },
     });
     renderLookup();
+    await continueAfterMatch();
     expect(await screen.findByLabelText(/Organization name/)).toHaveValue('Example Ltd');
     expect(get).toHaveBeenCalledWith('/core-settings/GST/GetCompanyByGSTIN', {
       params: { gstin: '27ABCDE1234F1Z5' },
@@ -100,6 +155,7 @@ describe('GST company lookup', () => {
     vi.spyOn(apiClient, 'get').mockResolvedValue({ data: company });
     const post = vi.spyOn(apiClient, 'post').mockResolvedValue({ data: { Icon: 'success' } });
     renderLookup();
+    await continueAfterMatch();
     fireEvent.change(await screen.findByLabelText(/Organization name/), {
       target: { value: 'Confirmed Ltd' },
     });
@@ -125,6 +181,7 @@ describe('GST company lookup', () => {
     });
     const post = vi.spyOn(apiClient, 'post').mockResolvedValue({ data: { icon: 'error' } });
     renderLookup();
+    await continueAfterMatch();
     fireEvent.click(await screen.findByRole('button', { name: 'Create organization' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('not confirmed');
     expect(screen.getByLabelText(/Organization name/)).toHaveValue('Example Ltd');
@@ -136,9 +193,10 @@ describe('GST company lookup', () => {
       data: { RDHR0000IName: 'Wrong Company', GSTNumber: '27ABCDE1234F1Z6' },
     });
     renderLookup();
-    expect(await screen.findByText(/No matching organization/)).toBeVisible();
+    expect(await screen.findByText(/couldn't find this GSTIN/)).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Continue' })).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: /Enter details manually/ }));
-    expect(await screen.findByRole('heading', { name: 'Company profile' })).toBeVisible();
+    expect(await screen.findByRole('heading', { name: 'Organization profile' })).toBeVisible();
     expect(await screen.findByLabelText(/Organization name/)).toHaveValue('');
   });
 });
@@ -277,6 +335,7 @@ describe('Core Settings screens', () => {
     await user.click(screen.getByRole('button', { name: 'Add organization' }));
     expect(screen.getByLabelText('Step 1 of 3').querySelectorAll('.is-complete')).toHaveLength(0);
     await user.type(screen.getByLabelText(/GST number/), '27ABCDE1234F1Z5');
+    await screen.findByText(/^Found:/);
     await user.click(screen.getByRole('button', { name: 'Continue' }));
     expect(
       (await screen.findByLabelText('Step 2 of 3')).querySelectorAll('.is-complete'),

@@ -55,7 +55,7 @@ export default function CompanyProfilePage() {
           city: '',
           state: '',
           country: '',
-          gstNumber: '',
+          gstNumber: state?.gstNumber ?? '',
           pan: '',
           cin: '',
           tan: '',
@@ -330,13 +330,13 @@ export default function CompanyProfilePage() {
               </div>
             </header>
             <div className="core-form-grid">
-              {isManualEntry ? null : (
+              {isManualEntry && !state?.gstNumber ? null : (
                 <TextInput
                   {...register('gstNumber')}
                   label="GST number (GSTIN)"
                   placeholder="15-character GSTIN"
                   labelSuffix={isManualEntry ? undefined : 'From GST'}
-                  hint="Verified with GST registry. Active."
+                  hint={isManualEntry ? undefined : 'Verified with GST registry. Active.'}
                   error={errors.gstNumber?.message}
                 />
               )}

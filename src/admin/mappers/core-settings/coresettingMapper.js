@@ -1,3 +1,5 @@
+import { AppError } from '@/core/errors/apiError';
+
 const organizationFields = {
   organizationName: 'RDHR0000IName',
   shortName: 'ShortName',
@@ -73,7 +75,10 @@ export function mapGstinCompany(data, gstin) {
   );
   const { organizationName, gstNumber } = company;
   if (!organizationName || (gstNumber && gstNumber.toUpperCase() !== gstin)) {
-    throw new Error('No matching organization details were returned for this GSTIN.');
+    throw new AppError({
+      code: 'GSTIN_NOT_FOUND',
+      message: 'No matching organization details were returned for this GSTIN.',
+    });
   }
 
   company.establishedDate = company.establishedDate.split('T')[0];

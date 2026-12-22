@@ -7,6 +7,12 @@ import briefcaseBusiness from '@iconify-icons/lucide/briefcase-business';
 import building2 from '@iconify-icons/lucide/building-2';
 import check from '@iconify-icons/lucide/check';
 import chevronRight from '@iconify-icons/lucide/chevron-right';
+import circleAlert from '@iconify-icons/lucide/circle-alert';
+import circleCheck from '@iconify-icons/lucide/circle-check';
+import loaderCircle from '@iconify-icons/lucide/loader-circle';
+import triangleAlert from '@iconify-icons/lucide/triangle-alert';
+import x from '@iconify-icons/lucide/x';
+import { AlertBanner } from '@/shared/components/ui/AlertBanner';
 import globe from '@iconify-icons/lucide/globe';
 import layers from '@iconify-icons/lucide/layers';
 import lockKeyhole from '@iconify-icons/lucide/lock-keyhole';
@@ -176,55 +182,128 @@ export function GstinStepPage() {
   useEffect(() => {
     window.sessionStorage.removeItem('organizationManualEntry');
   }, []);
-  const {
-    register,
-    handleSubmit,
-    formState: { errors },
-  } = useForm({ resolver: zodResolver(gstinSchema), defaultValues: { gstin: '' } });
-
-  const { lookup, isPending, error } = useGstinLookup();
+  const [gstin, setGstin] = useState('');
+  const [dismissed, setDismissed] = useState(false);
+  const parsed = gstinSchema.safeParse({ gstin });
+  const { company, confirm, isFetching, error, refetch } = useGstinLookup(parsed.data?.gstin);
+  const notFound = error?.code === 'GSTIN_NOT_FOUND' || error?.status === 404;
+  const unavailable =
+    error && !notFound && (!error.status || error.status === 408 || error.status >= 500);
+  const fieldError = notFound
+    ? "We couldn't find this GSTIN in the GST registry. Check the number, or enter your details manually."
+    : !unavailable && (error?.message || (gstin && parsed.error?.issues[0].message));
+  const retry = unavailable && (
+    <button
+      type="button"
+      className="core-text-button"
+      onClick={() => {
+        setDismissed(false);
+        refetch();
+      }}
+    >
+      Try again
+    </button>
+  );
 
   return (
     <section className="core-page core-wizard-page">
       <OrganizationWizardProgress currentStep={1} />
-      <div className="core-wizard-card">
+      <div className="core-wizard-card core-gstin">
         <h1>Start with your GSTIN</h1>
-        <p>Enter your GSTIN to look up your organization and prefill its details.</p>
+        <p>
+          We look it up in the GST registry and fill your legal name, registered address, state and
+          PAN. You can change anything on the next screen.
+        </p>
         <form
-          className="core-form-grid core-form-grid--single"
-          onSubmit={handleSubmit(lookup)}
+          onSubmit={(event) => {
+            event.preventDefault();
+            confirm();
+          }}
           noValidate
         >
           <TextInput
-            {...register('gstin')}
-            readOnly={isPending}
+            name="gstin"
+            value={gstin}
+            onChange={(event) => {
+              setGstin(event.target.value.trim().toUpperCase());
+              setDismissed(false);
+            }}
             label="GST number (GSTIN)"
             required
-            placeholder="15 characters, e.g. 27ABCDE1234F1Z5"
-            hint="Found on your GST registration certificate."
-            error={errors.gstin?.message || error?.message}
+            placeholder="27AABCT1234F1Z5"
+            hint={
+              !fieldError && !isFetching && !unavailable
+                ? '15 characters, e.g. 27ABCDE1234F1Z5. Found on your GST registration certificate.'
+                : undefined
+            }
+            error={
+              fieldError && (
+                <span role="alert">
+                  <Icon icon={circleAlert} width={14} aria-hidden="true" />
+                  {fieldError}
+                </span>
+              )
+            }
           />
+          {isFetching && (
+            <div className="core-gstin__loading" role="status">
+              <Icon icon={loaderCircle} width={16} aria-hidden="true" />
+              Looking up the GST registry&hellip;
+            </div>
+          )}
+          {!dismissed && (company || unavailable) && (
+            <AlertBanner
+              variant={company ? 'success' : 'warning'}
+              icon={<Icon icon={company ? circleCheck : triangleAlert} width={18} />}
+              title={
+                company
+                  ? `Found: ${[company.organizationName, company.city, company.state].filter(Boolean).join(', ')}`
+                  : "The GST registry isn't responding"
+              }
+              description={
+                unavailable &&
+                "Try again in a minute, or enter your details manually. We'll keep the GSTIN you typed."
+              }
+              action={
+                <>
+                  {retry}
+                  <button
+                    type="button"
+                    className="core-text-button"
+                    aria-label="Dismiss GST notice"
+                    onClick={() => setDismissed(true)}
+                  >
+                    <Icon icon={x} width={16} />
+                  </button>
+                </>
+              }
+            />
+          )}
+          {dismissed && retry}
           <div className="core-button-row">
-            <Button type="submit" loading={isPending}>
+            <Button
+              type="submit"
+              disabled={!company}
+              icon={<Icon icon={chevronRight} width={16} />}
+              iconPosition="end"
+            >
               Continue
             </Button>
-            <button
-              className="core-text-button"
-              type="button"
-              disabled={isPending}
+            <Button
+              variant="text"
               onClick={() => {
                 window.sessionStorage.setItem('organizationManualEntry', 'true');
-                navigate('/core-settings/company-profile', { state: { manualEntry: true } });
+                navigate('/core-settings/company-profile', {
+                  state: { manualEntry: true, gstNumber: unavailable ? gstin : '' },
+                });
               }}
             >
               No GSTIN? Enter details manually
-            </button>
+            </Button>
           </div>
         </form>
-        <p className="core-wizard-footnote">
-          Review your details before creating the organization.
-        </p>
       </div>
+      <p className="core-wizard-footnote">Your progress is saved after each step.</p>
     </section>
   );
 }
