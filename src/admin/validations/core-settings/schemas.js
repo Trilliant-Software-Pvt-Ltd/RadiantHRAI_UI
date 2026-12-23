@@ -61,6 +61,23 @@ const brandingImage = z.preprocess(
   z.file().mime(['image/png', 'image/jpeg'], 'Choose a PNG or JPG image.').optional(),
 );
 
+function validLogoDimensions(file) {
+  if (!file || !['image/png', 'image/jpeg'].includes(file.type)) return Promise.resolve(true);
+  return new Promise((resolve) => {
+    const url = URL.createObjectURL(file);
+    const image = new Image();
+    image.onload = () => {
+      URL.revokeObjectURL(url);
+      resolve(image.naturalWidth >= 200 && image.naturalWidth === image.naturalHeight);
+    };
+    image.onerror = () => {
+      URL.revokeObjectURL(url);
+      resolve(false);
+    };
+    image.src = url;
+  });
+}
+
 export const companyProfileSchema = organizationSchema.extend({
   managerName: z.string().trim(),
   legalName: z.string().trim(),
@@ -83,6 +100,25 @@ export const companyProfileSchema = organizationSchema.extend({
     .regex(/^[\x20-\x7E]*$/, 'Use only ASCII characters.'),
   logo: brandingImage,
   stamp: brandingImage,
+});
+
+export const gstCompanyProfileSchema = companyProfileSchema.extend({
+  phone: z.string().trim().min(1, 'Enter a phone number.'),
+  email: z
+    .string()
+    .trim()
+    .min(1, 'Enter an email address.')
+    .email('Enter a full email address, e.g. hr@northwindlogistics.in.'),
+  logo: z
+    .file()
+    .mime(['image/png', 'image/jpeg'], 'Choose a PNG or JPG image.')
+    .nullish()
+    .refine(validLogoDimensions, 'Choose a square image of at least 200 × 200 px.'),
+  stamp: z
+    .file()
+    .mime('image/png', 'Choose a PNG image.')
+    .max(1024 * 1024, 'Choose a file up to 1 MB.')
+    .nullish(),
 });
 
 export const departmentSchema = z.object({

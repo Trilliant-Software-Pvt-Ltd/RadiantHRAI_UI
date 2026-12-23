@@ -6,7 +6,7 @@ Business-independent UI belongs in `src/shared/components`. Shared components mu
 
 - **Typography and layout:** `Typography`, `PageContainer`, `PageHeader`, `Card`
 - **Actions:** `Button`, `AICopilotButton`, `ThemeToggle`
-- **Fields:** `TextInput`, `Select`, `SearchableSelect`, `MultiSelect`, `Textarea`, `SearchInput`, `Checkbox`, `RadioGroup`, `ToggleSwitch`
+- **Fields:** `TextInput`, `FileUpload`, `Select`, `SearchableSelect`, `MultiSelect`, `Textarea`, `SearchInput`, `Checkbox`, `RadioGroup`, `ToggleSwitch`
 - **Status and feedback:** `StatusChip`, `AlertBanner`, `EmptyState`, `ErrorState`, `LoadingSpinner`, `ToastProvider`, `useToast`
 - **Content and navigation:** `DataTable`, `Tabs`, `AppTopBar`, `SideNavigation`
 - **Dialogs:** `ConfirmationDialog`, `Drawer` (modal side panel with Escape, focus trapping, and focus restoration)
@@ -48,6 +48,12 @@ The `date` and `time` inputs can be cleared to `''`; an empty multi-month select
 Time pickers accept `timeFormat={12}` or `{24}` and `minuteStep={15}`, `{5}`, or `{1}`. Selecting an hour on an empty time starts at minute `00`; selecting a minute starts at hour `00`. Typing is allowed in date and time fields. When typed text is invalid, the picker reports an inline error, clears the previously emitted value, and calls `onValidityChange(false)`; it reports `true` when corrected. Forms using `noValidate` must use this callback or equivalent form validation to prevent submitting invalid text. A `name` prop serializes object and array values as JSON in a hidden input.
 
 `TimeRangePicker` accepts `{ start: 'HH:mm', end: 'HH:mm' }`, `onChange`, and the same time-format options. It displays the wall-clock shift length and marks an end time earlier than the start as the next day; equal times are invalid. Validate this rule in the form schema and use `onValidityChange` to track invalid typed input. This calculation has no date or timezone and does not account for daylight-saving transitions.
+
+`FileUpload` is a controlled single-file field: use `Controller` and pass its `field` props, with
+`null` as the initial value. Set `label`, `accept`, `uploadHint`, `description`, and `error` as
+needed. It calls `onChange` with a `File` or `null` and supports selection, drag-and-drop, preview,
+replacement and removal. The form schema must validate file type, size and other requirements;
+`accept` alone does not validate dropped files.
 
 Single-line text inputs, selects, search fields, and file inputs use the shared `--field-height` token (40px). Textareas and choice controls retain sizes appropriate to their content and interaction.
 Use `SearchInput` for search fields; its focus indicator surrounds the entire control.
