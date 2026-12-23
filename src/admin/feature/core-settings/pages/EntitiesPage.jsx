@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useEffect } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
@@ -19,9 +19,11 @@ import { StatusChip } from '@/shared/components/ui/StatusChip';
 import { SetupProgress } from '@/admin/feature/core-settings/components/SetupProgress';
 import {
   operatingStates,
-  organizationUnits,
+  // organizationUnits,
 } from '@/admin/feature/core-settings/data/coreSettingsData';
 import { entitySchema, structureChildSchema } from '@/admin/validations/core-settings/schemas';
+
+import { useOrganizationStructure } from '../hooks/useOrganizationStructure';
 
 const kindByForm = {
   entity: 'Entity',
@@ -144,10 +146,73 @@ function getNodeSummary(node) {
     .join(' · ');
 }
 
+
+
 export default function EntitiesPage() {
-  const [units, setUnits] = useState(organizationUnits);
-  const [selectedId, setSelectedId] = useState('fleet-control');
-  const [expandedNodeIds, setExpandedNodeIds] = useState(() => new Set(['baner', 'operations']));
+  
+  // 1. Call custom hook here
+  const {
+    organizationUnits: apiOrganizationUnits,
+    loading,
+    error,
+    refreshOrganizationStructure,
+  } = useOrganizationStructure();
+
+  const [organizations, setOrganizations] = useState([]);
+
+const [units, setUnits] = useState([]);
+
+const [selectedOrganizationId, setSelectedOrganizationId] = useState(null);
+
+const [selectedId, setSelectedId] = useState(null);
+
+const [expandedNodeIds, setExpandedNodeIds] = useState(
+  () => new Set()
+);
+const selectedOrganization =
+  organizations.find(
+    (company) => company.id === selectedOrganizationId
+  ) ?? null;
+
+const organizationName =
+  selectedOrganization?.name ?? "Select company";
+
+  useEffect(() => {
+  if (!apiOrganizationUnits?.length) {
+    setOrganizations([]);
+    setUnits([]);
+    setSelectedOrganizationId(null);
+    setSelectedId(null);
+    setExpandedNodeIds(new Set());
+    return;
+  }
+
+  // Store all companies
+  setOrganizations(apiOrganizationUnits);
+
+  // Select the first company by default
+  setSelectedOrganizationId(apiOrganizationUnits[0].id);
+
+  // Keep all entities available for existing search/path functions
+  const allEntities = apiOrganizationUnits.flatMap(
+    (company) => company.children ?? []
+  );
+
+  setUnits(allEntities);
+
+  setSelectedId(allEntities[0]?.id ?? null);
+
+  // Expand all company and entity nodes
+  setExpandedNodeIds(
+    new Set(
+      apiOrganizationUnits.flatMap((company) => [
+        String(company.id),
+        ...(company.children ?? []).map((entity) => String(entity.id)),
+      ])
+    )
+  );
+}, [apiOrganizationUnits]);
+
   const [expandedCardId, setExpandedCardId] = useState(null);
   const [search, setSearch] = useState('');
   const [activeDraft, setActiveDraft] = useState(null);
@@ -211,7 +276,13 @@ export default function EntitiesPage() {
 
   const openDraft = (kind, parent, node) => {
     reset(getDefaults(kind, node, parent));
-    setActiveDraft({ kind, parentId: parent?.id ?? null, nodeId: node?.id ?? null, node });
+    setActiveDraft({
+  kind,
+  parentId: parent?.id ?? null,
+  nodeId: node?.id ?? null,
+  organizationId: selectedOrganizationId,
+  node
+});
     setPendingAction(null);
     setNotice('');
     if (node) setSelectedId(node.id);
@@ -337,12 +408,52 @@ export default function EntitiesPage() {
     };
 
     if (originalNode) {
-      setUnits((current) => updateNode(current, originalNode.id, () => savedNode));
-    } else if (activeDraft.kind === 'entity') {
-      setUnits((current) => [...current, savedNode]);
-    } else {
-      setUnits((current) => appendChild(current, activeDraft.parentId, savedNode));
-    }
+  setUnits((current) =>
+    updateNode(current, originalNode.id, () => savedNode)
+  );
+
+  setOrganizations((current) =>
+    updateNode(current, originalNode.id, () => savedNode)
+  );
+
+} else if (activeDraft.kind === "entity") {
+
+  // Add entity under selected company
+  setOrganizations((current) =>
+    current.map((company) =>
+      company.id === activeDraft.organizationId
+        ? {
+            ...company,
+            children: [...(company.children ?? []), savedNode],
+          }
+        : company
+    )
+  );
+
+  setUnits((current) => [...current, savedNode]);
+
+} else {
+  setUnits((current) =>
+    updateNode(current, activeDraft.parentId, (parent) => ({
+      ...parent,
+      children: [...(parent.children ?? []), savedNode],
+    }))
+  );
+
+  setOrganizations((current) =>
+    current.map((company) => ({
+      ...company,
+      children: updateNode(
+        company.children ?? [],
+        activeDraft.parentId,
+        (parent) => ({
+          ...parent,
+          children: [...(parent.children ?? []), savedNode],
+        })
+      ),
+    }))
+  );
+}
     if (!originalNode) setNextPreviewId((current) => current + 1);
 
     const action = pendingAction;
@@ -365,7 +476,14 @@ export default function EntitiesPage() {
     }
   };
 
-  const requestAddEntity = () => requestOpenDraft('entity', null, null);
+  const requestAddEntity = () => {
+  if (!selectedOrganizationId) {
+    setNotice("Please select a company first.");
+    return;
+  }
+
+  requestOpenDraft("entity", null, null);
+};
   const requestAddSubEntity = (entity) => requestOpenDraft('subEntity', entity, null);
   const requestAddCell = (subEntity) => requestOpenDraft('cell', subEntity, null);
 
@@ -748,6 +866,7 @@ export default function EntitiesPage() {
     </div>
   );
 
+
   return (
     <section className="core-page core-page--entity">
       <SetupProgress
@@ -785,23 +904,79 @@ export default function EntitiesPage() {
             placeholder="Search units"
           />
           <div className="core-tree">
-            <div className="core-tree-root">
-              <span className="core-tree-root__disclosure" aria-hidden="true">
-                <span className="core-entity-chevron core-entity-chevron--down" />
-              </span>
-              <span className="core-tree-root__icon" aria-hidden="true">
-                N
-              </span>
-              <strong>Northwind Logistics</strong>
-            </div>
-            {filteredUnits.map(renderEntity)}
-            {activeDraft?.kind === 'entity' && !activeDraft.nodeId ? (
-              <div className="core-tree-group">{renderDraftRow('entity', 'entity:new')}</div>
-            ) : null}
-            {!filteredUnits.length ? (
-              <p className="core-empty-message">No units match your search.</p>
-            ) : null}
+  {organizations.map((company) => {
+    const isCompanyExpanded = expandedNodeIds.has(
+      String(company.id)
+    );
+
+    const companyEntities = (company.children ?? []).filter((entity) => {
+      const matchesNode = (node) =>
+        node.name?.toLowerCase().includes(searchTerm) ||
+        (node.children ?? []).some(matchesNode);
+
+      return !searchTerm || matchesNode(entity);
+    });
+
+    return (
+      <div className="core-organization-group" key={company.id}>
+        {/* Company row */}
+        <div className="core-tree-root">
+          <button
+            type="button"
+            className="core-tree-toggle"
+            aria-label={`${isCompanyExpanded ? "Collapse" : "Expand"} ${company.name}`}
+            onClick={() => toggleExpandedNode(String(company.id))}
+          >
+            <span
+              className={`core-entity-chevron core-entity-chevron--${
+                isCompanyExpanded ? "down" : "right"
+              }`}
+            />
+          </button>
+
+          <button
+            type="button"
+            className={`core-tree-item ${
+              selectedOrganizationId === company.id ? "is-selected" : ""
+            }`}
+            onClick={() => {
+              setSelectedOrganizationId(company.id);
+              setSelectedId(null);
+              setActiveDraft(null);
+              setExpandedCardId(null);
+            }}
+          >
+            <span className="core-tree-root__icon">
+              {company.name?.charAt(0).toUpperCase()}
+            </span>
+            <strong>{company.name}</strong>
+          </button>
+        </div>
+
+        {/* Entities belonging to this company */}
+        {isCompanyExpanded && (
+          <div className="core-tree-nested">
+            {companyEntities.map(renderEntity)}
           </div>
+        )}
+
+        {selectedOrganizationId === company.id &&
+          activeDraft?.kind === "entity" &&
+          !activeDraft.nodeId && (
+            <div className="core-tree-group">
+              {renderDraftRow("entity", "entity:new")}
+            </div>
+          )}
+      </div>
+    );
+  })}
+
+  {!organizations.length && (
+    <p className="core-empty-message">
+      No companies available.
+    </p>
+  )}
+</div>
           <div className="core-legend" aria-label="Structure types">
             <span>
               <i className="core-legend__entity" />
@@ -820,7 +995,7 @@ export default function EntitiesPage() {
 
         <div className="core-entity-workspace">
           <nav className="core-entity-breadcrumb" aria-label="Entity path">
-            <span>Northwind Logistics</span>
+            <span>{organizationName}</span>
             {displayPath.map((node) => (
               <span key={node.id}>
                 <i aria-hidden="true">›</i>

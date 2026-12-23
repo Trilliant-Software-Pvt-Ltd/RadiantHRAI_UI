@@ -63,84 +63,84 @@ export const setupSteps = [
   },
 ];
 
-export const organizationUnits = [
-  {
-    id: 'pimpri',
-    name: 'Pimpri-Chinchwad',
-    kind: 'Entity',
-    code: 'NWL-PCMC',
-    address: 'Office 402, Pentagon Tower, Mumbai-Pune Highway, Maharashtra 411019',
-    children: [
-      {
-        id: 'product-engineering',
-        name: 'Product Engineering',
-        kind: 'Sub-entity',
-        code: 'PCMC-PE',
-        head: 'Asha Rao',
-        children: [
-          {
-            id: 'cloud-ops',
-            name: 'Cloud Ops',
-            kind: 'Cell',
-            code: 'PE-CLOUD',
-            head: 'Rohan Shah',
-          },
-        ],
-      },
-      { id: 'quality-assurance', name: 'Quality Assurance', kind: 'Sub-entity' },
-    ],
-  },
-  {
-    id: 'kharadi',
-    name: 'Kharadi',
-    kind: 'Entity',
-    code: 'NWL-KHD',
-    address: 'Kharadi, Pune, Maharashtra',
-    children: [
-      { id: 'shared-services', name: 'Shared Services', kind: 'Sub-entity' },
-      { id: 'finance-hub', name: 'Finance Hub', kind: 'Sub-entity' },
-    ],
-  },
-  {
-    id: 'hinjewadi',
-    name: 'Hinjewadi',
-    kind: 'Entity',
-    code: 'NWL-HJW',
-    address: 'Hinjewadi, Pune, Maharashtra',
-    children: [{ id: 'sales-west', name: 'Sales West', kind: 'Sub-entity' }],
-  },
-  {
-    id: 'baner',
-    name: 'Baner',
-    kind: 'Entity',
-    code: 'NWL-BNR',
-    address: 'Level 5, Baner Business Bay, Baner Road, Pune, Maharashtra 411045',
-    pinCode: '411045',
-    city: 'Pune',
-    state: 'Maharashtra',
-    stateCode: 'MH',
-    phone: '+91 98220 41567',
-    email: 'baner@northwindlogistics.in',
-    children: [
-      {
-        id: 'operations',
-        name: 'Operations',
-        kind: 'Sub-entity',
-        code: 'BNR-OPS',
-        head: '',
-        children: [
-          {
-            id: 'fleet-control',
-            name: 'Fleet Control',
-            kind: 'Cell',
-            code: 'OPS-FLTCT',
-            head: 'Sameer Joshi',
-          },
-        ],
-      },
-    ],
-  },
-];
+// export const organizationUnits = [
+//   {
+//     id: 'pimpri',
+//     name: 'Pimpri-Chinchwad',
+//     kind: 'Entity',
+//     code: 'NWL-PCMC',
+//     address: 'Office 402, Pentagon Tower, Mumbai-Pune Highway, Maharashtra 411019',
+//     children: [
+//       {
+//         id: 'product-engineering',
+//         name: 'Product Engineering',
+//         kind: 'Sub-entity',
+//         code: 'PCMC-PE',
+//         head: 'Asha Rao',
+//         children: [
+//           {
+//             id: 'cloud-ops',
+//             name: 'Cloud Ops',
+//             kind: 'Cell',
+//             code: 'PE-CLOUD',
+//             head: 'Rohan Shah',
+//           },
+//         ],
+//       },
+//       { id: 'quality-assurance', name: 'Quality Assurance', kind: 'Sub-entity' },
+//     ],
+//   },
+//   {
+//     id: 'kharadi',
+//     name: 'Kharadi',
+//     kind: 'Entity',
+//     code: 'NWL-KHD',
+//     address: 'Kharadi, Pune, Maharashtra',
+//     children: [
+//       { id: 'shared-services', name: 'Shared Services', kind: 'Sub-entity' },
+//       { id: 'finance-hub', name: 'Finance Hub', kind: 'Sub-entity' },
+//     ],
+//   },
+//   {
+//     id: 'hinjewadi',
+//     name: 'Hinjewadi',
+//     kind: 'Entity',
+//     code: 'NWL-HJW',
+//     address: 'Hinjewadi, Pune, Maharashtra',
+//     children: [{ id: 'sales-west', name: 'Sales West', kind: 'Sub-entity' }],
+//   },
+//   {
+//     id: 'baner',
+//     name: 'Baner',
+//     kind: 'Entity',
+//     code: 'NWL-BNR',
+//     address: 'Level 5, Baner Business Bay, Baner Road, Pune, Maharashtra 411045',
+//     pinCode: '411045',
+//     city: 'Pune',
+//     state: 'Maharashtra',
+//     stateCode: 'MH',
+//     phone: '+91 98220 41567',
+//     email: 'baner@northwindlogistics.in',
+//     children: [
+//       {
+//         id: 'operations',
+//         name: 'Operations',
+//         kind: 'Sub-entity',
+//         code: 'BNR-OPS',
+//         head: '',
+//         children: [
+//           {
+//             id: 'fleet-control',
+//             name: 'Fleet Control',
+//             kind: 'Cell',
+//             code: 'OPS-FLTCT',
+//             head: 'Sameer Joshi',
+//           },
+//         ],
+//       },
+//     ],
+//   },
+// ];
 
 export const departments = [
   {
