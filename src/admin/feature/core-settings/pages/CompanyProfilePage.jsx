@@ -1,8 +1,14 @@
-import { Controller, useForm } from 'react-hook-form';
+import { useState } from 'react';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 import { useLocation, useNavigate, useOutletContext } from 'react-router-dom';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { Icon } from '@iconify/react';
+import circleAlert from '@iconify-icons/lucide/circle-alert';
+import circleCheck from '@iconify-icons/lucide/circle-check';
+import lockKeyhole from '@iconify-icons/lucide/lock-keyhole';
 import { Select } from '@/shared/components/forms/Select';
 import { TextInput } from '@/shared/components/forms/TextInput';
+import { FileUpload } from '@/shared/components/forms/FileUpload';
 import { AlertBanner } from '@/shared/components/ui/AlertBanner';
 import { Button } from '@/shared/components/ui/Button';
 import { PageHeader } from '@/shared/components/ui/PageHeader';
@@ -10,7 +16,11 @@ import { useToast } from '@/shared/components/feedback/ToastContext';
 import { SetupProgress } from '@/admin/feature/core-settings/components/SetupProgress';
 import { industryOptions } from '@/admin/feature/core-settings/data/coreSettingsData';
 import { useCreateOrganization } from '@/admin/feature/core-settings/hooks/useCreateOrganization';
-import { companyProfileSchema } from '@/admin/validations/core-settings/schemas';
+import { useCreatedGstinProfile } from '@/admin/feature/core-settings/hooks/useGstinLookup';
+import {
+  companyProfileSchema,
+  gstCompanyProfileSchema,
+} from '@/admin/validations/core-settings/schemas';
 
 const profileSections = [
   'Organization details',
@@ -20,13 +30,36 @@ const profileSections = [
   'Branding',
 ];
 
+const profileFieldSections = {
+  organizationName: ['Organization name', 'Organization details'],
+  shortName: ['Short name', 'Organization details'],
+  industry: ['Industry type', 'Organization details'],
+  phone: ['Phone number', 'Contact and social'],
+  email: ['Email', 'Contact and social'],
+  website: ['Website', 'Contact and social'],
+  addressLine1: ['Address line 1', 'Address'],
+  addressLine2: ['Address line 2', 'Address'],
+  postalCode: ['PIN code', 'Address'],
+  city: ['City', 'Address'],
+  state: ['State', 'Address'],
+  country: ['Country', 'Address'],
+  gstNumber: ['GST number', 'Registration'],
+  pan: ['PAN', 'Registration'],
+  tan: ['TAN', 'Registration'],
+  logo: ['Logo', 'Branding'],
+  stamp: ['Company stamp', 'Branding'],
+};
+
 export default function CompanyProfilePage() {
   const { showToast } = useToast();
   const navigate = useNavigate();
   const { hash, state } = useLocation();
+  const createdProfile = useCreatedGstinProfile();
   const isManualEntry =
     state?.manualEntry === true ||
     window.sessionStorage.getItem('organizationManualEntry') === 'true';
+  const isLockedProfile = Boolean(createdProfile) && !isManualEntry;
+  const [noticeVisible, setNoticeVisible] = useState(true);
   const outletContext = useOutletContext();
   const { create, isPending, error } = useCreateOrganization();
   const activeSection = Math.max(
@@ -37,56 +70,130 @@ export default function CompanyProfilePage() {
     register,
     control,
     handleSubmit,
-    formState: { errors },
+    formState: { errors, dirtyFields, isSubmitted },
   } = useForm({
-    resolver: zodResolver(companyProfileSchema),
-    defaultValues: isManualEntry
+    resolver: zodResolver(isLockedProfile ? gstCompanyProfileSchema : companyProfileSchema),
+    defaultValues: isLockedProfile
       ? {
-          organizationName: '',
-          shortName: '',
-          legalName: '',
+          organizationName: createdProfile.organizationName,
+          shortName: createdProfile.shortName,
+          legalName: createdProfile.legalName,
           managerName: '',
-          industry: '',
-          establishedDate: '',
+          industry: createdProfile.industry,
+          establishedDate: createdProfile.establishedDate,
           phone: '',
           email: '',
           website: '',
-          addressLine1: '',
-          addressLine2: '',
-          postalCode: '',
-          city: '',
-          state: '',
-          country: '',
-          gstNumber: state?.gstNumber ?? '',
-          pan: '',
+          addressLine1: createdProfile.addressLine1,
+          addressLine2: createdProfile.addressLine2,
+          postalCode: createdProfile.postalCode,
+          city: createdProfile.city,
+          state: createdProfile.state,
+          country: createdProfile.country,
+          gstNumber: createdProfile.gstNumber,
+          pan: createdProfile.pan,
           cin: '',
-          tan: '',
+          tan: createdProfile.tan,
+          logo: null,
+          stamp: null,
         }
-      : {
-          organizationName: 'Northwind Logistics',
-          shortName: 'NWL',
-          legalName: 'Northwind Logistics Private Limited',
-          managerName: 'Abhishek Digital',
-          industry: 'information-technology',
-          establishedDate: '2016-01-31',
-          phone: '+91 9876543122',
-          email: 'hr@northwindlogistics.in',
-          website: 'https://northwindlogistics.in',
-          addressLine1: 'Office 402, Pentagon Tower, Mumbai-Pune Highway',
-          addressLine2: 'Near Akurdi Railway Station',
-          postalCode: '411019',
-          city: 'Pimpri-Chinchwad',
-          state: 'Maharashtra',
-          country: 'India',
-          gstNumber: '27ABCDE1234F1Z6',
-          pan: 'AABCT1234F',
-          cin: 'U72900PN2016PTC098765',
-          tan: 'PNET12345C',
-        },
+      : isManualEntry
+        ? {
+            organizationName: '',
+            shortName: '',
+            legalName: '',
+            managerName: '',
+            industry: '',
+            establishedDate: '',
+            phone: '',
+            email: '',
+            website: '',
+            addressLine1: '',
+            addressLine2: '',
+            postalCode: '',
+            city: '',
+            state: '',
+            country: '',
+            gstNumber: state?.gstNumber ?? '',
+            pan: '',
+            cin: '',
+            tan: '',
+          }
+        : {
+            organizationName: 'Northwind Logistics',
+            shortName: 'NWL',
+            legalName: 'Northwind Logistics Private Limited',
+            managerName: 'Abhishek Digital',
+            industry: 'information-technology',
+            establishedDate: '2016-01-31',
+            phone: '+91 9876543122',
+            email: 'hr@northwindlogistics.in',
+            website: 'https://northwindlogistics.in',
+            addressLine1: 'Office 402, Pentagon Tower, Mumbai-Pune Highway',
+            addressLine2: 'Near Akurdi Railway Station',
+            postalCode: '411019',
+            city: 'Pimpri-Chinchwad',
+            state: 'Maharashtra',
+            country: 'India',
+            gstNumber: '27ABCDE1234F1Z6',
+            pan: 'AABCT1234F',
+            cin: 'U72900PN2016PTC098765',
+            tan: 'PNET12345C',
+          },
   });
 
+  const profileValues = useWatch({ control });
+  const completedSections = isLockedProfile
+    ? [
+        ['organizationName', 'shortName', 'legalName', 'industry'].every(
+          (field) => profileValues[field],
+        ),
+        Boolean(profileValues.phone && profileValues.email),
+        ['addressLine1', 'postalCode', 'city', 'state', 'country'].every(
+          (field) => profileValues[field],
+        ),
+        Boolean(profileValues.gstNumber && profileValues.pan),
+        Boolean(profileValues.logo || profileValues.stamp),
+      ]
+    : [];
+  const errorFields = isLockedProfile && isSubmitted ? Object.keys(errors) : [];
+  const dirtyCount = Object.keys(dirtyFields).length;
+  const firstError = errorFields[0];
+  const firstErrorLocation = profileFieldSections[firstError];
+  const errorDescription =
+    errorFields.length === 1 && firstErrorLocation
+      ? firstError === 'email' && profileValues.email?.trim()
+        ? 'Email in Contact and social needs a full address. Nothing has been saved yet.'
+        : `${firstErrorLocation[0]} in ${firstErrorLocation[1]}: ${errors[firstError].message} Nothing has been saved yet.`
+      : 'Please check the highlighted fields. Nothing has been saved yet.';
   const cancel = () => navigate('/core-settings/setup');
+  if (
+    !isManualEntry &&
+    !createdProfile &&
+    window.sessionStorage.getItem('organizationGstCreated') === 'true'
+  ) {
+    return (
+      <div className="core-page core-page--profile">
+        <AlertBanner
+          variant="warning"
+          title="Company profile is unavailable"
+          description="The confirmed details were held in memory and are no longer available. Profile loading and updates are not connected yet."
+        />
+        <Button variant="secondary" onClick={cancel}>
+          Setup overview
+        </Button>
+      </div>
+    );
+  }
   const submit = handleSubmit((values, event) => {
+    if (isLockedProfile) {
+      showToast({
+        type: 'warning',
+        title: 'No changes were saved',
+        description: 'Profile updates are not available yet.',
+      });
+      return;
+    }
     if (isPending) return;
     const destination = event.nativeEvent.submitter?.value;
     const industry = industryOptions.find((option) => option.value === values.industry);
@@ -103,7 +210,11 @@ export default function CompanyProfilePage() {
   });
 
   return (
-    <form className="core-page core-page--profile" onSubmit={submit} noValidate>
+    <form
+      className={`core-page core-page--profile${isLockedProfile ? ' core-page--profile-locked' : ''}`}
+      onSubmit={submit}
+      noValidate
+    >
       <SetupProgress
         step={1}
         icon="▤"
@@ -113,13 +224,22 @@ export default function CompanyProfilePage() {
 
       <div className="core-profile-heading">
         <span className="core-company-logo" aria-hidden="true">
-          NW
+          {isLockedProfile ? (createdProfile.shortName || '').slice(0, 3).toUpperCase() : 'NW'}
         </span>
         <PageHeader
-          title="Organization profile"
-          description="Northwind Logistics · Last saved 8 Dec 2026, 13:40 PM by Abhishek Digital"
+          title={isLockedProfile ? 'Company profile' : 'Organization profile'}
+          description={
+            isLockedProfile
+              ? createdProfile.organizationName
+              : 'Northwind Logistics · Last saved 8 Dec 2026, 13:40 PM by Abhishek Digital'
+          }
           actions={
             <>
+              {isLockedProfile && dirtyCount > 0 ? (
+                <span className="core-profile-unsaved">
+                  {dirtyCount} unsaved {dirtyCount === 1 ? 'change' : 'changes'}
+                </span>
+              ) : null}
               <Button size="small" variant="secondary" onClick={cancel} disabled={isPending}>
                 Cancel
               </Button>
@@ -133,9 +253,15 @@ export default function CompanyProfilePage() {
       <div className="core-profile-layout">
         <nav className="core-profile-tabs" aria-label="Organization profile sections">
           <p>
-            Organization profile
-            <br />
-            sections
+            {isLockedProfile ? (
+              `${completedSections.filter(Boolean).length} of 5 sections complete`
+            ) : (
+              <>
+                Organization profile
+                <br />
+                sections
+              </>
+            )}
           </p>
           {profileSections.map((section, index) => (
             <a
@@ -144,15 +270,54 @@ export default function CompanyProfilePage() {
               className={activeSection === index ? 'is-active' : undefined}
               aria-current={activeSection === index ? 'location' : undefined}
             >
-              <span aria-hidden="true" className={index < 4 ? 'is-complete' : undefined}>
-                {index < 4 ? '✓' : index + 1}
+              <span
+                aria-hidden="true"
+                className={
+                  (isLockedProfile ? completedSections[index] : index < 4)
+                    ? 'is-complete'
+                    : undefined
+                }
+              >
+                {(isLockedProfile ? completedSections[index] : index < 4)
+                  ? '✓'
+                  : isLockedProfile
+                    ? ''
+                    : index + 1}
               </span>
               {section}
             </a>
           ))}
         </nav>
         <div className="core-profile-content">
-          {isManualEntry ? null : (
+          {errorFields.length ? (
+            <AlertBanner
+              variant="error"
+              icon={<Icon icon={circleAlert} />}
+              title={`Fix ${errorFields.length} ${errorFields.length === 1 ? 'field' : 'fields'} to save`}
+              description={errorDescription}
+              className="core-profile-validation-banner"
+            />
+          ) : isLockedProfile && noticeVisible ? (
+            <div className="core-profile-notice core-profile-notice--locked" role="status">
+              <span className="core-profile-notice__icon" aria-hidden="true">
+                i
+              </span>
+              <div>
+                <strong>Verified details are locked</strong>
+                <span>
+                  Organization name, short name, legal name, industry type and registration numbers
+                  are used in payroll and statutory filings, so they can&apos;t be edited here.
+                </span>
+              </div>
+              <button
+                type="button"
+                aria-label="Dismiss locked fields notice"
+                onClick={() => setNoticeVisible(false)}
+              >
+                ×
+              </button>
+            </div>
+          ) : !isLockedProfile && !isManualEntry ? (
             <div className="core-profile-notice" role="status">
               <span className="core-profile-notice__icon" aria-hidden="true">
                 ◆
@@ -168,7 +333,7 @@ export default function CompanyProfilePage() {
                 Undo
               </button>
             </div>
-          )}
+          ) : null}
           {error ? (
             <AlertBanner
               variant="error"
@@ -182,54 +347,97 @@ export default function CompanyProfilePage() {
                 <h2>Organization details</h2>
                 <p>Who you are, as employees and authorities will see it.</p>
               </div>
+              {isLockedProfile ? (
+                <span className="core-profile-lock-badge">
+                  <Icon icon={lockKeyhole} aria-hidden="true" /> 4 fields locked
+                </span>
+              ) : null}
             </header>
             <div className="core-form-grid">
               <TextInput
                 {...register('organizationName')}
                 label="Organization name"
                 required
+                readOnly={isLockedProfile}
+                className={isLockedProfile ? 'core-profile-locked-control' : ''}
                 placeholder="Northwind Logistics"
-                labelSuffix={isManualEntry ? undefined : 'From GST'}
-                hint="Shown on GST and PAN records."
+                labelSuffix={isManualEntry || isLockedProfile ? undefined : 'From GST'}
+                hint={
+                  isLockedProfile
+                    ? 'Shown across your workspace, on payslips and letters.'
+                    : 'Shown on GST and PAN records.'
+                }
                 error={errors.organizationName?.message}
               />
               <TextInput
                 {...register('shortName')}
                 label="Short name"
                 required
+                readOnly={isLockedProfile}
+                className={isLockedProfile ? 'core-profile-locked-control' : ''}
                 placeholder="NWL"
-                labelSuffix={isManualEntry ? undefined : 'From GST'}
-                hint="2 to 50 characters. Used in employee codes."
+                labelSuffix={isManualEntry || isLockedProfile ? undefined : 'From GST'}
+                hint={
+                  isLockedProfile
+                    ? '2 to 10 letters or numbers. Used in employee codes, e.g. NWL-0042.'
+                    : '2 to 50 characters. Used in employee codes.'
+                }
                 error={errors.shortName?.message}
               />
               <TextInput
                 {...register('legalName')}
                 label="Legal name"
+                required={isLockedProfile}
+                readOnly={isLockedProfile}
+                className={isLockedProfile ? 'core-profile-locked-control' : ''}
                 placeholder="Northwind Logistics Private Limited"
                 labelSuffix={isManualEntry ? undefined : 'From GST'}
-                hint="As shown on GST and PAN records."
+                hint={
+                  isLockedProfile
+                    ? 'Exactly as on PAN or the certificate of incorporation.'
+                    : 'As shown on GST and PAN records.'
+                }
               />
               <TextInput
                 {...register('managerName')}
                 label="Owner name"
                 placeholder="Abhishek Digital"
-                hint="Main account holder or authorized signatory."
+                hint={
+                  isLockedProfile
+                    ? 'Founder, director or authorized signatory.'
+                    : 'Main account holder or authorized signatory.'
+                }
               />
-              <Select
-                {...register('industry')}
-                label="Industry type"
-                required
-                options={industryOptions}
-                placeholder="Select an industry"
-                hint="Sets the primary industry for internal teams."
-                labelSuffix={isManualEntry ? undefined : 'From GST'}
-                error={errors.industry?.message}
-              />
+              {isLockedProfile ? (
+                <TextInput
+                  {...register('industry')}
+                  label="Industry type"
+                  required
+                  readOnly
+                  className="core-profile-locked-control"
+                  hint="Sets default leave and attendance templates."
+                />
+              ) : (
+                <Select
+                  {...register('industry')}
+                  label="Industry type"
+                  required
+                  options={industryOptions}
+                  placeholder="Select an industry"
+                  hint="Sets the primary industry for internal teams."
+                  labelSuffix={isManualEntry ? undefined : 'From GST'}
+                  error={errors.industry?.message}
+                />
+              )}
               <TextInput
                 {...register('establishedDate')}
                 label="Established date"
                 type="date"
-                hint="Date of incorporation."
+                hint={
+                  isLockedProfile
+                    ? 'Date of incorporation. Cannot be in the future.'
+                    : 'Date of incorporation.'
+                }
               />
             </div>
           </section>
@@ -238,7 +446,11 @@ export default function CompanyProfilePage() {
             <header className="core-panel__header">
               <div>
                 <h2>Contact and social</h2>
-                <p>How employees and candidates reach the organization.</p>
+                <p>
+                  {isLockedProfile
+                    ? 'How employees and candidates reach the company.'
+                    : 'How employees and candidates reach the organization.'}
+                </p>
               </div>
             </header>
             <div className="core-form-grid">
@@ -246,23 +458,40 @@ export default function CompanyProfilePage() {
                 {...register('phone')}
                 label="Phone number"
                 type="tel"
+                required={isLockedProfile}
                 placeholder="+91"
                 hint="Main office line."
+                error={errors.phone?.message}
               />
               <TextInput
                 {...register('email')}
                 label="Email"
                 type="email"
+                required={isLockedProfile}
                 placeholder="hr@example.com"
-                hint="Official HR or corporate mailbox."
-                error={errors.email?.message}
+                hint={
+                  isLockedProfile && errors.email
+                    ? undefined
+                    : isLockedProfile
+                      ? 'Official address, not a personal inbox.'
+                      : 'Official HR or corporate mailbox.'
+                }
+                error={
+                  isLockedProfile && errors.email ? (
+                    <>
+                      <Icon icon={circleAlert} aria-hidden="true" /> {errors.email.message}
+                    </>
+                  ) : (
+                    errors.email?.message
+                  )
+                }
               />
               <TextInput
                 {...register('website')}
                 label="Website"
                 type="url"
                 placeholder="https://"
-                hint="Use a public URL."
+                hint={isLockedProfile ? undefined : 'Use a public URL.'}
                 error={errors.website?.message}
               />
             </div>
@@ -281,8 +510,12 @@ export default function CompanyProfilePage() {
                 label="Address line 1"
                 required
                 placeholder="Building, street"
-                labelSuffix={isManualEntry ? undefined : 'From GST'}
-                hint="Registered office. Must match GST records."
+                labelSuffix={
+                  isManualEntry || (isLockedProfile && !createdProfile.addressLine1)
+                    ? undefined
+                    : 'From GST'
+                }
+                hint={isLockedProfile ? undefined : 'Registered office. Must match GST records.'}
                 error={errors.addressLine1?.message}
               />
               <TextInput
@@ -297,29 +530,33 @@ export default function CompanyProfilePage() {
                 label="PIN code"
                 required
                 inputMode="numeric"
-                hint="Zip or postal code."
+                hint={isLockedProfile ? 'Enter the PIN code.' : 'Zip or postal code.'}
                 error={errors.postalCode?.message}
               />
               <TextInput
                 {...register('city')}
                 label="City"
                 required
-                hint="Match the registered city."
+                hint={isLockedProfile ? undefined : 'Match the registered city.'}
                 error={errors.city?.message}
               />
               <TextInput
                 {...register('state')}
                 label="State"
                 required
-                labelSuffix={isManualEntry ? undefined : 'From GST'}
-                hint="Match GST state records."
+                labelSuffix={isManualEntry || isLockedProfile ? undefined : 'From GST'}
+                hint={
+                  isLockedProfile
+                    ? 'Drives Professional Tax, LWF and the GST state code.'
+                    : 'Match GST state records.'
+                }
                 error={errors.state?.message}
               />
               <TextInput
                 {...register('country')}
                 label="Country"
                 required
-                hint="Primary operating country."
+                hint={isLockedProfile ? undefined : 'Primary operating country.'}
                 error={errors.country?.message}
               />
             </div>
@@ -331,38 +568,91 @@ export default function CompanyProfilePage() {
                 <h2>Registration</h2>
                 <p>Statutory numbers used in payroll and compliance filings.</p>
               </div>
+              {isLockedProfile ? (
+                <span className="core-profile-lock-badge">
+                  <Icon icon={lockKeyhole} aria-hidden="true" /> Locked
+                </span>
+              ) : null}
             </header>
             <div className="core-form-grid">
               {isManualEntry && !state?.gstNumber ? null : (
                 <TextInput
                   {...register('gstNumber')}
                   label="GST number (GSTIN)"
+                  required={isLockedProfile}
+                  readOnly={isLockedProfile}
+                  className={isLockedProfile ? 'core-profile-locked-control' : ''}
                   placeholder="15-character GSTIN"
-                  labelSuffix={isManualEntry ? undefined : 'From GST'}
-                  hint={isManualEntry ? undefined : 'Verified with GST registry. Active.'}
+                  labelSuffix={isManualEntry || isLockedProfile ? undefined : 'From GST'}
+                  hint={
+                    isLockedProfile ? (
+                      <>
+                        {createdProfile.registrationStatus ? (
+                          <span className="core-profile-verification">
+                            <Icon icon={circleCheck} aria-hidden="true" />
+                            Verified with GST registry · {createdProfile.registrationStatus}
+                          </span>
+                        ) : null}
+                        15 characters. The first 2 digits must match the state.
+                      </>
+                    ) : isManualEntry ? undefined : (
+                      'Verified with GST registry. Active.'
+                    )
+                  }
                   error={errors.gstNumber?.message}
                 />
               )}
               <TextInput
                 {...register('pan')}
                 label="PAN"
+                required={isLockedProfile}
+                readOnly={isLockedProfile}
+                className={isLockedProfile ? 'core-profile-locked-control' : ''}
                 error={errors.pan?.message}
                 placeholder="10-character PAN"
-                labelSuffix={isManualEntry ? undefined : 'From GST'}
-                hint="Permanent Account Number."
+                labelSuffix={isManualEntry || isLockedProfile ? undefined : 'From GST'}
+                hint={
+                  isLockedProfile ? (
+                    <>
+                      {createdProfile.pan &&
+                      createdProfile.gstNumber?.slice(2, 12).toUpperCase() ===
+                        createdProfile.pan.toUpperCase() ? (
+                        <span className="core-profile-verification">
+                          <Icon icon={circleCheck} aria-hidden="true" />
+                          Matches characters 3 to 12 of GSTIN
+                        </span>
+                      ) : null}
+                      10 characters, e.g. ABCDE1234F. Needed for TDS and Form 16.
+                    </>
+                  ) : (
+                    'Permanent Account Number.'
+                  )
+                }
               />
               <TextInput
                 {...register('cin')}
                 label="CIN"
+                readOnly={isLockedProfile}
+                className={isLockedProfile ? 'core-profile-locked-control' : ''}
                 placeholder="Corporate identity number"
-                hint="21 characters. Refer to MCA for exact format."
+                hint={
+                  isLockedProfile
+                    ? '21 characters. Companies only; firms and LLPs can skip it.'
+                    : '21 characters. Refer to MCA for exact format.'
+                }
               />
               <TextInput
                 {...register('tan')}
                 label="TAN"
+                readOnly={isLockedProfile}
+                className={isLockedProfile ? 'core-profile-locked-control' : ''}
                 error={errors.tan?.message}
                 placeholder="Tax deduction account number"
-                hint="10 characters. e.g. ABCD12345C"
+                hint={
+                  isLockedProfile
+                    ? '10 characters, e.g. ABCD12345E. Needed to file TDS returns.'
+                    : '10 characters. e.g. ABCD12345C'
+                }
               />
             </div>
           </section>
@@ -371,60 +661,111 @@ export default function CompanyProfilePage() {
             <header className="core-panel__header">
               <div>
                 <h2>Branding</h2>
-                <p>Used on letters, payslips and employee documents.</p>
+                <p>
+                  {isLockedProfile
+                    ? 'Entities use these unless they upload their own.'
+                    : 'Used on letters, payslips and employee documents.'}
+                </p>
               </div>
             </header>
             <div className="core-branding-grid">
-              <div className="core-logo-preview">
-                <span>Logo</span>
-                <input
-                  {...register('logo')}
-                  className="core-logo-preview__file"
-                  type="file"
-                  accept="image/png,image/jpeg"
-                  aria-label="Upload Logo"
-                />
-                <div className="core-logo-preview__value">
-                  <span className="core-logo-preview__image" aria-hidden="true">
-                    NW
-                  </span>
-                  <span className="core-logo-preview__meta">
-                    <strong>northwind-logo.png</strong>
-                    <small>512 x 512 px · 65 KB</small>
-                    <small>Replace</small>
-                  </span>
-                </div>
-                {errors.logo ? <span className="field__error">{errors.logo.message}</span> : null}
-              </div>
-              <label className="core-upload-field">
-                <span>Organization stamp</span>
-                <input
-                  {...register('stamp')}
-                  type="file"
-                  accept="image/png,image/jpeg"
-                  aria-label="Upload Organization stamp"
-                />
-                <small>PNG or JPG</small>
-                {errors.stamp ? <span className="field__error">{errors.stamp.message}</span> : null}
-              </label>
+              {isLockedProfile ? (
+                <>
+                  <Controller
+                    name="logo"
+                    control={control}
+                    render={({ field }) => (
+                      <FileUpload
+                        {...field}
+                        label="Logo"
+                        accept="image/png,image/jpeg"
+                        uploadHint="PNG or JPG"
+                        description="Square image, at least 200 × 200 px. Shown in the header, payslips and letters."
+                        error={errors.logo?.message}
+                      />
+                    )}
+                  />
+                  <Controller
+                    name="stamp"
+                    control={control}
+                    render={({ field }) => (
+                      <FileUpload
+                        {...field}
+                        label="Company stamp"
+                        accept="image/png"
+                        uploadHint="PNG with a transparent background, up to 1 MB"
+                        description="Printed on offer letters, experience letters and Form 16."
+                        error={errors.stamp?.message}
+                      />
+                    )}
+                  />
+                </>
+              ) : (
+                <>
+                  <div className="core-logo-preview">
+                    <span>Logo</span>
+                    <input
+                      {...register('logo')}
+                      className="core-logo-preview__file"
+                      type="file"
+                      accept="image/png,image/jpeg"
+                      aria-label="Upload Logo"
+                    />
+                    <div className="core-logo-preview__value">
+                      <span className="core-logo-preview__image" aria-hidden="true">
+                        NW
+                      </span>
+                      <span className="core-logo-preview__meta">
+                        <strong>northwind-logo.png</strong>
+                        <small>512 x 512 px · 65 KB</small>
+                        <small>Replace</small>
+                      </span>
+                    </div>
+                    {errors.logo ? (
+                      <span className="field__error">{errors.logo.message}</span>
+                    ) : null}
+                  </div>
+                  <label className="core-upload-field">
+                    <span>Organization stamp</span>
+                    <input
+                      {...register('stamp')}
+                      type="file"
+                      accept="image/png,image/jpeg"
+                      aria-label="Upload Organization stamp"
+                    />
+                    <small>PNG or JPG</small>
+                    {errors.stamp ? (
+                      <span className="field__error">{errors.stamp.message}</span>
+                    ) : null}
+                  </label>
+                </>
+              )}
             </div>
           </section>
           <div className="core-form-footer">
             <Button size="small" variant="secondary" onClick={cancel} disabled={isPending}>
               Cancel
             </Button>
-            <Button
-              size="small"
-              variant="secondary"
-              type="submit"
-              value="setup"
-              disabled={isPending}
-            >
-              Save and go to overview
-            </Button>
-            <Button size="small" type="submit" value="entities" disabled={isPending}>
-              Save and continue to Entities ›
-            </Button>
+            {isLockedProfile ? (
+              <Button size="small" type="submit">
+                Save changes
+              </Button>
+            ) : (
+              <>
+                <Button
+                  size="small"
+                  variant="secondary"
+                  type="submit"
+                  value="setup"
+                  disabled={isPending}
+                >
+                  Save and go to overview
+                </Button>
+                <Button size="small" type="submit" value="entities" disabled={isPending}>
+                  Save and continue to Entities ›
+                </Button>
+              </>
+            )}
           </div>
         </div>
       </div>

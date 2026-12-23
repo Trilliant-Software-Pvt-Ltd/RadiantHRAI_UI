@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { Navigate, useLocation, useNavigate, useOutletContext } from 'react-router-dom';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useQueryClient } from '@tanstack/react-query';
 import { Icon } from '@iconify/react';
 import briefcaseBusiness from '@iconify-icons/lucide/briefcase-business';
 import building2 from '@iconify-icons/lucide/building-2';
@@ -31,6 +32,7 @@ import {
   useGstinLookup,
 } from '@/admin/feature/core-settings/hooks/useGstinLookup';
 import { useAuthStore } from '@/core/auth/authStore';
+import { tenantQueryKey } from '@/core/tenant/queryKeys';
 import SetupOverviewPage from '@/admin/feature/core-settings/pages/SetupOverviewPage';
 
 import { gstinSchema, organizationSchema } from '@/admin/validations/core-settings/schemas';
@@ -310,6 +312,7 @@ export function GstinStepPage() {
 
 export function ConfirmOrganizationPage() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const company = useGstinCompany();
   const { state } = useLocation();
   const { create, isPending, error } = useCreateOrganization();
@@ -356,10 +359,20 @@ export function ConfirmOrganizationPage() {
   const submit = handleSubmit((values) => {
     if (lookupExpired || isPending) return;
     const selected = options.find((option) => option.value === values.industry);
-    create({
+    const confirmedCompany = {
       ...company,
       ...values,
       industry: values.industry === match?.value ? industry : selected.label,
+      legalName: company.organizationName,
+    };
+    create(confirmedCompany, () => {
+      queryClient.setQueryDefaults(tenantQueryKey('created-gst-profile'), { gcTime: Infinity });
+      queryClient.setQueryData(tenantQueryKey('created-gst-profile'), confirmedCompany);
+      window.sessionStorage.setItem('organizationGstCreated', 'true');
+      navigate('/core-settings/organization/done', {
+        replace: true,
+        state: { created: true },
+      });
     });
   });
 

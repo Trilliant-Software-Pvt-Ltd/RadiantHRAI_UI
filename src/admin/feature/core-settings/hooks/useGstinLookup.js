@@ -19,7 +19,10 @@ export function useGstinLookup(gstin) {
   function confirm() {
     if (!company) return;
     window.sessionStorage.removeItem('organizationManualEntry');
-    client.setQueryData(tenantQueryKey('gst-company', [key]), company);
+    client.setQueryData(tenantQueryKey('gst-company', [key]), {
+      ...company,
+      gstNumber: company.gstNumber || gstin,
+    });
     navigate('/core-settings/organization/confirm', { state: { lookupKey: key } });
   }
 
@@ -31,5 +34,13 @@ export function useGstinCompany() {
   return useQuery({
     queryKey: tenantQueryKey('gst-company', [state?.lookupKey]),
     queryFn: skipToken,
+  }).data;
+}
+
+export function useCreatedGstinProfile() {
+  return useQuery({
+    queryKey: tenantQueryKey('created-gst-profile'),
+    queryFn: skipToken,
+    gcTime: Infinity,
   }).data;
 }

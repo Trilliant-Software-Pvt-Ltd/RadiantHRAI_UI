@@ -47,6 +47,9 @@ describe('GST company lookup', () => {
   afterEach(() => {
     cleanup();
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+    window.sessionStorage.removeItem('organizationManualEntry');
+    window.sessionStorage.removeItem('organizationGstCreated');
   });
 
   function renderLookup(value = '27abcde1234f1z5') {
@@ -200,6 +203,166 @@ describe('GST company lookup', () => {
     expect(post).toHaveBeenCalledTimes(1);
   });
 
+  it('shows confirmed GST details with only the specified fields locked after creation', async () => {
+    const user = userEvent.setup();
+    const NativeURL = globalThis.URL;
+    vi.stubGlobal(
+      'URL',
+      class extends NativeURL {
+        static createObjectURL() {
+          return 'blob:profile-image';
+        }
+        static revokeObjectURL() {}
+      },
+    );
+    vi.stubGlobal(
+      'Image',
+      class {
+        naturalWidth = 512;
+        naturalHeight = 512;
+        set src(value) {
+          if (value) queueMicrotask(() => this.onload());
+        }
+      },
+    );
+    vi.spyOn(apiClient, 'get').mockResolvedValue({
+      data: {
+        RDHR0000IName: 'Legal Example Ltd',
+        ShortName: 'EX',
+        IndustryType: 'Manufacturing',
+        AddressLine1: 'Example Road',
+        City: 'Pune',
+        State: 'Maharashtra',
+        Country: 'India',
+        PostalCode: '411001',
+        PAN: 'ABCDE1234F',
+        GSTRegistrationStatus: 'Active',
+      },
+    });
+    const post = vi.spyOn(apiClient, 'post').mockResolvedValue({ data: { Icon: 'success' } });
+    render(
+      <QueryClientProvider client={createQueryClient()}>
+        <MemoryRouter initialEntries={['/core-settings/organization/gstin']}>
+          <Routes>
+            <Route path="/core-settings/organization/gstin" element={<GstinStepPage />} />
+            <Route
+              path="/core-settings/organization/confirm"
+              element={<ConfirmOrganizationPage />}
+            />
+            <Route
+              path="/core-settings/organization/done"
+              element={<Link to="/core-settings/company-profile">Open profile</Link>}
+            />
+            <Route path="/core-settings/company-profile" element={<CompanyProfilePage />} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    fireEvent.change(screen.getByLabelText(/GST number/), {
+      target: { value: '27ABCDE1234F1Z5' },
+    });
+    await screen.findByText(/^Found:/);
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    fireEvent.change(await screen.findByLabelText(/Organization name/), {
+      target: { value: 'Trading Example' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Create organization' }));
+    fireEvent.click(await screen.findByRole('link', { name: 'Open profile' }));
+
+    expect(screen.getByRole('heading', { name: 'Company profile' })).toBeVisible();
+    expect(screen.getByLabelText(/Organization name/)).toHaveValue('Trading Example');
+    expect(screen.getByLabelText(/Legal name/)).toHaveValue('Legal Example Ltd');
+    expect(screen.getByLabelText(/GST number/)).toHaveValue('27ABCDE1234F1Z5');
+    expect(screen.getByText('Verified with GST registry · Active')).toBeVisible();
+    expect(screen.getByText('Matches characters 3 to 12 of GSTIN')).toBeVisible();
+    for (const label of [
+      /Organization name/,
+      /Short name/,
+      /Legal name/,
+      /Industry type/,
+      /GST number/,
+      /^PAN/,
+      /^CIN/,
+      /^TAN/,
+    ]) {
+      expect(screen.getByLabelText(label)).toHaveAttribute('readonly');
+    }
+    for (const label of [
+      /Owner name/,
+      /Established date/,
+      /Phone number/,
+      /^Email/,
+      /Website/,
+      /Address line 1/,
+      /City/,
+      /^State/,
+      /^Country/,
+    ]) {
+      expect(screen.getByLabelText(label)).not.toHaveAttribute('readonly');
+    }
+    expect(screen.queryByLabelText(/LinkedIn|Instagram/i)).not.toBeInTheDocument();
+    expect(
+      screen.getAllByRole('button', { name: 'Save changes' }).every((button) => !button.disabled),
+    ).toBe(true);
+    expect(screen.queryByText('Profile changes cannot be saved yet')).not.toBeInTheDocument();
+    await user.upload(
+      screen.getByLabelText('Upload Logo'),
+      new File(['logo'], 'example.png', { type: 'image/png' }),
+    );
+    expect(screen.getByText('example.png')).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Remove Logo' }));
+    expect(screen.queryByText('example.png')).not.toBeInTheDocument();
+    await user.upload(
+      screen.getByLabelText('Upload Company stamp'),
+      new File(['stamp'], 'stamp.png', { type: 'image/png' }),
+    );
+    expect(screen.getByText('stamp.png')).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Remove Company stamp' }));
+    await user.type(screen.getByLabelText(/Phone number/), '9876501234');
+    await user.type(screen.getByLabelText(/^Email/), 'hr@northwindlogistics');
+    expect(screen.getByText('2 unsaved changes')).toBeVisible();
+    await user.click(screen.getAllByRole('button', { name: 'Save changes' })[0]);
+    expect(await screen.findByText('Fix 1 field to save')).toBeVisible();
+    expect(
+      screen.getByText(
+        'Email in Contact and social needs a full address. Nothing has been saved yet.',
+      ),
+    ).toBeVisible();
+    expect(screen.getByLabelText(/^Email/)).toHaveAttribute('aria-invalid', 'true');
+    expect(
+      screen.getByText('Enter a full email address, e.g. hr@northwindlogistics.in.'),
+    ).toBeVisible();
+    expect(post).toHaveBeenCalledTimes(1);
+    await user.clear(screen.getByLabelText(/PIN code/));
+    await user.click(screen.getAllByRole('button', { name: 'Save changes' })[1]);
+    expect(await screen.findByText('Fix 2 fields to save')).toBeVisible();
+    await user.type(screen.getByLabelText(/PIN code/), '411001');
+    await user.clear(screen.getByLabelText(/^Email/));
+    await user.type(screen.getByLabelText(/^Email/), 'hr@example.test');
+    await waitFor(() =>
+      expect(screen.queryByText(/Fix \d+ fields? to save/)).not.toBeInTheDocument(),
+    );
+    await user.click(screen.getAllByRole('button', { name: 'Save changes' })[0]);
+    expect(await screen.findByText('No changes were saved')).toBeVisible();
+    expect(post).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss locked fields notice' }));
+    expect(screen.queryByText('Verified details are locked')).not.toBeInTheDocument();
+  });
+
+  it('does not show sample data or create another organization when session details are lost', () => {
+    window.sessionStorage.setItem('organizationGstCreated', 'true');
+    render(
+      <QueryClientProvider client={createQueryClient()}>
+        <MemoryRouter initialEntries={['/core-settings/company-profile']}>
+          <CompanyProfilePage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    expect(screen.getByText('Company profile is unavailable')).toBeVisible();
+    expect(screen.queryByLabelText(/Organization name/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Save changes' })).not.toBeInTheDocument();
+  });
+
   it('rejects a mismatched GSTIN and still allows blank manual entry', async () => {
     vi.spyOn(apiClient, 'get').mockResolvedValue({
       data: { RDHR0000IName: 'Wrong Company', GSTNumber: '27ABCDE1234F1Z6' },
@@ -239,7 +402,10 @@ describe('Core Settings screens', () => {
         <MemoryRouter initialEntries={['/core-settings/company-profile']}>
           <Routes>
             <Route element={<CoreSettingsLayout />}>
-              <Route path="/core-settings/company-profile" element={<h1>Organization profile</h1>} />
+              <Route
+                path="/core-settings/company-profile"
+                element={<h1>Organization profile</h1>}
+              />
               <Route
                 path="/core-settings/first-login"
                 element={<Link to="/core-settings/company-profile">Back to profile</Link>}

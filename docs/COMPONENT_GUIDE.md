@@ -6,7 +6,7 @@ Business-independent UI belongs in `src/shared/components`. Shared components mu
 
 - **Typography and layout:** `Typography`, `PageContainer`, `PageHeader`, `Card`
 - **Actions:** `Button`, `AICopilotButton`, `ThemeToggle`
-- **Fields:** `TextInput`, `Select`, `SearchableSelect`, `MultiSelect`, `Textarea`, `SearchInput`, `Checkbox`, `RadioGroup`, `ToggleSwitch`
+- **Fields:** `TextInput`, `FileUpload`, `Select`, `SearchableSelect`, `MultiSelect`, `Textarea`, `SearchInput`, `Checkbox`, `RadioGroup`, `ToggleSwitch`
 - **Status and feedback:** `StatusChip`, `AlertBanner`, `EmptyState`, `ErrorState`, `LoadingSpinner`, `ToastProvider`, `useToast`
 - **Content and navigation:** `DataTable`, `Tabs`, `AppTopBar`, `SideNavigation`
 - **Dialogs:** `ConfirmationDialog`, `Drawer` (modal side panel with Escape, focus trapping, and focus restoration)
@@ -30,6 +30,12 @@ Shared motion durations, easing, and variants live in `src/shared/components/ani
 For forms, use React Hook Form with Zod. Use `Controller` for controlled shared controls such as `RadioGroup`; pass field-level errors to the component's `error` prop. Do not embed backend field names in the shared layer.
 
 Use `Select` for searchable single-value fields and `MultiSelect` from `forms/AdvancedSelect` for multiple values. Both are controlled; use `Controller` with React Hook Form and pass its `field` props. They take `options` with `{ value, label, disabled? }` and call `onChange` with the selected value or array of values. `MultiSelect` shows up to `maxVisible` tags (default 3); select-all and clear-all leave disabled selections unchanged. `Select` filters labels locally unless `onSearchChange` is supplied, in which case the caller owns filtering and can provide `loading`, `loadingMessage`, and `noResultsMessage`. Supply `selectedOption` when remote results may omit the selected value; options may also include a `description`. Fetching and validation remain the caller's responsibility.
+
+`FileUpload` is a controlled single-file field: use `Controller` and pass its `field` props, with
+`null` as the initial value. Set `label`, `accept`, `uploadHint`, `description`, and `error` as
+needed. It calls `onChange` with a `File` or `null` and supports selection, drag-and-drop, preview,
+replacement and removal. The form schema must validate file type, size and other requirements;
+`accept` alone does not validate dropped files.
 
 Single-line text inputs, selects, search fields, and file inputs use the shared `--field-height` token (40px). Textareas and choice controls retain sizes appropriate to their content and interaction.
 Use `SearchInput` for search fields; its focus indicator surrounds the entire control.
