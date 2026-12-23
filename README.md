@@ -23,6 +23,8 @@ The existing Azure DevOps and IIS deployment configuration is preserved. Backend
 3. Run `npm run dev`; `.env.development` supplies the public development gateway by default.
 4. Override values in `.env.local` only when needed.
 
+Open `http://localhost:5173` in Chrome or Edge. During `npm run dev`, Vite proxies same-origin `/api/` requests on loopback to the configured HTTPS gateway. Restart Vite after changing gateway settings. In DevTools, the session check should use `http://localhost:5173/api/auth/session` and return `401` before login or `200` after a signed-in reload. The proxy does not change production builds or relax the gateway's CORS policy.
+
 The gateway login is opt-in via `VITE_LOGIN_ENABLED=true`, with `VITE_API_BASE_URL` set to the gateway's `/api` base URL. The current development login uses client `ai` and temporary source `1`. Deploy Auth and Gateway before the UI. Serve the UI and gateway over same-site HTTPS and add the exact UI origin to Gateway `SessionOrigins`. Point Microsoft login at the same gateway's `/api/auth`. A localhost UI calling a remote gateway is cross-site and cannot restore a Strict cookie. See [session contracts](docs/BACKEND_CONTRACTS.md#browser-sessions). MFA is not integrated.
 
 Sign in uses the backend-validated username/password login. After successful authentication,

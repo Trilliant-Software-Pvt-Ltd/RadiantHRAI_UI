@@ -1,14 +1,25 @@
 const value = (key, fallback = '') => import.meta.env[key] ?? fallback;
+const gateway = value('VITE_API_BASE_URL_LOGIN') || value('VITE_API_BASE_URL');
+const microsoftBase = value('VITE_API_BASE_URL_MICROSOFT');
+const localProxy =
+  import.meta.env.DEV &&
+  import.meta.env.MODE === 'development' &&
+  ['localhost', '127.0.0.1'].includes(window.location.hostname) &&
+  gateway.startsWith('https://');
+const apiBaseUrl = localProxy ? `${window.location.origin}/api` : gateway;
 
 export const env = Object.freeze({
   appName: value('VITE_APP_NAME', 'RadiantHRAI'),
-  apiBaseUrl: value('VITE_API_BASE_URL_LOGIN') || value('VITE_API_BASE_URL', ''),
+  apiBaseUrl,
   loginEnabled: value('VITE_LOGIN_ENABLED', 'false') === 'true',
   microsoftSsoEnabled: value('VITE_MICROSOFT_SSO_ENABLED', 'false') === 'true',
   microsoftClientId: value('VITE_MICROSOFT_CLIENT_ID', ''),
   microsoftAuthority: value('VITE_MICROSOFT_AUTHORITY', ''),
   microsoftRedirectUri: value('VITE_MICROSOFT_REDIRECT_URI', ''),
-  microsoftApiBaseUrl: value('VITE_API_BASE_URL_MICROSOFT', ''),
+  microsoftApiBaseUrl:
+    localProxy && microsoftBase.replace(/\/+$/, '') === `${gateway.replace(/\/+$/, '')}/auth`
+      ? `${apiBaseUrl}/auth`
+      : microsoftBase,
   microsoftApiScope: value('VITE_MICROSOFT_API_SCOPE') || value('VITE_MICROSOFT_SCOPE', ''),
   microsoftLicenseKey: value('VITE_MICROSOFT_LICENSE_KEY') || value('VITE_CLIENT_ID', ''),
   signalRHubUrl: value('VITE_SIGNALR_HUB_URL', ''),
