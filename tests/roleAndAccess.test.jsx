@@ -75,10 +75,8 @@ describe('role and access preview', () => {
   it('filters roles by status using the shared select', async () => {
     const user = userEvent.setup();
     renderPreview();
-    await user.selectOptions(
-      screen.getByRole('combobox', { name: 'Filter roles by status' }),
-      'inactive',
-    );
+    await user.click(screen.getByRole('combobox', { name: 'Filter roles by status' }));
+    await user.click(screen.getByRole('option', { name: 'Inactive' }));
     expect(screen.getByRole('button', { name: /^HR Executive/ })).toBeVisible();
     expect(screen.queryByRole('button', { name: /^HR Manager/ })).not.toBeInTheDocument();
   });

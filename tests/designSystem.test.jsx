@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { Drawer } from '@/shared/components/dialogs/Drawer';
 import { Checkbox } from '@/shared/components/forms/Checkbox';
 import { RadioGroup } from '@/shared/components/forms/RadioGroup';
+import { Select } from '@/shared/components/forms/Select';
 import { MultiSelect, SearchableSelect } from '@/shared/components/forms/AdvancedSelect';
 import { TextInput } from '@/shared/components/forms/TextInput';
 import { ToggleSwitch } from '@/shared/components/forms/ToggleSwitch';
@@ -183,6 +184,67 @@ describe('shared design-system components', () => {
     await user.click(screen.getByRole('option', { name: 'Priya' }));
     await user.click(screen.getByRole('button', { name: 'Save' }));
     expect(onSubmit).toHaveBeenCalledWith({ manager: 'priya' }, expect.anything());
+  });
+
+  it('uses the shared custom select with form validation, submission, and clearing', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    function Example() {
+      const {
+        control,
+        handleSubmit,
+        formState: { errors },
+      } = useForm({ defaultValues: { industry: '' } });
+      return (
+        <form onSubmit={handleSubmit(onSubmit)}>
+          <Controller
+            name="industry"
+            control={control}
+            rules={{ required: 'Select an industry.' }}
+            render={({ field }) => (
+              <Select
+                {...field}
+                label="Industry"
+                labelSuffix="From GST"
+                placeholder="Select an industry"
+                error={errors.industry?.message}
+                options={[
+                  { value: 'manufacturing', label: 'Manufacturing' },
+                  { value: 'disabled', label: 'Unavailable', disabled: true },
+                ]}
+              />
+            )}
+          />
+          <button type="submit">Save industry</button>
+        </form>
+      );
+    }
+
+    render(<Example />);
+    await user.click(screen.getByRole('button', { name: 'Save industry' }));
+    const select = screen.getByRole('combobox', { name: /Industry/ });
+    expect(select).toHaveAccessibleDescription('Select an industry.');
+    expect(select).toHaveTextContent('Select an industry');
+    await user.click(select);
+    expect(screen.getByRole('option', { name: 'Unavailable' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+    await user.click(screen.getByRole('option', { name: 'Manufacturing' }));
+    expect(select).toHaveTextContent('Manufacturing');
+    await user.click(screen.getByRole('button', { name: 'Save industry' }));
+    expect(onSubmit).toHaveBeenCalledWith({ industry: 'manufacturing' }, expect.anything());
+    await user.click(select);
+    await user.click(screen.getByRole('option', { name: 'Select an industry' }));
+    expect(select).toHaveTextContent('Select an industry');
+  });
+
+  it('shows no results for remote searches without retaining the placeholder option', async () => {
+    const user = userEvent.setup();
+    render(<Select label="Remote industry" onSearchChange={vi.fn()} options={[]} />);
+    await user.click(screen.getByRole('combobox', { name: 'Remote industry' }));
+    await user.type(screen.getByRole('combobox', { name: 'Search Remote industry' }), 'unknown');
+    expect(screen.getByRole('status')).toHaveTextContent('No matches found.');
   });
 
   it('selects, removes and clears enabled multi-select options without changing disabled values', async () => {

@@ -402,11 +402,23 @@ export default function CompanyProfilePage() {
                 {...register('managerName')}
                 label="Owner name"
                 placeholder="Abhishek Digital"
-                hint={
-                  isLockedProfile
-                    ? 'Founder, director or authorized signatory.'
-                    : 'Main account holder or authorized signatory.'
-                }
+                hint="Main account holder or authorized signatory."
+              />
+              <Controller
+                name="industry"
+                control={control}
+                render={({ field }) => (
+                  <Select
+                    {...field}
+                    label="Industry type"
+                    required
+                    options={industryOptions}
+                    placeholder="Select an industry"
+                    hint="Sets the primary industry for internal teams."
+                    labelSuffix={isManualEntry ? undefined : 'From GST'}
+                    error={errors.industry?.message}
+                  />
+                )}
               />
               {isLockedProfile ? (
                 <TextInput

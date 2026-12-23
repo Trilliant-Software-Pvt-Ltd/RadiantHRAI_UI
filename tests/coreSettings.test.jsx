@@ -40,7 +40,8 @@ function render(ui) {
 }
 
 async function selectIndustry(user, option) {
-  await user.selectOptions(screen.getByRole('combobox', { name: /Industry type/ }), option);
+  await user.click(screen.getByRole('combobox', { name: /Industry type/ }));
+  await user.click(screen.getByRole('option', { name: option }));
 }
 
 describe('GST company lookup', () => {

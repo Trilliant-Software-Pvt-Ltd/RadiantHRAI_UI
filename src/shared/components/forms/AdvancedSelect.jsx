@@ -54,7 +54,7 @@ function FieldText({ id, hint, error }) {
   );
 }
 
-function FieldLabel({ id, label, required }) {
+function FieldLabel({ id, label, required, labelSuffix }) {
   return label ? (
     <label className="field__label" htmlFor={id}>
       {label}
@@ -67,6 +67,7 @@ function FieldLabel({ id, label, required }) {
           <span className="sr-only"> required</span>
         </>
       ) : null}
+      {labelSuffix ? <span className="field__label-suffix">{labelSuffix}</span> : null}
     </label>
   ) : null;
 }
@@ -111,6 +112,9 @@ export const SearchableSelect = forwardRef(function SearchableSelect(
     required = false,
     hint,
     error,
+    labelSuffix,
+    name,
+    className = '',
     'aria-label': ariaLabel,
     'aria-describedby': describedBy,
   },
@@ -128,9 +132,10 @@ export const SearchableSelect = forwardRef(function SearchableSelect(
   const selected =
     options.find((option) => option.value === value) ||
     (selectedOption?.value === value ? selectedOption : undefined);
+  const available = options.filter((option) => !option.isPlaceholder || !query.trim());
   const filtered = onSearchChange
-    ? options
-    : options.filter((option) => option.label.toLowerCase().includes(query.trim().toLowerCase()));
+    ? available
+    : available.filter((option) => option.label.toLowerCase().includes(query.trim().toLowerCase()));
   const enabled = filtered.filter((option) => !option.disabled);
   const active = enabled[activeIndex];
   const activeOptionIndex = active ? filtered.indexOf(active) : -1;
@@ -190,14 +195,15 @@ export const SearchableSelect = forwardRef(function SearchableSelect(
 
   return (
     <div className="field">
-      <FieldLabel id={id} label={label} required={required} />
+      <FieldLabel id={id} label={label} required={required} labelSuffix={labelSuffix} />
+      {name ? <input type="hidden" name={name} value={value ?? ''} disabled={disabled} /> : null}
       <div className="advanced-select" ref={rootRef} onBlur={handleBlur} onKeyDown={handleKeyDown}>
         <button
           ref={(element) => setRefs(element, triggerRef, ref)}
           id={id}
           type="button"
           role="combobox"
-          className="field__control advanced-select__trigger"
+          className={`field__control advanced-select__trigger ${className}`.trim()}
           disabled={disabled}
           aria-label={ariaLabel}
           aria-haspopup="listbox"
@@ -214,7 +220,11 @@ export const SearchableSelect = forwardRef(function SearchableSelect(
             setOpen(!open);
           }}
         >
-          <span className={!selected ? 'advanced-select__placeholder' : undefined}>
+          <span
+            className={
+              !selected || selected.isPlaceholder ? 'advanced-select__placeholder' : undefined
+            }
+          >
             {selected?.label ?? (value !== '' && value != null ? String(value) : placeholder)}
           </span>
           <Chevron open={open} />

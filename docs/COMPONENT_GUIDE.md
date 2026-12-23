@@ -25,11 +25,29 @@ The account menu's appearance page also provides locally saved contrast and redu
 
 ## Motion
 
-Shared motion durations, easing, and variants live in `src/shared/components/animations`. Use `PresenceSurface` inside `AnimatePresence` for app-controlled surfaces that need an exit; it makes exiting content inert and non-interactive. Drawers, dialogs, and menus use the one-second overlay duration in both directions. `PageTransition` animates route changes without delaying navigation or retaining the previous screen. Both the system reduced-motion preference and the appearance setting disable motion, including when either changes at runtime. Date-picker popups remain browser-controlled.
+Shared motion durations, easing, and variants live in `src/shared/components/animations`. Use `PresenceSurface` inside `AnimatePresence` for app-controlled surfaces that need an exit; it makes exiting content inert and non-interactive. Drawers, dialogs, and menus use the one-second overlay duration in both directions. `PageTransition` animates route changes without delaying navigation or retaining the previous screen. Both the system reduced-motion preference and the appearance setting disable motion, including when either changes at runtime. Native date inputs remain browser-controlled.
 
 For forms, use React Hook Form with Zod. Use `Controller` for controlled shared controls such as `RadioGroup`; pass field-level errors to the component's `error` prop. Do not embed backend field names in the shared layer.
 
-Use `Select` for searchable single-value fields and `MultiSelect` from `forms/AdvancedSelect` for multiple values. Both are controlled; use `Controller` with React Hook Form and pass its `field` props. They take `options` with `{ value, label, disabled? }` and call `onChange` with the selected value or array of values. `MultiSelect` shows up to `maxVisible` tags (default 3); select-all and clear-all leave disabled selections unchanged. `Select` filters labels locally unless `onSearchChange` is supplied, in which case the caller owns filtering and can provide `loading`, `loadingMessage`, and `noResultsMessage`. Supply `selectedOption` when remote results may omit the selected value; options may also include a `description`. Fetching and validation remain the caller's responsibility.
+Use `Select` for searchable single-value fields and `MultiSelect` from `forms/AdvancedSelect` for multiple values. Both are controlled; use `Controller` with React Hook Form and pass its `field` props, rather than using `register` directly. They take `options` with `{ value, label, disabled? }` and call `onChange` with the selected value or array of values, not a browser change event. `MultiSelect` shows up to `maxVisible` tags (default 3); select-all and clear-all leave disabled selections unchanged. `Select` filters labels locally unless `onSearchChange` is supplied, in which case the caller owns filtering and can provide `loading`, `loadingMessage`, and `noResultsMessage`. Supply `selectedOption` when remote results may omit the selected value; options may also include a `description`. Fetching and validation remain the caller's responsibility.
+
+`CalendarPicker` and `TimeRangePicker` from `forms/CalendarPicker` are controlled and can be used with React Hook Form's `Controller`. Pass `value`, `onChange`, a `label` (or `aria-label`), and optionally `error`, `hint`, `disabled`, and `required`. No existing date fields are changed automatically.
+
+| CalendarPicker mode | Value passed to `onChange`                            |
+| ------------------- | ----------------------------------------------------- |
+| `date` (default)    | `YYYY-MM-DD`                                          |
+| `date-range`        | `{ start: 'YYYY-MM-DD', end: 'YYYY-MM-DD' }`          |
+| `month`, `payroll`  | `YYYY-MM`                                             |
+| `multi-month`       | Array of `YYYY-MM` strings                            |
+| `year`              | Four-digit year string                                |
+| `time`              | `HH:mm`                                               |
+| `date-time`         | Local `YYYY-MM-DDTHH:mm`, without timezone conversion |
+
+The `date` and `time` inputs can be cleared to `''`; an empty multi-month selection is `[]`. `min` and `max` are inclusive `YYYY-MM-DD` bounds. `isDateDisabled(date)` can disable individual days, and `holidays` is an array of ISO dates used for markers and range counts. Payroll uses an April–March financial year and requires `getPayrollMonthStatus(month)` to return `open`, `closed`, or `future` for every displayed month; closed and future periods cannot be selected. Supply these business rules from the calling feature.
+
+Time pickers accept `timeFormat={12}` or `{24}` and `minuteStep={15}`, `{5}`, or `{1}`. Selecting an hour on an empty time starts at minute `00`; selecting a minute starts at hour `00`. Typing is allowed in date and time fields. When typed text is invalid, the picker reports an inline error, clears the previously emitted value, and calls `onValidityChange(false)`; it reports `true` when corrected. Forms using `noValidate` must use this callback or equivalent form validation to prevent submitting invalid text. A `name` prop serializes object and array values as JSON in a hidden input.
+
+`TimeRangePicker` accepts `{ start: 'HH:mm', end: 'HH:mm' }`, `onChange`, and the same time-format options. It displays the wall-clock shift length and marks an end time earlier than the start as the next day; equal times are invalid. Validate this rule in the form schema and use `onValidityChange` to track invalid typed input. This calculation has no date or timezone and does not account for daylight-saving transitions.
 
 `FileUpload` is a controlled single-file field: use `Controller` and pass its `field` props, with
 `null` as the initial value. Set `label`, `accept`, `uploadHint`, `description`, and `error` as
