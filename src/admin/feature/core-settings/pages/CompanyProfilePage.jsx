@@ -118,6 +118,8 @@ export default function CompanyProfilePage() {
             pan: '',
             cin: '',
             tan: '',
+            logo: null,
+            stamp: null,
           }
         : {
             organizationName: 'Northwind Logistics',
@@ -139,6 +141,8 @@ export default function CompanyProfilePage() {
             pan: 'AABCT1234F',
             cin: 'U72900PN2016PTC098765',
             tan: 'PNET12345C',
+            logo: null,
+            stamp: null,
           },
   });
 
@@ -681,77 +685,42 @@ export default function CompanyProfilePage() {
               </div>
             </header>
             <div className="core-branding-grid">
-              {isLockedProfile ? (
-                <>
-                  <Controller
-                    name="logo"
-                    control={control}
-                    render={({ field }) => (
-                      <FileUpload
-                        {...field}
-                        label="Logo"
-                        accept="image/png,image/jpeg"
-                        uploadHint="PNG or JPG"
-                        description="Square image, at least 200 × 200 px. Shown in the header, payslips and letters."
-                        error={errors.logo?.message}
-                      />
-                    )}
+              <Controller
+                name="logo"
+                control={control}
+                render={({ field }) => (
+                  <FileUpload
+                    {...field}
+                    label="Logo"
+                    accept="image/png,image/jpeg"
+                    uploadHint="PNG or JPG"
+                    description={
+                      isLockedProfile
+                        ? 'Square image, at least 200 × 200 px. Shown in the header, payslips and letters.'
+                        : 'Shown in the header, payslips and letters.'
+                    }
+                    error={errors.logo?.message}
                   />
-                  <Controller
-                    name="stamp"
-                    control={control}
-                    render={({ field }) => (
-                      <FileUpload
-                        {...field}
-                        label="Company stamp"
-                        accept="image/png"
-                        uploadHint="PNG with a transparent background, up to 1 MB"
-                        description="Printed on offer letters, experience letters and Form 16."
-                        error={errors.stamp?.message}
-                      />
-                    )}
+                )}
+              />
+              <Controller
+                name="stamp"
+                control={control}
+                render={({ field }) => (
+                  <FileUpload
+                    {...field}
+                    label="Company stamp"
+                    accept={isLockedProfile ? 'image/png' : 'image/png,image/jpeg'}
+                    uploadHint={
+                      isLockedProfile
+                        ? 'PNG with a transparent background, up to 1 MB'
+                        : 'PNG or JPG'
+                    }
+                    description="Printed on offer letters, experience letters and Form 16."
+                    error={errors.stamp?.message}
                   />
-                </>
-              ) : (
-                <>
-                  <div className="core-logo-preview">
-                    <span>Logo</span>
-                    <input
-                      {...register('logo')}
-                      className="core-logo-preview__file"
-                      type="file"
-                      accept="image/png,image/jpeg"
-                      aria-label="Upload Logo"
-                    />
-                    <div className="core-logo-preview__value">
-                      <span className="core-logo-preview__image" aria-hidden="true">
-                        NW
-                      </span>
-                      <span className="core-logo-preview__meta">
-                        <strong>northwind-logo.png</strong>
-                        <small>512 x 512 px · 65 KB</small>
-                        <small>Replace</small>
-                      </span>
-                    </div>
-                    {errors.logo ? (
-                      <span className="field__error">{errors.logo.message}</span>
-                    ) : null}
-                  </div>
-                  <label className="core-upload-field">
-                    <span>Organization stamp</span>
-                    <input
-                      {...register('stamp')}
-                      type="file"
-                      accept="image/png,image/jpeg"
-                      aria-label="Upload Organization stamp"
-                    />
-                    <small>PNG or JPG</small>
-                    {errors.stamp ? (
-                      <span className="field__error">{errors.stamp.message}</span>
-                    ) : null}
-                  </label>
-                </>
-              )}
+                )}
+              />
             </div>
           </section>
           <div className="core-form-footer">

@@ -379,7 +379,10 @@ describe('GST company lookup', () => {
 
 describe('Core Settings screens', () => {
   afterEach(cleanup);
-  afterEach(() => vi.restoreAllMocks());
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
 
   beforeEach(() => {
     useThemeStore.getState().setMode('light');
@@ -670,6 +673,16 @@ describe('Core Settings screens', () => {
 
   it('validates the blank manual profile and sends the entered fields and branding without GSTIN', async () => {
     const user = userEvent.setup();
+    const NativeURL = globalThis.URL;
+    vi.stubGlobal(
+      'URL',
+      class extends NativeURL {
+        static createObjectURL() {
+          return 'blob:manual-image';
+        }
+        static revokeObjectURL() {}
+      },
+    );
     const post = vi.spyOn(apiClient, 'post').mockResolvedValue({ data: { icon: 'success' } });
     render(
       <QueryClientProvider client={createQueryClient()}>
@@ -700,6 +713,9 @@ describe('Core Settings screens', () => {
     expect(screen.getByLabelText('Phone number')).toBeInTheDocument();
     expect(screen.getByLabelText('Email')).toBeInTheDocument();
     expect(screen.getByLabelText('Website')).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Logo file drop area' })).toBeVisible();
+    expect(screen.getByRole('group', { name: 'Company stamp file drop area' })).toBeVisible();
+    expect(screen.queryByText('northwind-logo.png')).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Save changes' }));
     expect(await screen.findByText('Enter an address.')).toBeVisible();
@@ -722,7 +738,14 @@ describe('Core Settings screens', () => {
     const logo = new File(['logo'], 'logo.png', { type: 'image/png' });
     const stamp = new File(['stamp'], 'stamp.jpg', { type: 'image/jpeg' });
     await user.upload(screen.getByLabelText('Upload Logo'), logo);
-    await user.upload(screen.getByLabelText('Upload Organization stamp'), stamp);
+    expect(screen.getByText('logo.png')).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Remove Logo' }));
+    expect(screen.getByRole('group', { name: 'Logo file drop area' })).toBeVisible();
+    await user.upload(screen.getByLabelText('Upload Logo'), logo);
+    fireEvent.drop(screen.getByRole('group', { name: 'Company stamp file drop area' }), {
+      dataTransfer: { files: [stamp] },
+    });
+    expect(screen.getByText('stamp.jpg')).toBeVisible();
     await user.click(screen.getByRole('button', { name: /Save and continue to Entities/ }));
     expect(await screen.findByRole('heading', { name: 'Entities' })).toBeVisible();
     expect(screen.getByText('Organization created')).toBeVisible();
@@ -742,6 +765,42 @@ describe('Core Settings screens', () => {
       RDHR0000ILogo: logo,
       Stamp: stamp,
     });
+  });
+
+  it('creates a manual organization without optional branding files', async () => {
+    const user = userEvent.setup();
+    const post = vi.spyOn(apiClient, 'post').mockResolvedValue({ data: { icon: 'success' } });
+    render(
+      <QueryClientProvider client={createQueryClient()}>
+        <MemoryRouter
+          initialEntries={[
+            { pathname: '/core-settings/company-profile', state: { manualEntry: true } },
+          ]}
+        >
+          <Routes>
+            <Route path="/core-settings/company-profile" element={<CompanyProfilePage />} />
+            <Route path="/core-settings/entities" element={<h1>Entities</h1>} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    for (const [label, value] of [
+      [/Organization name/, 'Example Ltd'],
+      [/Short name/, 'EX'],
+      [/Address line 1/, 'Example Road'],
+      [/PIN code/, '411001'],
+      [/City/, 'Pune'],
+      [/State/, 'Maharashtra'],
+      [/Country/, 'India'],
+    ]) {
+      fireEvent.change(screen.getByLabelText(label), { target: { value } });
+    }
+    await selectIndustry(user, 'Manufacturing');
+    await user.click(screen.getByRole('button', { name: /Save and continue to Entities/ }));
+    expect(await screen.findByRole('heading', { name: 'Entities' })).toBeVisible();
+    const form = post.mock.calls[0][1];
+    expect(form.has('RDHR0000ILogo')).toBe(false);
+    expect(form.has('Stamp')).toBe(false);
   });
 
   it('keeps state tax toggles local without showing a save notice', () => {

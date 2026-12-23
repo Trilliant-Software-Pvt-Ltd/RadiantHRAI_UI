@@ -56,10 +56,10 @@ export const organizationSchema = z.object({
   establishedDate: z.string().optional(),
 });
 
-const brandingImage = z.preprocess(
-  (files) => files?.[0],
-  z.file().mime(['image/png', 'image/jpeg'], 'Choose a PNG or JPG image.').optional(),
-);
+const brandingImage = z
+  .file()
+  .mime(['image/png', 'image/jpeg'], 'Choose a PNG or JPG image.')
+  .nullish();
 
 function validLogoDimensions(file) {
   if (!file || !['image/png', 'image/jpeg'].includes(file.type)) return Promise.resolve(true);
