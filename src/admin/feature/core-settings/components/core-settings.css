@@ -431,7 +431,8 @@
   box-shadow: var(--shadow-card);
 }
 
-.core-panel:has(.advanced-select__panel) {
+.core-panel:has(.advanced-select__panel),
+.core-structure-card:has(.advanced-select__panel) {
   position: relative;
   z-index: 1;
   overflow: visible;

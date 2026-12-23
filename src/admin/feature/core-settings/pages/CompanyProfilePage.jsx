@@ -215,15 +215,21 @@ export default function CompanyProfilePage() {
                 placeholder="Abhishek Digital"
                 hint="Main account holder or authorized signatory."
               />
-              <Select
-                {...register('industry')}
-                label="Industry type"
-                required
-                options={industryOptions}
-                placeholder="Select an industry"
-                hint="Sets the primary industry for internal teams."
-                labelSuffix={isManualEntry ? undefined : 'From GST'}
-                error={errors.industry?.message}
+              <Controller
+                name="industry"
+                control={control}
+                render={({ field }) => (
+                  <Select
+                    {...field}
+                    label="Industry type"
+                    required
+                    options={industryOptions}
+                    placeholder="Select an industry"
+                    hint="Sets the primary industry for internal teams."
+                    labelSuffix={isManualEntry ? undefined : 'From GST'}
+                    error={errors.industry?.message}
+                  />
+                )}
               />
               <TextInput
                 {...register('establishedDate')}

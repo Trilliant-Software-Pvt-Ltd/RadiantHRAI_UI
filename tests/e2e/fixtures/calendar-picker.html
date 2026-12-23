@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Calendar picker test</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 16px;
+      }
+      #root {
+        max-width: 320px;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module">
+      import React, { useState } from 'react';
+      import { createRoot } from 'react-dom/client';
+      import { CalendarPicker } from '/src/shared/components/forms/CalendarPicker.jsx';
+      import '/src/shared/styles/tokens.css';
+      import '/src/shared/styles/components.css';
+
+      function App() {
+        const [date, setDate] = useState('2026-12-17');
+        const [range, setRange] = useState({ start: '2026-12-22', end: '2027-01-02' });
+        return React.createElement(
+          React.Fragment,
+          null,
+          React.createElement(CalendarPicker, {
+            label: 'Date of joining',
+            value: date,
+            onChange: setDate,
+          }),
+          React.createElement(CalendarPicker, {
+            mode: 'date-range',
+            label: 'Leave period',
+            value: range,
+            onChange: setRange,
+            holidays: ['2026-12-25'],
+          }),
+        );
+      }
+      createRoot(document.getElementById('root')).render(React.createElement(App));
+    </script>
+  </body>
+</html>
