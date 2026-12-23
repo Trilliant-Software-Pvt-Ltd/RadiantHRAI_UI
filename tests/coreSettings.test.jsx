@@ -1069,6 +1069,79 @@ describe('Core Settings screens', () => {
     expect(screen.getByRole('dialog', { name: 'Add state' })).toBeInTheDocument();
   });
 
+  it('adds temporary grades to both designation selectors and resets them on remount', async () => {
+    const user = userEvent.setup();
+    const { unmount } = render(
+      <MemoryRouter>
+        <DesignationsPage />
+      </MemoryRouter>,
+    );
+    const grades = screen.getByRole('table', { name: 'Preview grades' });
+    expect(within(grades).getAllByRole('row')).toHaveLength(5);
+    await user.click(screen.getByRole('button', { name: 'Save grade' }));
+    expect(await screen.findByText('Enter a grade name.')).toBeVisible();
+    expect(screen.getByText('Enter a description.')).toBeVisible();
+    await user.type(screen.getByRole('textbox', { name: 'Grade name' }), 'L1 · Trainee');
+    await user.type(screen.getByRole('textbox', { name: 'Description' }), 'New joiners');
+    await user.click(screen.getByRole('button', { name: 'Save grade' }));
+    expect(within(grades).getByText('0 designations')).toBeVisible();
+    expect(
+      screen.getByText('Changes are temporary and are not saved to the server.'),
+    ).toBeVisible();
+    await user.click(screen.getByRole('combobox', { name: 'Level (grade)' }));
+    expect(screen.getByRole('option', { name: 'L1 · Trainee' })).toBeVisible();
+    await user.click(screen.getByRole('option', { name: 'L1 · Trainee' }));
+    await user.click(screen.getByRole('button', { name: /Add designation/ }));
+    const drawer = screen.getByRole('dialog', { name: 'Add designation' });
+    await user.click(within(drawer).getByRole('combobox', { name: 'Level (grade)' }));
+    expect(within(drawer).getByRole('option', { name: 'L1 · Trainee' })).toBeVisible();
+    unmount();
+
+    render(
+      <MemoryRouter>
+        <DesignationsPage />
+      </MemoryRouter>,
+    );
+    expect(screen.queryByText('L1 · Trainee')).not.toBeInTheDocument();
+  });
+
+  it('edits a grade consistently, rejects duplicate names and clears editing', async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <DesignationsPage />
+      </MemoryRouter>,
+    );
+    await user.type(screen.getByRole('searchbox', { name: 'Search designations' }), 'Senior');
+    const grades = screen.getByRole('table', { name: 'Preview grades' });
+    const leadRow = within(grades).getByRole('row', { name: /L5 · Lead/ });
+    expect(within(leadRow).getByText('2 designations')).toBeVisible();
+    await user.click(within(leadRow).getByRole('button', { name: 'Edit grade L5 · Lead' }));
+    const name = screen.getByRole('textbox', { name: 'Grade name' });
+    await user.clear(name);
+    await user.type(name, ' l4 · senior ');
+    await user.click(screen.getByRole('button', { name: 'Save grade' }));
+    expect(await screen.findByText('A grade with this name already exists.')).toBeVisible();
+    await user.clear(name);
+    await user.type(name, 'L5 · Principal');
+    await user.click(screen.getByRole('button', { name: 'Save grade' }));
+    expect(within(grades).getByRole('row', { name: /L5 · Principal/ })).toHaveTextContent(
+      '2 designations',
+    );
+    await user.clear(screen.getByRole('searchbox', { name: 'Search designations' }));
+    expect(screen.getAllByText('L5 · Principal')).toHaveLength(2);
+    await user.click(screen.getByRole('combobox', { name: 'Level (grade)' }));
+    expect(screen.getByRole('option', { name: 'L5 · Principal' })).toBeVisible();
+    await user.click(screen.getByRole('option', { name: 'L5 · Principal' }));
+    expect(screen.getByRole('combobox', { name: 'Level (grade)' })).toHaveTextContent(
+      'L5 · Principal',
+    );
+    await user.click(screen.getByRole('button', { name: 'Edit grade L5 · Principal' }));
+    await user.click(screen.getByRole('button', { name: 'Clear' }));
+    expect(name).toHaveValue('');
+    expect(screen.getByRole('heading', { name: 'Add grade' })).toBeVisible();
+  });
+
   it('shows salary range errors below the inputs and associates them with each field', async () => {
     render(
       <MemoryRouter>

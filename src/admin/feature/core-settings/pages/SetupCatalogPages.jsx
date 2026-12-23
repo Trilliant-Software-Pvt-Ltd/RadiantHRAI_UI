@@ -1,4 +1,4 @@
-import { useId, useMemo, useState } from 'react';
+import { useId, useMemo, useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Checkbox } from '@/shared/components/forms/Checkbox';
@@ -16,6 +16,7 @@ import { PageHeader } from '@/shared/components/ui/PageHeader';
 import { Drawer } from '@/shared/components/dialogs/Drawer';
 import { useToast } from '@/shared/components/feedback/ToastContext';
 import { SetupProgress } from '@/admin/feature/core-settings/components/SetupProgress';
+import { GradesSection } from '@/admin/feature/core-settings/components/GradesSection';
 import {
   departments,
   designationGroups,
@@ -515,7 +516,7 @@ function RangeField({
   );
 }
 
-function DesignationEditor({ designation, isNew = false, notice, onNotice, onCancel }) {
+function DesignationEditor({ designation, grades, isNew = false, notice, onNotice, onCancel }) {
   const { showToast } = useToast();
   const [eligibilityEnabled, setEligibilityEnabled] = useState(true);
   const {
@@ -602,13 +603,8 @@ function DesignationEditor({ designation, isNew = false, notice, onNotice, onCan
               <Select
                 {...field}
                 label="Level (grade)"
-                options={[
-                  { value: 'L5', label: 'L5 · Lead' },
-                  { value: 'L4', label: 'L4 · Senior' },
-                  { value: 'L3', label: 'L3 · Mid' },
-                  { value: 'L2', label: 'L2 · Junior' },
-                ]}
-                hint="Grades are managed under Job architecture | Grades."
+                options={grades.map((grade) => ({ value: grade.id, label: grade.name }))}
+                hint="Pick from the preview grades below."
               />
             )}
           />
@@ -738,6 +734,15 @@ function DesignationEditor({ designation, isNew = false, notice, onNotice, onCan
 }
 
 export function DesignationsPage() {
+  const [grades, setGrades] = useState(() =>
+    designationGroups.map((group) => ({
+      id: group.level,
+      name: `${group.level} · ${group.name}`,
+      description: group.description,
+      designationCount: group.titles.length,
+    })),
+  );
+  const nextGradeId = useRef(1);
   const [selected, setSelected] = useState({
     name: 'Senior Software Engineer',
     code: 'SSE',
@@ -746,6 +751,20 @@ export function DesignationsPage() {
   const [query, setQuery] = useState('');
   const [creating, setCreating] = useState(false);
   const [notice, setNotice] = useState('');
+  const saveGrade = (id, values) => {
+    if (id) {
+      setGrades((current) =>
+        current.map((grade) => (grade.id === id ? { ...grade, ...values } : grade)),
+      );
+    } else {
+      const newGrade = {
+        id: `preview-grade-${nextGradeId.current++}`,
+        ...values,
+        designationCount: 0,
+      };
+      setGrades((current) => [...current, newGrade]);
+    }
+  };
   const groups = designationGroups
     .map((group) => ({
       ...group,
@@ -789,9 +808,7 @@ export function DesignationsPage() {
           />
           {groups.map((group) => (
             <div className="core-designation-group" key={group.level}>
-              <p>
-                {group.level} · {group.name}
-              </p>
+              <p>{grades.find((grade) => grade.id === group.level)?.name}</p>
               {group.titles.map((title) => (
                 <button
                   className={`core-designation-choice${selected.name === title ? ' is-selected' : ''}`}
@@ -815,12 +832,16 @@ export function DesignationsPage() {
             <p className="core-empty-message">No designations match your search.</p>
           ) : null}
         </section>
-        <DesignationEditor
-          key={`${selected.name}-${selected.code}`}
-          designation={selected}
-          notice={creating ? '' : notice}
-          onNotice={setNotice}
-        />
+        <div className="core-designation-details">
+          <DesignationEditor
+            key={`${selected.name}-${selected.code}`}
+            designation={selected}
+            grades={grades}
+            notice={creating ? '' : notice}
+            onNotice={setNotice}
+          />
+          <GradesSection grades={grades} onSave={saveGrade} />
+        </div>
       </div>
       <Drawer
         open={creating}
@@ -834,6 +855,7 @@ export function DesignationsPage() {
         {creating ? (
           <DesignationEditor
             designation={{ name: '', code: '', level: 'L2' }}
+            grades={grades}
             isNew
             notice={notice}
             onNotice={setNotice}
@@ -884,7 +906,7 @@ function LocationEditor({ kind, onCancel }) {
       />
       {isState ? (
         <>
-          <TextInput {...register('gst')} label="GST code" />
+          {/* <TextInput {...register('gst')} label="GST code" /> */}
           <ToggleSwitch {...register('professionalTax')} label="Professional tax" />
           <ToggleSwitch {...register('lwf')} label="LWF" />
         </>

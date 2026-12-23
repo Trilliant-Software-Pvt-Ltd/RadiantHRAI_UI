@@ -2161,6 +2161,43 @@
 .core-designation-form > .core-form-footer {
   margin: 0;
 }
+.core-designation-details {
+  display: grid;
+  min-width: 0;
+  gap: 14px;
+}
+.core-grades__content {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+}
+.core-grades .data-table {
+  min-width: 520px;
+}
+.core-grades .data-table td:first-child {
+  font-weight: var(--font-weight-semibold);
+}
+.core-grades .data-table th:last-child,
+.core-grades .data-table td:last-child {
+  width: 60px;
+  padding-inline: 8px;
+  text-align: right;
+}
+.core-grades__form {
+  padding: 14px;
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+}
+.core-grades__form h3 {
+  margin: 0 0 10px;
+  font-size: var(--text-label-size);
+  line-height: var(--text-label-line);
+}
+.core-grades__fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 12px;
+}
 .core-subdepartment-list {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

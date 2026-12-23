@@ -180,14 +180,30 @@ export const departments = [
 ];
 
 export const designationGroups = [
-  { level: 'L5', name: 'Lead', titles: ['Engineering Manager', 'Tech Lead'] },
+  {
+    level: 'L5',
+    name: 'Lead',
+    description: 'Leads a team or a function',
+    titles: ['Engineering Manager', 'Tech Lead'],
+  },
   {
     level: 'L4',
     name: 'Senior',
+    description: 'Owns complex work with little guidance',
     titles: ['Senior Software Engineer', 'Senior HR Executive'],
   },
-  { level: 'L3', name: 'Mid', titles: ['Software Engineer', 'HR Executive', 'Accountant'] },
-  { level: 'L2', name: 'Junior', titles: ['Associate Engineer'] },
+  {
+    level: 'L3',
+    name: 'Mid',
+    description: 'Works independently on day-to-day work',
+    titles: ['Software Engineer', 'HR Executive', 'Accountant'],
+  },
+  {
+    level: 'L2',
+    name: 'Junior',
+    description: 'Learning the role with guidance',
+    titles: ['Associate Engineer'],
+  },
 ];
 
 export const operatingStates = [
