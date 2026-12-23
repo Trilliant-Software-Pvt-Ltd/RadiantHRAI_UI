@@ -3146,13 +3146,18 @@
   z-index: 10;
   top: 100%;
   left: 150px;
+  box-sizing: border-box;
   width: 280px;
+  max-height: min(400px, calc(100dvh - var(--core-topbar-height, 58px) - 16px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 8px;
   border: 1px solid var(--border);
   border-radius: 7px;
   background: var(--surface);
   box-shadow: var(--shadow-menu);
   color: var(--text);
+  scrollbar-width: thin;
 }
 .core-org-menu__caption {
   margin: 4px 7px 8px;
