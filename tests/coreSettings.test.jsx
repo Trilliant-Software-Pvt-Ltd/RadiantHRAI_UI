@@ -1,4 +1,11 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import {
+  cleanup,
+  fireEvent,
+  render as rtlRender,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Link, MemoryRouter, Outlet, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -26,6 +33,11 @@ import {
 import { organizationUnits, setupSteps } from '@/admin/feature/core-settings/data/coreSettingsData';
 import { ThemeToggle } from '@/shared/components/ui/ThemeToggle';
 import { useThemeStore } from '@/core/theme/themeStore';
+import { ToastProvider } from '@/shared/components/feedback/ToastProvider';
+
+function render(ui) {
+  return rtlRender(ui, { wrapper: ToastProvider });
+}
 
 async function selectIndustry(user, option) {
   await user.selectOptions(screen.getByRole('combobox', { name: /Industry type/ }), option);
@@ -544,6 +556,7 @@ describe('Core Settings screens', () => {
     await user.upload(screen.getByLabelText('Upload Organization stamp'), stamp);
     await user.click(screen.getByRole('button', { name: /Save and continue to Entities/ }));
     expect(await screen.findByRole('heading', { name: 'Entities' })).toBeVisible();
+    expect(screen.getByText('Organization created')).toBeVisible();
     expect(post).toHaveBeenCalledTimes(1);
     expect(Object.fromEntries(post.mock.calls[0][1])).toEqual({
       RDHR0000IName: 'Example Ltd',
@@ -685,6 +698,17 @@ describe('Core Settings screens', () => {
     expect(addButton).toHaveFocus();
   });
 
+  it('reports that department saves are unavailable rather than claiming success', async () => {
+    render(
+      <MemoryRouter>
+        <DepartmentsPage />
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Save department' }));
+    expect(await screen.findByText('Department not saved')).toBeVisible();
+    expect(screen.getByText('Saving departments is not available in this preview.')).toBeVisible();
+  });
+
   it('shows sample sub-departments without save notices', () => {
     render(
       <MemoryRouter>
@@ -717,6 +741,10 @@ describe('Core Settings screens', () => {
     expect(screen.getByRole('table', { name: 'Sample sub-departments' })).toHaveTextContent(
       'Frontend Platform',
     );
+    expect(screen.getByText('Sub-department preview updated')).toBeVisible();
+    expect(
+      screen.getByText('Changes are temporary and are not saved to the server.'),
+    ).toBeVisible();
     expect(screen.queryByText(/sub-department changes are shown locally and not saved/)).toBeNull();
     fireEvent.change(screen.getByRole('textbox', { name: 'New sub-department name' }), {
       target: { value: 'Design' },

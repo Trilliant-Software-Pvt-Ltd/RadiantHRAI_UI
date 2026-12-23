@@ -1,9 +1,14 @@
-﻿import { cleanup, render, screen, within } from '@testing-library/react';
+﻿import { cleanup, render as rtlRender, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, describe, expect, it } from 'vitest';
 import RoleAndAccess from '@/admin/feature/authorization/roleAndAccess';
 import AuthorizationMappingPage from '@/admin/feature/authorization/AuthorizationMappingPage';
+import { ToastProvider } from '@/shared/components/feedback/ToastProvider';
+
+function render(ui) {
+  return rtlRender(ui, { wrapper: ToastProvider });
+}
 
 function renderPreview() {
   return render(
@@ -70,8 +75,10 @@ describe('role and access preview', () => {
   it('filters roles by status using the shared select', async () => {
     const user = userEvent.setup();
     renderPreview();
-    await user.click(screen.getByRole('combobox', { name: 'Filter roles by status' }));
-    await user.click(screen.getByRole('option', { name: 'Inactive' }));
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: 'Filter roles by status' }),
+      'inactive',
+    );
     expect(screen.getByRole('button', { name: /^HR Executive/ })).toBeVisible();
     expect(screen.queryByRole('button', { name: /^HR Manager/ })).not.toBeInTheDocument();
   });
@@ -120,6 +127,7 @@ describe('role and access preview', () => {
     await user.type(within(dialog).getByRole('textbox', { name: /Role name/ }), 'Sample Auditor');
     await user.click(within(dialog).getByRole('button', { name: 'Create role' }));
     expect(await screen.findByRole('button', { name: /Sample Auditor/ })).toBeVisible();
+    expect(screen.getByText('Preview role created')).toBeVisible();
     await user.type(screen.getByRole('searchbox', { name: 'Search roles' }), 'Sample Auditor');
     expect(screen.getByRole('button', { name: /Sample Auditor/ })).toBeVisible();
     await user.click(screen.getByRole('button', { name: 'Delete Role' }));

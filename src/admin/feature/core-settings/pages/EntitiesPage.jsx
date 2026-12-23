@@ -16,6 +16,7 @@ import { Checkbox } from '@/shared/components/forms/Checkbox';
 import { ToggleSwitch } from '@/shared/components/forms/ToggleSwitch';
 import { Button } from '@/shared/components/ui/Button';
 import { StatusChip } from '@/shared/components/ui/StatusChip';
+import { useToast } from '@/shared/components/feedback/ToastContext';
 import { SetupProgress } from '@/admin/feature/core-settings/components/SetupProgress';
 import {
   operatingStates,
@@ -149,6 +150,7 @@ function getNodeSummary(node) {
 
 
 export default function EntitiesPage() {
+  const { showToast } = useToast();
   
   // 1. Call custom hook here
   const {
@@ -455,6 +457,11 @@ const organizationName =
   );
 }
     if (!originalNode) setNextPreviewId((current) => current + 1);
+    showToast({
+      type: 'information',
+      title: `${kindByForm[activeDraft.kind]} preview ${originalNode ? 'updated' : 'added'}`,
+      description: 'Changes are temporary and are not saved to the server.',
+    });
 
     const action = pendingAction;
     setActiveDraft(null);
