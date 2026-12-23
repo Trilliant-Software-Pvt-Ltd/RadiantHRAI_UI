@@ -78,8 +78,8 @@ async function redeemMicrosoftToken(accessToken) {
     { ClientId: authConfig.licenseKey },
     {
       authMode: 'microsoft',
-      withCredentials: false,
-      headers: { Authorization: `Bearer ${accessToken}` },
+      withCredentials: true,
+      headers: { Authorization: `Bearer ${accessToken}`, 'X-Radiant-Session': '1' },
     },
   );
   const result = microsoftLoginResponseSchema.safeParse(response.data);

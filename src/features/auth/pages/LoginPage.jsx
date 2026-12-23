@@ -13,7 +13,6 @@ import { PasswordRecoveryPreview } from '@/features/auth/pages/PasswordRecoveryP
 import { useLogin } from '@/features/auth/hooks/useLogin';
 import { useMicrosoftLogin } from '@/features/auth/hooks/useMicrosoftLogin';
 import { AUTH_STATES, useAuthStore } from '@/core/auth/authStore';
-import { logoutSession } from '@/core/auth/sessionLifecycle';
 import { useThemeStore } from '@/core/theme/themeStore';
 
 import './login-page.css';
@@ -49,11 +48,14 @@ export default function LoginPage() {
     resolver: zodResolver(loginMethod === 'mobile' ? mobileLoginSchema : loginSchema),
   });
 
+  const initializing = useAuthStore((store) => store.state === AUTH_STATES.INITIALIZING);
   useEffect(() => {
-    if (useAuthStore.getState().state === AUTH_STATES.AUTHENTICATED) {
-      logoutSession();
+    if (!initializing && useAuthStore.getState().state === AUTH_STATES.AUTHENTICATED) {
+      navigate('/core-settings/setup', { replace: true });
     }
-  }, []);
+  }, [initializing, navigate]);
+
+  if (initializing) return <div role="status">Loading RadiantHRAI...</div>;
 
   const showUnavailableMessage = (feature) => {
     setNotice(`${feature} is not available yet. Contact your administrator.`);

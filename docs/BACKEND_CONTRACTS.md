@@ -8,6 +8,14 @@ This document records only contract evidence found in the repository. It does no
 - Verification source: user confirmation that the public gateway exposes `POST /api/auth/login` with the same request and response format as the direct service.
 - Status: Gateway login route and format confirmed by the user; a live credentialed login has not been tested.
 
+## Browser sessions
+
+Verified against the local backend `Auth/Controller/LoginController.cs`, `Gateway/Program.cs` and `Gateway/appsettings.json`; deployment has not been verified. Use credentialed requests with `X-Radiant-Session: 1` and the configured HTTPS UI origin.
+
+- `POST /api/auth/login` and `POST /api/auth/microsoft` set an opaque, host-only `__Secure-RadiantSession` cookie (`HttpOnly; Secure; SameSite=Strict; Path=/api/auth`) after successful authentication.
+- `GET /api/auth/session` returns `200` with `Status`, the original `Token`, and `User` (`EmployeeID`, `EmployeeName`), or `401` without a valid session. The Auth process caches the session only until the JWT expires (currently eight hours). No renewal occurs. Restarts or eviction require sign-in; multiple instances need session affinity or a shared session store.
+- `POST /api/auth/logout` returns `204`, removes the cached session and expires the cookie. Already issued bearer tokens are not revoked. Visiting `/login` does not sign out.
+
 ## Username and Password Login
 
 Backend Swagger at `http://192.168.3.2:8183/swagger/v1/swagger.json` describes:
@@ -16,7 +24,7 @@ Backend Swagger at `http://192.168.3.2:8183/swagger/v1/swagger.json` describes:
 - Request DTO: `LoginDTO`, with nullable string properties `ClientId`, `Id`, `Pass`, and `SourceID`
 - Response: Swagger lists HTTP 200 without a response schema. A user-provided successful response contains `Status`, `Token`, and `User` with `EmployeeID` and `EmployeeName`.
 - Security: Swagger declares a global Bearer requirement; the login operation does not override it.
-- Status: The direct service route and a successful response have been confirmed. Error, MFA, session restoration and logout contracts remain unverified.
+- Status: The direct service route and a successful response have been confirmed. Error and MFA contracts remain unverified.
 - The UI uses gateway route `POST /api/auth/login` with the same request and response format, as confirmed by the user.
 - Local development uses `ClientId: "ai"` and the temporary `SourceID: "1"` requested by the user; this is not an IPv4 address. Login must be explicitly enabled with `VITE_LOGIN_ENABLED=true` and a configured `VITE_API_BASE_URL` ending in `/api`.
 - The provided development service uses HTTP. Credentials and tokens sent to it are unencrypted; use HTTPS outside the explicitly approved development network.
@@ -98,8 +106,6 @@ to real access.
 
 - MFA challenge and verification models
 - Recovery code and authenticator replacement models
-- Session initialization and restoration
-- Logout/session revocation
 - JWT claims and tenant/client resolution
 - Tenant header or claim mechanism
 - Dynamic menu response

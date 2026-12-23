@@ -194,8 +194,11 @@ export function AccountMenu({
               <button
                 type="button"
                 className="account-menu__item"
-                onClick={onSignOut}
-                title="Clears this browser session; server revocation is not verified"
+                onClick={() => {
+                  setOpen(false);
+                  onSignOut();
+                }}
+                title="End this browser session"
               >
                 <MenuIcon name="signout" /> Sign out
               </button>
