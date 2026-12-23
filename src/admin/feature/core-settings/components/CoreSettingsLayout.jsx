@@ -23,7 +23,7 @@ import {
 } from '@/shared/components/animations';
 import { setupSteps } from '@/admin/feature/core-settings/data/coreSettingsData';
 import { useAuthStore } from '@/core/auth/authStore';
-import { logoutSession } from '@/core/auth/sessionLifecycle';
+import { useLogout } from '@/features/auth/hooks/useLogout';
 import { colorThemes, useThemeStore } from '@/core/theme/themeStore';
 import './core-settings.css';
 
@@ -192,6 +192,7 @@ export default function CoreSettingsLayout() {
   const location = useLocation();
   const navigate = useNavigate();
   const user = useAuthStore((state) => state.user);
+  const logout = useLogout();
   const preference = useThemeStore((state) => state.preference);
   const colorTheme = useThemeStore((state) => state.colorTheme);
   const setMode = useThemeStore((state) => state.setMode);
@@ -277,8 +278,7 @@ export default function CoreSettingsLayout() {
         }
       }}
       onSignOut={() => {
-        logoutSession();
-        navigate('/login', { replace: true });
+        if (!logout.isPending) logout.mutate();
       }}
     />
   );
@@ -621,6 +621,11 @@ chevronIcon={<span className="core-chevron" />}
         ) : null}
 
         <PageTransition className="core-content" pageKey={location.pathname}>
+          {logout.isError && (
+            <p className="core-inline-notice" role="alert">
+              Sign-out failed. You are still signed in. Please try again.
+            </p>
+          )}
           {isWelcomeRoute && headerNotice ? (
             <p className="core-inline-notice" role="status">
               {headerNotice}

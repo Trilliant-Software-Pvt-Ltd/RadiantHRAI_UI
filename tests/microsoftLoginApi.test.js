@@ -55,8 +55,8 @@ describe('Microsoft login API', () => {
       { ClientId: 'tenant-license' },
       {
         authMode: 'microsoft',
-        withCredentials: false,
-        headers: { Authorization: 'Bearer microsoft-token' },
+        withCredentials: true,
+        headers: { Authorization: 'Bearer microsoft-token', 'X-Radiant-Session': '1' },
       },
     );
   });
@@ -100,7 +100,7 @@ describe('Microsoft login API', () => {
       '/auth/microsoft',
       { ClientId: 'tenant-license' },
       expect.objectContaining({
-        headers: { Authorization: 'Bearer challenged-token' },
+        headers: { Authorization: 'Bearer challenged-token', 'X-Radiant-Session': '1' },
       }),
     );
   });

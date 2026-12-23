@@ -13,6 +13,7 @@ export default defineConfig({
     env: {
       ...process.env,
       VITE_API_BASE_URL: 'http://login-test.invalid/api',
+      VITE_API_BASE_URL_LOGIN: 'http://127.0.0.1:4173/api',
       VITE_LOGIN_ENABLED: 'true',
       VITE_MICROSOFT_SSO_ENABLED: 'true',
       VITE_MICROSOFT_CLIENT_ID: '00000000-0000-4000-8000-000000000001',

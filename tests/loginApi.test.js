@@ -25,7 +25,7 @@ describe('login API', () => {
     expect(post).toHaveBeenCalledWith(
       '/auth/login',
       { ClientId: 'ai', Id: 'test', Pass: 'example', SourceID: '1' },
-      { authMode: 'public', withCredentials: false },
+      { authMode: 'public', withCredentials: true, headers: { 'X-Radiant-Session': '1' } },
     );
   });
 

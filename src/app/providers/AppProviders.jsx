@@ -8,6 +8,7 @@ import {
   clearSessionState,
 } from '@/core/auth/sessionLifecycle';
 import { useAuthStore, AUTH_STATES } from '@/core/auth/authStore';
+import { restoreSession } from '@/features/auth/api/loginApi';
 import { useThemeStore } from '@/core/theme/themeStore';
 import { ToastProvider } from '@/shared/components/feedback/ToastProvider';
 
@@ -15,7 +16,7 @@ export function AppProviders({ children }) {
   const [queryClient] = useState(createQueryClient);
   useEffect(() => {
     registerSessionQueryClient(queryClient);
-    initializeSecureSession();
+    initializeSecureSession(restoreSession);
   }, [queryClient]);
 
   useEffect(() => {

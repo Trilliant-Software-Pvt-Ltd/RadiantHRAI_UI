@@ -235,17 +235,19 @@ describe('Core Settings screens', () => {
   it('dismisses the organization menu on outside clicks without interfering with the menu or trigger', async () => {
     const user = userEvent.setup();
     render(
-      <MemoryRouter initialEntries={['/core-settings/company-profile']}>
-        <Routes>
-          <Route element={<CoreSettingsLayout />}>
-            <Route path="/core-settings/company-profile" element={<h1>Organization profile</h1>} />
-            <Route
-              path="/core-settings/first-login"
-              element={<Link to="/core-settings/company-profile">Back to profile</Link>}
-            />
-          </Route>
-        </Routes>
-      </MemoryRouter>,
+      <QueryClientProvider client={createQueryClient()}>
+        <MemoryRouter initialEntries={['/core-settings/company-profile']}>
+          <Routes>
+            <Route element={<CoreSettingsLayout />}>
+              <Route path="/core-settings/company-profile" element={<h1>Organization profile</h1>} />
+              <Route
+                path="/core-settings/first-login"
+                element={<Link to="/core-settings/company-profile">Back to profile</Link>}
+              />
+            </Route>
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
     );
 
     const trigger = screen.getByRole('button', {

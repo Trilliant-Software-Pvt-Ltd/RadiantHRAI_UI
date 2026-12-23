@@ -1,5 +1,10 @@
 import { test, expect } from '@playwright/test';
 
+test.beforeEach(async ({ page }) => {
+  await page.route('**/api/auth/session', (route) => route.fulfill({ status: 401 }));
+  await page.route('**/api/auth/logout', (route) => route.fulfill({ status: 204 }));
+});
+
 async function expectFieldHeight(field) {
   await expect(field).toBeVisible();
   expect((await field.boundingBox()).height).toBe(40);
@@ -417,7 +422,9 @@ test('previews authenticator 2FA separately without authenticating', async ({ pa
   await expect(page).toHaveURL(/\/login$/);
 });
 
-test('signs out on browser back to login and blocks forward access', async ({ page }) => {
+test('keeps the session on browser back to login and restores a protected route', async ({
+  page,
+}) => {
   await page.route('**/api/auth/login', async (route) => {
     const headers = {
       'Access-Control-Allow-Origin': '*',
@@ -452,17 +459,56 @@ test('signs out on browser back to login and blocks forward access', async ({ pa
   await page.goBack();
   await expect(page).toHaveURL(/\/core-settings\/setup$/);
   await page.goBack();
-  await expect(page).toHaveURL(/\/login$/);
-  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
-  await page.goForward();
-  await expect(page).toHaveURL(/\/login$/);
-  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
-
-  await page.getByRole('textbox', { name: /Work Email \/ User Name \/ Login ID/ }).fill('test');
-  await page.getByLabel(/^Password/).fill('example');
-  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-  await page.getByRole('button', { name: 'Continue to workspace' }).click();
   await expect(page).toHaveURL(/\/core-settings\/setup$/);
+  await page.getByRole('button', { name: 'Account menu' }).click();
+  await page.getByRole('button', { name: 'More appearance settings' }).click();
+  await expect(page).toHaveURL(/\/settings\/appearance$/);
+
+  await page.route('**/api/auth/session', (route) => {
+    expect(route.request().headers()['x-radiant-session']).toBe('1');
+    return route.fulfill({
+      json: { Status: 200, Token: 'test-token', User: { EmployeeID: 42, EmployeeName: 'Test' } },
+    });
+  });
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Appearance', exact: true })).toBeVisible();
+  await expect(page).toHaveURL(/\/settings\/appearance$/);
+  expect(await page.evaluate(() => JSON.stringify([localStorage, sessionStorage]))).not.toContain(
+    'test-token',
+  );
+});
+
+test('requires server confirmation to sign out and blocks restoration afterward', async ({
+  page,
+}) => {
+  let signedOut = false;
+  const session = {
+    Status: 200,
+    Token: 'test-token',
+    User: { EmployeeID: 42, EmployeeName: 'Test' },
+  };
+  await page.route('**/api/auth/session', (route) =>
+    route.fulfill(signedOut ? { status: 401 } : { json: session }),
+  );
+  await page.route('**/api/auth/logout', (route) => {
+    expect(route.request().method()).toBe('POST');
+    expect(route.request().headers()['x-radiant-session']).toBe('1');
+    signedOut = true;
+    return route.fulfill({ status: 204 });
+  });
+  await page.route('**/api/auth/logout', (route) => route.fulfill({ status: 503 }), { times: 1 });
+  await page.goto('/settings/appearance');
+  const signOut = async () => {
+    await page.getByRole('button', { name: 'Account menu' }).click();
+    await page.getByRole('button', { name: 'Sign out' }).click();
+  };
+  await signOut();
+  await expect(page.getByText(/Sign-out failed/)).toBeVisible();
+  await signOut();
+  await expect(page).toHaveURL(/\/login$/);
+  await page.goto('/settings/appearance');
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
 });
 
 test('opens Authorization from initial setup and keeps the route protected', async ({ page }) => {

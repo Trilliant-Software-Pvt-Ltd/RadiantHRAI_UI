@@ -1,9 +1,11 @@
-import { useAuthStore } from '@/core/auth/authStore';
+import { AUTH_STATES, useAuthStore } from '@/core/auth/authStore';
+import { logApplicationError } from '@/core/logging/logger';
 import { useMenuStore } from '@/core/authorization/menuStore';
 import { useTenantStore } from '@/core/tenant/tenantStore';
 
 let queryClient = null;
 let lastCleanupGeneration = null;
+let initialization = null;
 
 export function registerSessionQueryClient(client) {
   queryClient = client;
@@ -21,13 +23,37 @@ export function clearSessionState({ resetAuth = true } = {}) {
   if (resetAuth) auth.setUnauthenticated();
 }
 
-export function initializeSecureSession() {
+export function initializeSecureSession(restoreSession) {
   const auth = useAuthStore.getState();
-  auth.setInitializing();
-  // No session restoration is performed until an approved backend contract is verified.
-  auth.setUnauthenticated();
-}
+  if (auth.state !== AUTH_STATES.INITIALIZING) return;
+  if (initialization) return initialization;
 
-export function logoutSession() {
-  clearSessionState({ resetAuth: true });
+  const isCurrent = () => {
+    const current = useAuthStore.getState();
+    return (
+      current.state === AUTH_STATES.INITIALIZING &&
+      current.sessionGeneration === auth.sessionGeneration
+    );
+  };
+  initialization = restoreSession()
+    .then(
+      ({ user, accessToken }) => {
+        if (isCurrent()) auth.setAuthenticated(user, accessToken);
+      },
+      (error) => {
+        if (!isCurrent()) return;
+        if (error.status !== 401) {
+          logApplicationError({
+            operation: 'restoreSession',
+            status: error.status,
+            code: error.code,
+          });
+        }
+        auth.setUnauthenticated();
+      },
+    )
+    .finally(() => {
+      initialization = null;
+    });
+  return initialization;
 }
