@@ -9,6 +9,7 @@ import {
 } from '@/core/auth/sessionLifecycle';
 import { useAuthStore, AUTH_STATES } from '@/core/auth/authStore';
 import { useThemeStore } from '@/core/theme/themeStore';
+import { ToastProvider } from '@/shared/components/feedback/ToastProvider';
 
 export function AppProviders({ children }) {
   const [queryClient] = useState(createQueryClient);
@@ -62,7 +63,9 @@ export function AppProviders({ children }) {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <BrowserRouter>{children}</BrowserRouter>
+      <ToastProvider>
+        <BrowserRouter>{children}</BrowserRouter>
+      </ToastProvider>
     </QueryClientProvider>
   );
 }

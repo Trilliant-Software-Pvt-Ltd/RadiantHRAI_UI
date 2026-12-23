@@ -7,11 +7,13 @@ Business-independent UI belongs in `src/shared/components`. Shared components mu
 - **Typography and layout:** `Typography`, `PageContainer`, `PageHeader`, `Card`
 - **Actions:** `Button`, `AICopilotButton`, `ThemeToggle`
 - **Fields:** `TextInput`, `Select`, `SearchableSelect`, `MultiSelect`, `Textarea`, `SearchInput`, `Checkbox`, `RadioGroup`, `ToggleSwitch`
-- **Status and feedback:** `StatusChip`, `AlertBanner`, `EmptyState`, `ErrorState`, `LoadingSpinner`
+- **Status and feedback:** `StatusChip`, `AlertBanner`, `EmptyState`, `ErrorState`, `LoadingSpinner`, `ToastProvider`, `useToast`
 - **Content and navigation:** `DataTable`, `Tabs`, `AppTopBar`, `SideNavigation`
 - **Dialogs:** `ConfirmationDialog`, `Drawer` (modal side panel with Escape, focus trapping, and focus restoration)
 
 Icon slots accept React nodes. Keep the chosen icon implementation at the call site so shared components do not depend on a second UI or icon library.
+
+Use `useToast().showToast({ type, title, description, action })` for action results and background jobs. Types are `success`, `information`, `error`, `warning`, `loading`, and `ai`; an action has `label` and `onClick`. Keep field errors inline, preserve persistent page-level notices, and avoid duplicating a success screen. Preview-only results must say they are temporary. Success and information dismiss after five seconds, or eight seconds with an action; other types remain until dismissed or updated. `updateToast(id, changes)` can replace a loading toast, and `dismissToast(id)` removes it.
 
 ## Design tokens
 

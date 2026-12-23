@@ -14,6 +14,7 @@ import { AlertBanner } from '@/shared/components/ui/AlertBanner';
 import { DataTable } from '@/shared/components/tables/DataTable';
 import { PageHeader } from '@/shared/components/ui/PageHeader';
 import { Drawer } from '@/shared/components/dialogs/Drawer';
+import { useToast } from '@/shared/components/feedback/ToastContext';
 import { SetupProgress } from '@/admin/feature/core-settings/components/SetupProgress';
 import {
   departments,
@@ -44,6 +45,7 @@ function PencilIcon() {
 }
 
 function DepartmentEditor({ department, isNew, notice, onCancel }) {
+  const { showToast } = useToast();
   const [parentDepartment, setParentDepartment] = useState('');
   const {
     register,
@@ -60,7 +62,13 @@ function DepartmentEditor({ department, isNew, notice, onCancel }) {
       costCenter: '',
     },
   });
-  const onSubmit = handleSubmit(() => undefined);
+  const onSubmit = handleSubmit(() =>
+    showToast({
+      type: 'warning',
+      title: 'Department not saved',
+      description: 'Saving departments is not available in this preview.',
+    }),
+  );
 
   return (
     <form className="core-panel core-catalog-editor" onSubmit={onSubmit} noValidate>
@@ -168,6 +176,7 @@ function DepartmentEditor({ department, isNew, notice, onCancel }) {
 }
 
 function SubDepartmentsPanel({ department }) {
+  const { showToast } = useToast();
   const [name, setName] = useState('');
   const [head, setHead] = useState('');
   const [notice, setNotice] = useState('');
@@ -207,10 +216,24 @@ function SubDepartmentsPanel({ department }) {
       setEditingRow(null);
       setName('');
       setHead('');
+      setNotice('');
+      showToast({
+        type: 'information',
+        title: 'Sub-department preview updated',
+        description: 'Changes are temporary and are not saved to the server.',
+      });
       return;
     }
 
-    if (!name.trim()) setNotice('Enter a sub-department name.');
+    if (!name.trim()) {
+      setNotice('Enter a sub-department name.');
+      return;
+    }
+    showToast({
+      type: 'warning',
+      title: 'Sub-department not added',
+      description: 'Adding sub-departments is not available in this preview.',
+    });
   };
   const columns = [
     { key: 'name', header: 'Sub-department', accessor: 'name' },
@@ -493,6 +516,7 @@ function RangeField({
 }
 
 function DesignationEditor({ designation, isNew = false, notice, onNotice, onCancel }) {
+  const { showToast } = useToast();
   const [eligibilityEnabled, setEligibilityEnabled] = useState(true);
   const {
     register,
@@ -520,7 +544,13 @@ function DesignationEditor({ designation, isNew = false, notice, onNotice, onCan
         '• Design, build and review services for the core HR platform. • Mentor 2 to 4 engineers and run code reviews. • Own reliability for core services.',
     },
   });
-  const onSubmit = handleSubmit(() => undefined);
+  const onSubmit = handleSubmit(() =>
+    showToast({
+      type: 'warning',
+      title: 'Designation not saved',
+      description: 'Saving designations is not available in this preview.',
+    }),
+  );
 
   return (
     <form className="core-designation-form" onSubmit={onSubmit} noValidate>
@@ -819,6 +849,7 @@ export function DesignationsPage() {
 }
 
 function LocationEditor({ kind, onCancel }) {
+  const { showToast } = useToast();
   const {
     register,
     handleSubmit,
@@ -827,7 +858,17 @@ function LocationEditor({ kind, onCancel }) {
   const isState = kind === 'state';
 
   return (
-    <form className="core-drawer-form" onSubmit={handleSubmit(() => undefined)} noValidate>
+    <form
+      className="core-drawer-form"
+      onSubmit={handleSubmit(() =>
+        showToast({
+          type: 'warning',
+          title: `${isState ? 'State' : 'Country'} not saved`,
+          description: 'Saving locations is not available in this preview.',
+        }),
+      )}
+      noValidate
+    >
       <p className="core-drawer-section-title">{isState ? 'State details' : 'Country details'}</p>
       <TextInput
         {...register('name')}

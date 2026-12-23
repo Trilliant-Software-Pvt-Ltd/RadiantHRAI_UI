@@ -1,0 +1,143 @@
+.toast-viewport {
+  position: fixed;
+  z-index: 1000;
+  top: calc(var(--core-topbar-height, 58px) + 16px);
+  right: 24px;
+  display: grid;
+  width: min(360px, calc(100vw - 48px));
+  gap: 12px;
+  pointer-events: none;
+}
+
+.toast {
+  --toast-color: var(--primary);
+
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  overflow: hidden;
+  padding: 12px 12px 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-menu);
+  color: var(--text);
+  pointer-events: auto;
+}
+
+.toast::before {
+  position: absolute;
+  top: 8px;
+  bottom: 8px;
+  left: 6px;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--toast-color);
+  content: '';
+}
+
+.toast--success {
+  --toast-color: var(--success);
+}
+.toast--error {
+  --toast-color: var(--danger);
+}
+.toast--warning {
+  --toast-color: var(--warning);
+}
+.toast--ai {
+  --toast-color: var(--ai);
+}
+
+.toast__icon {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  color: var(--toast-color);
+}
+
+.toast--loading .toast__icon {
+  animation: toast-spin 1s linear infinite;
+}
+
+.toast__content {
+  min-width: 0;
+  flex: 1;
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-line);
+  overflow-wrap: anywhere;
+}
+
+.toast__content strong {
+  font-size: var(--text-label-size);
+}
+.toast__content p {
+  margin: 3px 0 0;
+  color: var(--text-2);
+}
+
+.toast__action,
+.toast__close {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.toast__action {
+  margin-top: 3px;
+  color: var(--primary);
+  font-size: var(--text-caption-size);
+  font-weight: var(--font-weight-semibold);
+}
+
+.toast__close {
+  display: flex;
+  color: var(--text-3);
+  font-size: 16px;
+}
+
+.toast__timer {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  transform-origin: left;
+  animation: toast-timer 8s linear forwards;
+  background: var(--toast-color);
+}
+
+@keyframes toast-timer {
+  to {
+    transform: scaleX(0);
+  }
+}
+@keyframes toast-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 599px) {
+  .toast-viewport {
+    top: auto;
+    right: 8px;
+    bottom: 16px;
+    left: 8px;
+    width: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast--loading .toast__icon,
+  .toast__timer {
+    animation: none;
+  }
+}
+
+[data-reduce-motion='true'] .toast--loading .toast__icon,
+[data-reduce-motion='true'] .toast__timer {
+  animation: none;
+}

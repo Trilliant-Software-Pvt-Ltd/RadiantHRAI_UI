@@ -6,6 +6,7 @@ import { TextInput } from '@/shared/components/forms/TextInput';
 import { AlertBanner } from '@/shared/components/ui/AlertBanner';
 import { Button } from '@/shared/components/ui/Button';
 import { PageHeader } from '@/shared/components/ui/PageHeader';
+import { useToast } from '@/shared/components/feedback/ToastContext';
 import { SetupProgress } from '@/admin/feature/core-settings/components/SetupProgress';
 import { industryOptions } from '@/admin/feature/core-settings/data/coreSettingsData';
 import { useCreateOrganization } from '@/admin/feature/core-settings/hooks/useCreateOrganization';
@@ -20,6 +21,7 @@ const profileSections = [
 ];
 
 export default function CompanyProfilePage() {
+  const { showToast } = useToast();
   const navigate = useNavigate();
   const { hash, state } = useLocation();
   const isManualEntry =
@@ -91,6 +93,7 @@ export default function CompanyProfilePage() {
     const company = { ...values, industry: industry.label };
     if (destination === 'setup' || destination === 'entities') {
       create(company, () => {
+        showToast({ type: 'success', title: 'Organization created' });
         outletContext?.setShowSetupPreview?.(true);
         navigate(`/core-settings/${destination}`, { replace: true });
       });

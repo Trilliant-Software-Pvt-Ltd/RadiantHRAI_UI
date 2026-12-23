@@ -21,6 +21,7 @@ import { ToggleSwitch } from '@/shared/components/forms/ToggleSwitch';
 import { Button } from '@/shared/components/ui/Button';
 import { StatusChip } from '@/shared/components/ui/StatusChip';
 import { Tabs } from '@/shared/components/ui/Tabs';
+import { useToast } from '@/shared/components/feedback/ToastContext';
 import {
   previewEmployees,
   previewModules,
@@ -302,6 +303,7 @@ function UserAssignment({ role, onChange }) {
 }
 
 export default function RoleAndAccess() {
+  const { showToast } = useToast();
   const [roles, setRoles] = useState(previewRoles);
   const [drafts, setDrafts] = useState({});
   const [selectedId, setSelectedId] = useState('manager');
@@ -311,7 +313,6 @@ export default function RoleAndAccess() {
   const [status, setStatus] = useState('all');
   const [editor, setEditor] = useState(null);
   const [deleting, setDeleting] = useState(false);
-  const [notice, setNotice] = useState('');
   const savedRole = roles.find((role) => role.id === selectedId);
   const role = drafts[selectedId] ?? savedRole;
   const filteredRoles = roles.filter(
@@ -327,7 +328,6 @@ export default function RoleAndAccess() {
 
   const updateDraft = (next) => {
     setDrafts((current) => ({ ...current, [next.id]: next }));
-    setNotice('');
   };
 
   const saveDraft = () => {
@@ -338,7 +338,11 @@ export default function RoleAndAccess() {
       delete next[role.id];
       return next;
     });
-    setNotice('Changes saved locally. Actual access has not changed.');
+    showToast({
+      type: 'information',
+      title: 'Preview changes saved',
+      description: 'Changes are temporary. Actual access has not changed.',
+    });
   };
 
   const saveRole = (values) => {
@@ -360,8 +364,12 @@ export default function RoleAndAccess() {
           : current,
       );
     }
+    showToast({
+      type: 'information',
+      title: editor === 'new' ? 'Preview role created' : 'Preview role updated',
+      description: 'Changes are temporary. Actual access has not changed.',
+    });
     setEditor(null);
-    setNotice('Role updated locally. Actual access has not changed.');
   };
 
   const deleteRole = () => {
@@ -374,7 +382,11 @@ export default function RoleAndAccess() {
     });
     setSelectedId(remaining[0]?.id ?? '');
     setDeleting(false);
-    setNotice('Role removed locally. Actual access has not changed.');
+    showToast({
+      type: 'information',
+      title: 'Preview role removed',
+      description: 'Changes are temporary. Actual access has not changed.',
+    });
   };
 
   return (
@@ -393,11 +405,6 @@ export default function RoleAndAccess() {
           </Button>
         }
       />
-      {notice ? (
-        <p className="role-access__notice" role="status">
-          {notice}
-        </p>
-      ) : null}
       <div className="role-access__layout">
         <section className="role-access__card role-access__roles" aria-labelledby="preview-roles">
           <h2 id="preview-roles">Roles</h2>
@@ -431,7 +438,6 @@ export default function RoleAndAccess() {
                 onClick={() => {
                   setSelectedId(item.id);
                   setModuleId('core');
-                  setNotice('');
                 }}
               >
                 <span className="role-access__icon">
@@ -531,7 +537,7 @@ export default function RoleAndAccess() {
                           delete next[selectedId];
                           return next;
                         });
-                        setNotice('Unsaved changes discarded.');
+                        showToast({ type: 'information', title: 'Unsaved changes discarded' });
                       }}
                     >
                       Discard
