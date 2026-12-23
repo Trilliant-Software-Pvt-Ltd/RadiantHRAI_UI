@@ -23,7 +23,12 @@ test('searchable department select works inside the drawer', async ({ page }) =>
 
   await page.goto('/core-settings/company-profile');
   const industry = page.getByRole('combobox', { name: /Industry type/ });
+  await expect(industry).toHaveCount(1);
   await expect(industry).toHaveCSS('height', '40px');
+  const industryBox = await industry.boundingBox();
+  const dateBox = await page.getByLabel('Established date').boundingBox();
+  expect(industryBox.x).toBeGreaterThan(dateBox.x);
+  expect(Math.abs(industryBox.y - dateBox.y)).toBeLessThan(2);
   await industry.click();
   await page.getByRole('option', { name: 'Other', exact: true }).click();
   await expect(industry).toContainText('Other');

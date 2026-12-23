@@ -408,21 +408,15 @@ export default function CompanyProfilePage() {
                 placeholder="Abhishek Digital"
                 hint="Main account holder or authorized signatory."
               />
-              <Controller
-                name="industry"
-                control={control}
-                render={({ field }) => (
-                  <Select
-                    {...field}
-                    label="Industry type"
-                    required
-                    options={industryOptions}
-                    placeholder="Select an industry"
-                    hint="Sets the primary industry for internal teams."
-                    labelSuffix={isManualEntry ? undefined : 'From GST'}
-                    error={errors.industry?.message}
-                  />
-                )}
+              <TextInput
+                {...register('establishedDate')}
+                label="Established date"
+                type="date"
+                hint={
+                  isLockedProfile
+                    ? 'Date of incorporation. Cannot be in the future.'
+                    : 'Date of incorporation.'
+                }
               />
               {isLockedProfile ? (
                 <TextInput
@@ -434,27 +428,23 @@ export default function CompanyProfilePage() {
                   hint="Sets default leave and attendance templates."
                 />
               ) : (
-                <Select
-                  {...register('industry')}
-                  label="Industry type"
-                  required
-                  options={industryOptions}
-                  placeholder="Select an industry"
-                  hint="Sets the primary industry for internal teams."
-                  labelSuffix={isManualEntry ? undefined : 'From GST'}
-                  error={errors.industry?.message}
+                <Controller
+                  name="industry"
+                  control={control}
+                  render={({ field }) => (
+                    <Select
+                      {...field}
+                      label="Industry type"
+                      required
+                      options={industryOptions}
+                      placeholder="Select an industry"
+                      hint="Sets the primary industry for internal teams."
+                      labelSuffix={isManualEntry ? undefined : 'From GST'}
+                      error={errors.industry?.message}
+                    />
+                  )}
                 />
               )}
-              <TextInput
-                {...register('establishedDate')}
-                label="Established date"
-                type="date"
-                hint={
-                  isLockedProfile
-                    ? 'Date of incorporation. Cannot be in the future.'
-                    : 'Date of incorporation.'
-                }
-              />
             </div>
           </section>
 

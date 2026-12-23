@@ -274,6 +274,7 @@ describe('GST company lookup', () => {
     expect(screen.getByLabelText(/Organization name/)).toHaveValue('Trading Example');
     expect(screen.getByLabelText(/Legal name/)).toHaveValue('Legal Example Ltd');
     expect(screen.getByLabelText(/GST number/)).toHaveValue('27ABCDE1234F1Z5');
+    expect(screen.getAllByLabelText(/Industry type/)).toHaveLength(1);
     expect(screen.getByText('Verified with GST registry · Active')).toBeVisible();
     expect(screen.getByText('Matches characters 3 to 12 of GSTIN')).toBeVisible();
     for (const label of [
@@ -704,6 +705,7 @@ describe('Core Settings screens', () => {
     );
 
     expect(screen.getByLabelText(/Organization name/)).toHaveValue('');
+    expect(screen.getAllByRole('combobox', { name: /Industry type/ })).toHaveLength(1);
     expect(screen.queryByLabelText(/GST number/)).not.toBeInTheDocument();
     const sectionNavigation = screen.getByRole('navigation', {
       name: 'Organization profile sections',
