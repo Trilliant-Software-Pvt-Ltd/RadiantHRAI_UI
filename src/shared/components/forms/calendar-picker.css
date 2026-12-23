@@ -1,0 +1,280 @@
+.calendar-picker {
+  position: relative;
+  min-width: 0;
+}
+
+.calendar-picker__control {
+  position: relative;
+}
+
+.calendar-picker__control .field__control {
+  padding-right: 40px;
+}
+
+.calendar-picker__open {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  width: 40px;
+  height: var(--field-height);
+  place-items: center;
+  border: 0;
+  background: transparent;
+  color: var(--text-2);
+  cursor: pointer;
+}
+
+.calendar-picker__open:disabled {
+  color: var(--text-4);
+  cursor: not-allowed;
+}
+
+.calendar-picker__popup {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 4px);
+  left: 0;
+  width: max-content;
+  max-width: min(94vw, 700px);
+  max-height: min(80vh, 600px);
+  overflow: auto;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-menu);
+  color: var(--text);
+  font-size: var(--text-caption-size);
+}
+
+.calendar-picker__body,
+.calendar-picker__months,
+.calendar-picker__time,
+.calendar-picker__time-range-fields {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.calendar-picker__month {
+  width: 224px;
+  flex: 0 0 224px;
+}
+
+.calendar-picker__month-title {
+  display: block;
+  margin: 0 30px 8px;
+  text-align: center;
+}
+
+.calendar-picker__nav {
+  position: relative;
+  height: 0;
+}
+
+.calendar-picker__nav button {
+  position: absolute;
+  top: -4px;
+  left: 0;
+}
+
+.calendar-picker__nav button:last-child {
+  right: 0;
+  left: auto;
+}
+
+.calendar-picker__week,
+.calendar-picker__days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  text-align: center;
+}
+
+.calendar-picker__week {
+  color: var(--text-3);
+}
+
+.calendar-picker__week span {
+  padding: 6px 0;
+}
+
+.calendar-picker__popup button {
+  min-width: 30px;
+  min-height: 30px;
+  padding: 4px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.calendar-picker__popup button:hover:not(:disabled) {
+  background: var(--surface-2);
+}
+
+.calendar-picker__popup button:focus-visible,
+.calendar-picker__open:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+
+.calendar-picker__popup button:disabled {
+  color: var(--text-4);
+  cursor: not-allowed;
+}
+
+.calendar-picker__popup button.is-selected,
+.calendar-picker__popup button.calendar-picker__apply {
+  background: var(--primary);
+  color: var(--on-primary, #fff);
+}
+
+.calendar-picker__popup button.is-selected:hover,
+.calendar-picker__popup button.calendar-picker__apply:hover:not(:disabled) {
+  background: var(--primary);
+  filter: brightness(0.9);
+}
+
+.calendar-picker__popup button.calendar-picker__apply:disabled {
+  background: var(--surface-2);
+  color: var(--text-4);
+}
+
+.calendar-picker__day {
+  position: relative;
+}
+
+.calendar-picker__day.is-outside {
+  color: var(--text-4);
+}
+
+.calendar-picker__day.is-in-range,
+.calendar-picker__presets button.is-active {
+  background: var(--primary-soft, #e8eefc);
+}
+
+.calendar-picker__popup button.is-today:not(.is-selected) {
+  outline: 1px solid var(--primary);
+  outline-offset: -2px;
+}
+
+.calendar-picker__day.is-holiday::after {
+  position: absolute;
+  bottom: 1px;
+  left: calc(50% - 2px);
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--warning);
+  content: '';
+}
+
+.calendar-picker__presets {
+  display: grid;
+  min-width: 110px;
+  gap: 2px;
+  border-right: 1px solid var(--border);
+  padding-right: 8px;
+}
+
+.calendar-picker__presets button {
+  text-align: left;
+}
+
+.calendar-picker__period-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.calendar-picker__periods {
+  display: grid;
+  width: 220px;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  margin-top: 8px;
+}
+
+.calendar-picker__time-column {
+  display: grid;
+  min-width: 48px;
+  gap: 2px;
+  text-align: center;
+}
+
+.calendar-picker__time-column > span {
+  padding: 4px;
+  color: var(--text-3);
+}
+
+.calendar-picker__time-options {
+  display: grid;
+  max-height: 180px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.calendar-picker__footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 10px;
+  border-top: 1px solid var(--border);
+  padding-top: 8px;
+}
+
+.calendar-picker__footer > span,
+.calendar-picker__footer > button:first-child {
+  margin-right: auto;
+}
+
+.calendar-picker__note {
+  margin: 8px 0 0;
+  color: var(--text-3);
+}
+
+.calendar-picker__error {
+  margin: 8px 0 0;
+  color: var(--danger);
+}
+
+.calendar-picker__time-range {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.calendar-picker__time-range-fields > .field {
+  min-width: 0;
+  flex: 1;
+  margin-bottom: 0;
+}
+
+.calendar-picker__time-range-fields > span {
+  align-self: center;
+  margin-top: 16px;
+}
+
+@media (max-width: 700px) {
+  .calendar-picker__popup {
+    max-height: 70vh;
+  }
+
+  .calendar-picker__body,
+  .calendar-picker__months {
+    flex-wrap: wrap;
+  }
+
+  .calendar-picker__presets {
+    display: flex;
+    flex-wrap: wrap;
+    border: 0;
+    padding: 0;
+  }
+}

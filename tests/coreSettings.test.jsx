@@ -40,7 +40,8 @@ function render(ui) {
 }
 
 async function selectIndustry(user, option) {
-  await user.selectOptions(screen.getByRole('combobox', { name: /Industry type/ }), option);
+  await user.click(screen.getByRole('combobox', { name: /Industry type/ }));
+  await user.click(screen.getByRole('option', { name: option }));
 }
 
 describe('GST company lookup', () => {
@@ -239,7 +240,10 @@ describe('Core Settings screens', () => {
         <MemoryRouter initialEntries={['/core-settings/company-profile']}>
           <Routes>
             <Route element={<CoreSettingsLayout />}>
-              <Route path="/core-settings/company-profile" element={<h1>Organization profile</h1>} />
+              <Route
+                path="/core-settings/company-profile"
+                element={<h1>Organization profile</h1>}
+              />
               <Route
                 path="/core-settings/first-login"
                 element={<Link to="/core-settings/company-profile">Back to profile</Link>}

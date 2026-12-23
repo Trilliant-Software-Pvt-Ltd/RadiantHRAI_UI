@@ -2,14 +2,14 @@ import { expect, test } from '@playwright/test';
 
 test('searchable department select works inside the drawer', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.route('**/api/auth/login', async (route) => {
+  await page.route('**/api/auth/session', async (route) => {
     if (route.request().method() === 'OPTIONS') {
       await route.fulfill({
         status: 204,
         headers: {
           'Access-Control-Allow-Origin': '*',
-          'Access-Control-Allow-Methods': 'POST',
-          'Access-Control-Allow-Headers': 'content-type,x-correlation-id',
+          'Access-Control-Allow-Methods': 'GET',
+          'Access-Control-Allow-Headers': 'content-type,x-correlation-id,x-radiant-session',
         },
       });
       return;
@@ -21,14 +21,7 @@ test('searchable department select works inside the drawer', async ({ page }) =>
     });
   });
 
-  await page.goto('/login');
-  await page.getByRole('textbox', { name: /Work Email \/ User Name \/ Login ID/ }).fill('test');
-  await page.getByLabel(/^Password/).fill('example');
-  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-  await page.getByRole('button', { name: 'Continue to workspace' }).click();
-  await page.getByRole('button', { name: 'Account menu' }).click();
-  await page.getByRole('button', { name: 'More appearance settings' }).click();
-  await page.getByRole('link', { name: 'Organization profile', exact: true }).click();
+  await page.goto('/core-settings/company-profile');
   const industry = page.getByRole('combobox', { name: /Industry type/ });
   await expect(industry).toHaveCSS('height', '40px');
   await industry.click();
