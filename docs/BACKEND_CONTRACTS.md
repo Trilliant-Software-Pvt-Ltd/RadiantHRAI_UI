@@ -13,6 +13,7 @@ This document records only contract evidence found in the repository. It does no
 Verified against the local backend `Auth/Controller/LoginController.cs`, `Gateway/Program.cs` and `Gateway/appsettings.json`; deployment has not been verified. Use credentialed requests with `X-Radiant-Session: 1` and the configured HTTPS UI origin.
 
 - `POST /api/auth/login` and `POST /api/auth/microsoft` set an opaque, host-only `__Secure-RadiantSession` cookie (`HttpOnly; Secure; SameSite=Strict; Path=/api/auth`) after successful authentication.
+- For `http://localhost:5173` only, the updated Gateway uses `SameSite=None; Partitioned` when setting and expiring that cookie. It retains `Secure`, `HttpOnly`, and the auth path. Deploy the Gateway before testing local sign-in against the hosted API.
 - `GET /api/auth/session` returns `200` with `Status`, the original `Token`, and `User` (`EmployeeID`, `EmployeeName`), or `401` without a valid session. The Auth process caches the session only until the JWT expires (currently eight hours). No renewal occurs. Restarts or eviction require sign-in; multiple instances need session affinity or a shared session store.
 - `POST /api/auth/logout` returns `204`, removes the cached session and expires the cookie. Already issued bearer tokens are not revoked. Visiting `/login` does not sign out.
 
