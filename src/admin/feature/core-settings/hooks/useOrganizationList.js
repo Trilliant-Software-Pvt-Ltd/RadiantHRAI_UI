@@ -1,7 +1,8 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback } from "react";
 
-import { getOrganisationList } from '@/admin/services/core-settings/coresettingApi';
-import { mapOrganizationSelection } from '@/admin/mappers/core-settings/coresettingMapper';
+import {
+  getAllOrganization,
+} from "../../../services/core-settings/coresettingApi";
 
 export const useOrganizationList = () => {
   const [organizations, setOrganizations] = useState([]);
@@ -14,30 +15,33 @@ export const useOrganizationList = () => {
       setLoading(true);
       setError(null);
 
-      const response = await getOrganisationList();
+      const response = await getAllOrganization();
 
       setOrganizations(response);
 
       setSelectedOrganization((previous) => {
-        const encryptedId = mapOrganizationSelection(previous)?.encryptedId;
-        if (encryptedId) {
+        if (previous) {
           const existing = response.find(
-            (item) => mapOrganizationSelection(item).encryptedId === encryptedId,
+            (item) =>
+              item.RDHR0000IID === previous.RDHR0000IID
           );
-          if (existing) return existing;
-        }
-        if (previous?.RDHR0000IID != null) {
-          const existing = response.find((item) => item.RDHR0000IID === previous.RDHR0000IID);
 
           if (existing) return existing;
         }
 
         return response[0] ?? null;
       });
-    } catch (err) {
-      console.error('Organization List Error:', err);
 
-      setError(err?.response?.data?.message || err.message || 'Failed to load organizations');
+      console.log("Organization List:", response);
+
+    } catch (err) {
+      console.error("Organization List Error:", err);
+
+      setError(
+        err?.response?.data?.message ||
+        err.message ||
+        "Failed to load organizations"
+      );
     } finally {
       setLoading(false);
     }
@@ -54,7 +58,6 @@ export const useOrganizationList = () => {
   return {
     organizations,
     selectedOrganization,
-    selectedOrganizationDetails: mapOrganizationSelection(selectedOrganization),
     loading,
     error,
     selectOrganization,
