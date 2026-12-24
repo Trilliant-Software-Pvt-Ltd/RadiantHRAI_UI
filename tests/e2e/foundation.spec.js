@@ -3,6 +3,16 @@ import { test, expect } from '@playwright/test';
 test.beforeEach(async ({ page }) => {
   await page.route('**/api/auth/session', (route) => route.fulfill({ status: 401 }));
   await page.route('**/api/auth/logout', (route) => route.fulfill({ status: 204 }));
+  await page.route('**/core-settings/Organization/GetAllOrganization', (route) => {
+    const headers = {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'GET, OPTIONS',
+      'Access-Control-Allow-Headers': 'authorization,x-correlation-id',
+    };
+    return route.request().method() === 'OPTIONS'
+      ? route.fulfill({ status: 204, headers })
+      : route.fulfill({ status: 200, headers, json: [] });
+  });
 });
 
 async function expectFieldHeight(field) {
@@ -825,6 +835,68 @@ test('opens appearance settings and applies personal preferences', async ({ page
   await expect(subDepartments.getByLabel('New sub-department name')).toBeVisible();
   await expect(subDepartments.getByLabel('Search employee')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('shares the navbar between setup and organization profile', async ({ page }) => {
+  await page.route('**/api/auth/login', async (route) => {
+    await route.fulfill({
+      status: 200,
+      headers: { 'Access-Control-Allow-Origin': '*' },
+      json: { Status: 200, Token: 'test-token', User: { EmployeeID: 42, EmployeeName: 'Test' } },
+    });
+  });
+  await page.route('**/core-settings/Organization/GetAllOrganization', async (route) => {
+    const headers = {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'GET, OPTIONS',
+      'Access-Control-Allow-Headers': 'authorization,x-correlation-id',
+    };
+    if (route.request().method() === 'OPTIONS') {
+      await route.fulfill({ status: 204, headers });
+      return;
+    }
+    await route.fulfill({
+      status: 200,
+      headers,
+      json: [
+        { RDHR0000IID: 1, RDHR0000IName: 'First organization' },
+        { RDHR0000IID: 2, RDHR0000IName: 'Second organization' },
+      ],
+    });
+  });
+
+  await page.goto('/login');
+  await page.getByRole('textbox', { name: /Work Email \/ User Name \/ Login ID/ }).fill('test');
+  await page.getByLabel(/^Password/).fill('example');
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await page.getByRole('button', { name: 'Continue to workspace' }).click();
+  await expect(page).toHaveURL(/\/core-settings\/setup$/);
+
+  const topbar = page.locator('.core-topbar');
+  await expect(page.getByRole('heading', { name: 'Set up First organization' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: "Let's set up your organization" })).toHaveCount(
+    0,
+  );
+  await expect(
+    page.getByRole('navigation', { name: 'Core settings sections' }).getByRole('link', {
+      name: /^Organization profile/,
+    }),
+  ).toBeVisible();
+  await expect(topbar.getByText('Northwind')).toBeVisible();
+  await expect(topbar.getByRole('button', { name: 'Switch to dark mode' })).toBeVisible();
+  await topbar.getByRole('button', { name: 'Current organization: First organization' }).click();
+  await page.getByRole('menuitem', { name: /Second organization/ }).click();
+  await expect(page.getByRole('heading', { name: 'Set up Second organization' })).toBeVisible();
+
+  await page.evaluate(() => {
+    window.history.pushState({}, '', '/core-settings/company-profile');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  });
+  await expect(topbar.getByText('Northwind')).toBeVisible();
+  await expect(topbar.getByRole('button', { name: 'Switch to dark mode' })).toBeVisible();
+  await expect(
+    topbar.getByRole('button', { name: 'Current organization: Second organization' }),
+  ).toBeVisible();
 });
 
 test('signs in only after a successful login response', async ({ page }) => {

@@ -400,8 +400,104 @@ describe('Core Settings screens', () => {
     expect(useThemeStore.getState().mode).toBe('dark');
   });
 
+  it('uses the same organization selector and controls on setup and profile screens', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(apiClient, 'get').mockResolvedValue({
+      data: [
+        { RDHR0000IID: 1, RDHR0000IName: 'First organization' },
+        { RDHR0000IID: 2, RDHR0000IName: 'Second organization' },
+      ],
+    });
+    render(
+      <QueryClientProvider client={createQueryClient()}>
+        <MemoryRouter initialEntries={['/core-settings/setup']}>
+          <Routes>
+            <Route element={<CoreSettingsLayout />}>
+              <Route
+                path="/core-settings/setup"
+                element={<Link to="/core-settings/company-profile">Open profile</Link>}
+              />
+              <Route path="/core-settings/company-profile" element={<h1>Profile</h1>} />
+            </Route>
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    const topbar = screen.getByRole('banner');
+    const trigger = await within(topbar).findByRole('button', {
+      name: 'Current organization: First organization',
+    });
+    expect(within(topbar).getByText('Northwind')).toBeVisible();
+    expect(within(topbar).getByRole('button', { name: 'Switch to dark mode' })).toBeVisible();
+    expect(
+      within(topbar).queryByRole('button', { name: 'Getting started' }),
+    ).not.toBeInTheDocument();
+    await user.click(trigger);
+    await user.click(screen.getByRole('menuitem', { name: /Second organization/ }));
+    expect(trigger).toHaveAccessibleName('Current organization: Second organization');
+
+    await user.click(screen.getByRole('link', { name: 'Open profile' }));
+    expect(screen.getByRole('heading', { name: 'Profile' })).toBeVisible();
+    expect(
+      within(topbar).getByRole('button', {
+        name: 'Current organization: Second organization',
+      }),
+    ).toBeVisible();
+    expect(within(topbar).getByRole('button', { name: 'Switch to dark mode' })).toBeVisible();
+  });
+
+  it('shows an organization menu on setup when no organizations exist', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(apiClient, 'get').mockResolvedValue({ data: [] });
+    render(
+      <QueryClientProvider client={createQueryClient()}>
+        <MemoryRouter initialEntries={['/core-settings/setup']}>
+          <Routes>
+            <Route element={<CoreSettingsLayout />}>
+              <Route path="/core-settings/setup" element={<h1>Setup</h1>} />
+            </Route>
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Current organization: No organization yet' }),
+    );
+    expect(screen.getByText('No organizations found.')).toBeVisible();
+    expect(screen.getByRole('menuitem', { name: /Manage organizations/ })).toBeVisible();
+  });
+
+  it('reports an organization loading error in the shared selector', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(apiClient, 'get').mockRejectedValue(new Error('Organization service unavailable'));
+    render(
+      <QueryClientProvider client={createQueryClient()}>
+        <MemoryRouter initialEntries={['/core-settings/setup']}>
+          <Routes>
+            <Route element={<CoreSettingsLayout />}>
+              <Route path="/core-settings/setup" element={<h1>Setup</h1>} />
+            </Route>
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    await user.click(
+      await screen.findByRole('button', {
+        name: 'Current organization: Unable to load organizations',
+      }),
+    );
+    expect(screen.getByText('Organization service unavailable')).toBeVisible();
+  });
+
   it('dismisses the organization menu on outside clicks without interfering with the menu or trigger', async () => {
     const user = userEvent.setup();
+    vi.spyOn(apiClient, 'get').mockResolvedValue({
+      data: [{ RDHR0000IID: 1, RDHR0000IName: 'Northwind Logistics' }],
+    });
     render(
       <QueryClientProvider client={createQueryClient()}>
         <MemoryRouter initialEntries={['/core-settings/company-profile']}>
@@ -421,7 +517,7 @@ describe('Core Settings screens', () => {
       </QueryClientProvider>,
     );
 
-    const trigger = screen.getByRole('button', {
+    const trigger = await screen.findByRole('button', {
       name: 'Current organization: Northwind Logistics',
     });
     await user.click(trigger);
@@ -472,9 +568,95 @@ describe('Core Settings screens', () => {
     expect(screen.getByRole('status')).toHaveTextContent('not available in this preview');
   });
 
+  it('opens the setup overview when the organization list loads and follows the selected organization', async () => {
+    const user = userEvent.setup();
+    let resolveOrganizations;
+    vi.spyOn(apiClient, 'get').mockImplementation((url) =>
+      url.includes('GetAllOrganization')
+        ? new Promise((resolve) => {
+            resolveOrganizations = resolve;
+          })
+        : Promise.resolve({ data: { organizations: [] } }),
+    );
+    render(
+      <QueryClientProvider client={createQueryClient()}>
+        <MemoryRouter initialEntries={['/core-settings/setup']}>
+          <Routes>
+            <Route element={<CoreSettingsLayout />}>
+              <Route path="/core-settings/setup" element={<SetupOverviewRoute />} />
+            </Route>
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    expect(screen.getByText('Loading organizations...', { selector: 'p' })).toBeVisible();
+    expect(
+      screen.queryByRole('heading', { name: /set up your organization/i }),
+    ).not.toBeInTheDocument();
+    resolveOrganizations({
+      data: [
+        { RDHR0000IID: 1, RDHR0000IName: 'First organization' },
+        { RDHR0000IID: 2, RDHR0000IName: 'Second organization' },
+      ],
+    });
+
+    expect(await screen.findByRole('heading', { name: 'Set up First organization' })).toBeVisible();
+    const navigation = screen.getByRole('navigation', { name: 'Core settings sections' });
+    expect(within(navigation).getByRole('link', { name: /^Organization profile/ })).toHaveAttribute(
+      'href',
+      '/core-settings/company-profile',
+    );
+    expect(screen.getByText('Preview only: setup progress is sample data.')).toBeVisible();
+    await user.click(
+      screen.getByRole('button', { name: 'Current organization: First organization' }),
+    );
+    await user.click(screen.getByRole('menuitem', { name: /Second organization/ }));
+    expect(screen.getByRole('heading', { name: 'Set up Second organization' })).toBeVisible();
+  });
+
+  it('reports an invalid organization list and retries before choosing the setup screen', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    let listRequests = 0;
+    vi.spyOn(apiClient, 'get').mockImplementation((url) => {
+      if (url.includes('GetAllOrganization')) {
+        listRequests += 1;
+        return Promise.resolve({
+          data: listRequests === 1 ? {} : [{ RDHR0000IID: 1, RDHR0000IName: 'Example Ltd' }],
+        });
+      }
+      return Promise.resolve({ data: { organizations: [] } });
+    });
+    render(
+      <QueryClientProvider client={createQueryClient()}>
+        <MemoryRouter initialEntries={['/core-settings/setup']}>
+          <Routes>
+            <Route element={<CoreSettingsLayout />}>
+              <Route path="/core-settings/setup" element={<SetupOverviewRoute />} />
+            </Route>
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Invalid organization list response.',
+    );
+    expect(
+      screen.queryByRole('heading', { name: /set up your organization/i }),
+    ).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByRole('heading', { name: 'Set up Example Ltd' })).toBeVisible();
+  });
+
   it('unlocks setup tabs and shows a single confirmation after organization creation', async () => {
     const user = userEvent.setup();
-    vi.spyOn(apiClient, 'get').mockResolvedValue({ data: { RDHR0000IName: 'Example Ltd' } });
+    vi.spyOn(apiClient, 'get').mockImplementation((url) =>
+      Promise.resolve({
+        data: url.includes('GetAllOrganization') ? [] : { RDHR0000IName: 'Example Ltd' },
+      }),
+    );
     vi.spyOn(apiClient, 'post').mockResolvedValue({ data: { Icon: 'success' } });
     render(
       <QueryClientProvider client={createQueryClient()}>
@@ -498,6 +680,9 @@ describe('Core Settings screens', () => {
       </QueryClientProvider>,
     );
 
+    expect(
+      await screen.findByRole('heading', { name: "Let's set up your organization" }),
+    ).toBeVisible();
     const navigation = screen.getByRole('navigation', { name: 'Core settings sections' });
     expect(within(navigation).getByRole('link', { name: 'Setup overview' })).toHaveAttribute(
       'aria-current',

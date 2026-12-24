@@ -95,8 +95,10 @@ Evidence found in the existing UI reference:
 
 The reference feature is intentionally blocked because no Swagger or backend repository is available in this workspace.
 
-The organization setup screens are a session-only preview. Creating an organization, determining
-whether setup is needed at login, and restoring setup progress require verified backend contracts.
+The setup screen uses the existing organization list integration to choose between the first-login
+screen and the setup overview. A non-empty list does not establish setup completion: the overview
+progress remains sample data. Organization creation, the list contract, and persisted setup
+progress require backend verification.
 
 After successful GST-based creation, the company profile uses the confirmed values in memory for
 the current session. Save changes validates the preview but does not save edits or uploads, and the

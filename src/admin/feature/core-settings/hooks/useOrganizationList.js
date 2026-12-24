@@ -7,7 +7,7 @@ import {
 export const useOrganizationList = () => {
   const [organizations, setOrganizations] = useState([]);
   const [selectedOrganization, setSelectedOrganization] = useState(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
   const fetchOrganizations = useCallback(async () => {
@@ -31,8 +31,6 @@ export const useOrganizationList = () => {
 
         return response[0] ?? null;
       });
-
-      console.log("Organization List:", response);
 
     } catch (err) {
       console.error("Organization List Error:", err);
