@@ -36,7 +36,14 @@ import { useThemeStore } from '@/core/theme/themeStore';
 import { ToastProvider } from '@/shared/components/feedback/ToastProvider';
 
 function render(ui) {
-  return rtlRender(ui, { wrapper: ToastProvider });
+  const client = createQueryClient();
+  return rtlRender(ui, {
+    wrapper: ({ children }) => (
+      <QueryClientProvider client={client}>
+        <ToastProvider>{children}</ToastProvider>
+      </QueryClientProvider>
+    ),
+  });
 }
 
 async function selectIndustry(user, option) {
@@ -388,6 +395,26 @@ describe('Core Settings screens', () => {
   beforeEach(() => {
     useThemeStore.getState().setMode('light');
   });
+
+  it.each(['/core-settings/first-login', '/core-settings/setup'])(
+    'renders the welcome layout for %s when there are no organizations',
+    async (path) => {
+      vi.spyOn(apiClient, 'get').mockResolvedValue({ data: [] });
+      render(
+        <MemoryRouter initialEntries={[path]}>
+          <Routes>
+            <Route element={<CoreSettingsLayout />}>
+              <Route path={path} element={<h1>Welcome content</h1>} />
+            </Route>
+          </Routes>
+        </MemoryRouter>,
+      );
+
+      expect(await screen.findByRole('heading', { name: 'Welcome content' })).toBeVisible();
+      await waitFor(() => expect(apiClient.get).toHaveBeenCalled());
+      expect(screen.getByText('No organization yet')).toBeVisible();
+    },
+  );
 
   it('switches the shared theme control between light and dark modes', () => {
     render(<ThemeToggle />);

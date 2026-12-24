@@ -1,37 +1,46 @@
 import { z } from 'zod';
 
-export const entitySchema = z
-  .object({
-    name: z.string().trim().min(2, 'Enter a name.'),
-    code: z.string().trim().min(2, 'Enter a code.'),
-    sameAddress: z.boolean(),
-    address: z.string().trim(),
-    pinCode: z.string().trim(),
-    city: z.string().trim(),
-    state: z.string(),
-    phone: z.string().trim().min(1, 'Enter a phone number.'),
-    email: z.string().trim().email('Enter a valid email address.'),
-    useOrganizationBranding: z.boolean(),
-    website: z.string().optional(),
-  })
-  .superRefine((value, context) => {
-    if (!value.sameAddress) {
-      for (const [field, message] of [
-        ['address', 'Enter an address.'],
-        ['pinCode', 'Enter a PIN code.'],
-        ['city', 'Enter a city.'],
-        ['state', 'Select a state.'],
-      ]) {
-        if (!value[field]) context.addIssue({ code: 'custom', path: [field], message });
-      }
+const entityFormSchema = z.object({
+  name: z.string().trim().min(2, 'Enter a name.'),
+  code: z.string().trim().min(2, 'Enter a code.'),
+  sameAddress: z.boolean(),
+  address: z.string().trim(),
+  pinCode: z.string().trim(),
+  city: z.string().trim(),
+  state: z.string(),
+  phone: z.string().trim().min(1, 'Enter a phone number.'),
+  email: z.string().trim().email('Enter a valid email address.'),
+  useOrganizationBranding: z.boolean(),
+  website: z.string().optional(),
+  logo: z
+    .preprocess(
+      (files) => files?.[0],
+      z.file().mime(['image/png', 'image/jpeg'], 'Choose a PNG or JPG image.').optional(),
+    )
+    .optional(),
+});
+
+export const entityEditSchema = entityFormSchema.extend({
+  address: z.string().trim().min(1, 'Enter an address.'),
+});
+
+export const entitySchema = entityFormSchema.superRefine((value, context) => {
+  if (!value.sameAddress) {
+    for (const [field, message] of [
+      ['address', 'Enter an address.'],
+      ['pinCode', 'Enter a PIN code.'],
+      ['city', 'Enter a city.'],
+      ['state', 'Select a state.'],
+    ]) {
+      if (!value[field]) context.addIssue({ code: 'custom', path: [field], message });
     }
-  });
+  }
+});
 
 export const structureChildSchema = z.object({
   name: z.string().trim().min(2, 'Enter a name.'),
-  code: z.string().trim().min(2, 'Enter a code.'),
-  head: z.string().trim().optional(),
-  active: z.boolean(),
+  code: z.string().trim(),
+  active: z.boolean().nullable(),
 });
 
 export const gstinSchema = z.object({

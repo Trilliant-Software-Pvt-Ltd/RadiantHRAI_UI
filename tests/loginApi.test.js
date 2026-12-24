@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from '@/core/api/apiClient';
-import { login } from '@/features/auth/api/loginApi';
+import { login, restoreSession } from '@/features/auth/api/loginApi';
 
 vi.mock('@/config/env', () => ({
   env: { loginEnabled: true, apiBaseUrl: 'https://example.test/api' },
@@ -14,13 +14,13 @@ describe('login API', () => {
       data: {
         Status: 200,
         Token: 'test-token',
-        User: { EmployeeID: 42, EmployeeName: 'Test User' },
+        User: { EmployeeID: 42, EmployeeName: 'Test User', SourceID: 'WEB' },
       },
     });
 
     await expect(login({ username: 'test', password: 'example' })).resolves.toEqual({
       accessToken: 'test-token',
-      user: { employeeId: 42, name: 'Test User' },
+      user: { employeeId: 42, name: 'Test User', sourceId: 'WEB' },
     });
     expect(post).toHaveBeenCalledWith(
       '/auth/login',
@@ -33,9 +33,22 @@ describe('login API', () => {
     vi.spyOn(apiClient, 'post').mockResolvedValue({
       data: { Status: 200, User: { EmployeeID: 42, EmployeeName: 'Test User' } },
     });
-
     await expect(login({ username: 'test', password: 'example' })).rejects.toThrow(
       'Sign-in failed or the server returned an unexpected response.',
     );
+  });
+
+  it('accepts the verified session restore shape without inventing a missing SourceID', async () => {
+    vi.spyOn(apiClient, 'get').mockResolvedValue({
+      data: {
+        Status: 200,
+        Token: 'restored-test-token',
+        User: { EmployeeID: 42, EmployeeName: 'Test User' },
+      },
+    });
+    await expect(restoreSession()).resolves.toEqual({
+      accessToken: 'restored-test-token',
+      user: { employeeId: 42, name: 'Test User' },
+    });
   });
 });
