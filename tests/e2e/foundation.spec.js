@@ -3,16 +3,6 @@ import { test, expect } from '@playwright/test';
 test.beforeEach(async ({ page }) => {
   await page.route('**/api/auth/session', (route) => route.fulfill({ status: 401 }));
   await page.route('**/api/auth/logout', (route) => route.fulfill({ status: 204 }));
-  await page.route('**/core-settings/Organization/GetAllOrganization', (route) => {
-    const headers = {
-      'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Methods': 'GET, OPTIONS',
-      'Access-Control-Allow-Headers': 'authorization,x-correlation-id',
-    };
-    return route.request().method() === 'OPTIONS'
-      ? route.fulfill({ status: 204, headers })
-      : route.fulfill({ status: 200, headers, json: [] });
-  });
 });
 
 async function expectFieldHeight(field) {
@@ -871,17 +861,15 @@ test('shares the navbar between setup and organization profile', async ({ page }
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await page.getByRole('button', { name: 'Continue to workspace' }).click();
   await expect(page).toHaveURL(/\/core-settings\/setup$/);
-
-  const topbar = page.locator('.core-topbar');
   await expect(page.getByRole('heading', { name: 'Set up First organization' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: "Let's set up your organization" })).toHaveCount(
-    0,
-  );
+  await expect(page.getByText('Preview only: setup progress is sample data.')).toBeVisible();
   await expect(
     page.getByRole('navigation', { name: 'Core settings sections' }).getByRole('link', {
       name: /^Organization profile/,
     }),
   ).toBeVisible();
+
+  const topbar = page.locator('.core-topbar');
   await expect(topbar.getByText('Northwind')).toBeVisible();
   await expect(topbar.getByRole('button', { name: 'Switch to dark mode' })).toBeVisible();
   await topbar.getByRole('button', { name: 'Current organization: First organization' }).click();

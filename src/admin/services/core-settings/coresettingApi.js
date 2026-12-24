@@ -21,51 +21,38 @@ export async function createOrganization(company) {
   validateCreateOrganizationResponse(data);
 }
 
-export const getOrganizationStructure = async (encryptedId, { signal } = {}) => {
+export const getOrganizationStructure = async () => {
   try {
-    let url = 'core-settings/SetupOverview/GetOrganizationStructure';
-    if (encryptedId !== undefined) {
-      if (typeof encryptedId !== 'string' || !encryptedId.trim()) {
-        throw new Error('Select an organization with an encrypted ID.');
-      }
-      url += `/${encodeURIComponent(encryptedId)}`;
-    }
-    const { data } = await apiClient.get(url, {
-      withCredentials: false,
-      ...(signal ? { signal } : {}),
-    });
+    const { data } = await apiClient.get("core-settings/SetupOverview/GetOrganizationStructure",
+      {withCredentials: false,}
+    );
 
-    if (!Array.isArray(data?.organizations)) {
-      throw new Error('Invalid organization structure response.');
-    }
-    return data.organizations;
+    return data?.organizations ?? [];
   } catch (error) {
-    if (error?.code !== 'REQUEST_CANCELLED') {
-      console.error('Get Organization Structure API Error:', error);
-    }
+    console.error("Get Organization Structure API Error:", error);
     throw error;
   }
 };
+
+
+
 
 export const getAllOrganization = async () => {
   try {
-    const { data } = await apiClient.get('/core-settings/Organization/GetAllOrganization', {
-      withCredentials: false,
-    });
+    const { data } = await apiClient.get(
+      "/core-settings/Organization/GetAllOrganization",
+      {
+        withCredentials: false,
+      }
+    );
 
-    return Array.isArray(data) ? data : [];
+    if (!Array.isArray(data)) {
+      throw new Error('Invalid organization list response.');
+    }
+    return data;
+
   } catch (error) {
-    console.error('Get All Organization API Error:', error);
+    console.error("Get All Organization API Error:", error);
     throw error;
   }
 };
-
-export async function getOrganisationList() {
-  const { data } = await apiClient.get('/core-settings/Organization/GetOrganisationList', {
-    withCredentials: false,
-  });
-  if (!Array.isArray(data)) {
-    throw new Error('Invalid organization dropdown response.');
-  }
-  return data;
-}

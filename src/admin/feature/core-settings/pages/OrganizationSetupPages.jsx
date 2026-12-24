@@ -178,7 +178,7 @@ export function SetupOverviewRoute() {
   }
 
   return showSetupPreview ? (
-    <SetupOverviewPage organizationName={selectedOrganization?.RDHR0000IName} />
+    <SetupOverviewPage organizationName={selectedOrganization?.name} />
   ) : (
     <FirstLoginPage />
   );
