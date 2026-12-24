@@ -1,8 +1,7 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback } from 'react';
 
-import {
-  getAllOrganization,
-} from "../../../services/core-settings/coresettingApi";
+import { getOrganisationList } from '@/admin/services/core-settings/coresettingApi';
+import { mapOrganizationSelection } from '@/admin/mappers/core-settings/coresettingMapper';
 
 export const useOrganizationList = () => {
   const [organizations, setOrganizations] = useState([]);
@@ -15,31 +14,30 @@ export const useOrganizationList = () => {
       setLoading(true);
       setError(null);
 
-      const response = await getAllOrganization();
+      const response = await getOrganisationList();
 
       setOrganizations(response);
 
       setSelectedOrganization((previous) => {
-        if (previous) {
+        const encryptedId = mapOrganizationSelection(previous)?.encryptedId;
+        if (encryptedId) {
           const existing = response.find(
-            (item) =>
-              item.RDHR0000IID === previous.RDHR0000IID
+            (item) => mapOrganizationSelection(item).encryptedId === encryptedId,
           );
+          if (existing) return existing;
+        }
+        if (previous?.RDHR0000IID != null) {
+          const existing = response.find((item) => item.RDHR0000IID === previous.RDHR0000IID);
 
           if (existing) return existing;
         }
 
         return response[0] ?? null;
       });
-
     } catch (err) {
-      console.error("Organization List Error:", err);
+      console.error('Organization List Error:', err);
 
-      setError(
-        err?.response?.data?.message ||
-        err.message ||
-        "Failed to load organizations"
-      );
+      setError(err?.response?.data?.message || err.message || 'Failed to load organizations');
     } finally {
       setLoading(false);
     }
@@ -56,6 +54,7 @@ export const useOrganizationList = () => {
   return {
     organizations,
     selectedOrganization,
+    selectedOrganizationDetails: mapOrganizationSelection(selectedOrganization),
     loading,
     error,
     selectOrganization,

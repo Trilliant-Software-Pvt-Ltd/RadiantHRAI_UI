@@ -1,5 +1,6 @@
-import { useMemo, useState, useEffect } from 'react';
-import { Controller, useForm, useWatch } from 'react-hook-form';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useForm, useWatch } from 'react-hook-form';
+import { useOutletContext } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   durations,
@@ -9,22 +10,27 @@ import {
   variants,
 } from '@/shared/components/animations';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { TextInput } from '@/shared/components/forms/TextInput';
 import { SearchInput } from '@/shared/components/forms/SearchInput';
-import { Select } from '@/shared/components/forms/Select';
-import { Checkbox } from '@/shared/components/forms/Checkbox';
-import { ToggleSwitch } from '@/shared/components/forms/ToggleSwitch';
 import { Button } from '@/shared/components/ui/Button';
 import { StatusChip } from '@/shared/components/ui/StatusChip';
 import { useToast } from '@/shared/components/feedback/ToastContext';
 import { SetupProgress } from '@/admin/feature/core-settings/components/SetupProgress';
+import { EntityForm } from '@/admin/feature/core-settings/components/EntityForm';
 import {
   operatingStates,
   // organizationUnits,
 } from '@/admin/feature/core-settings/data/coreSettingsData';
-import { entitySchema, structureChildSchema } from '@/admin/validations/core-settings/schemas';
+import {
+  entityEditSchema,
+  entitySchema,
+  structureChildSchema,
+} from '@/admin/validations/core-settings/schemas';
 
-import { useOrganizationStructure } from '../hooks/useOrganizationStructure';
+import { useOrganizationStructure } from '@/admin/feature/core-settings/hooks/useOrganizationStructure';
+import { useCreateEntity } from '@/admin/feature/core-settings/hooks/useCreateEntity';
+import { useUnitRecord } from '@/admin/feature/core-settings/hooks/useUnitRecord';
+import { useSaveChildUnit } from '@/admin/feature/core-settings/hooks/useSaveChildUnit';
+import { StructureChildForm } from '@/admin/feature/core-settings/components/StructureChildForm';
 
 const kindByForm = {
   entity: 'Entity',
@@ -74,6 +80,17 @@ function countKind(nodes, kind) {
   );
 }
 
+function expansionKey(kind, id) {
+  return `${kind}:${String(id)}`;
+}
+
+function getStatus(node, loading = false) {
+  if (node.deactivated) return 'Deactivated';
+  if (node.active === null) return 'Not specified';
+  if (typeof node.active !== 'boolean') return loading ? 'Loading' : 'Not loaded';
+  return node.active ? 'Active' : 'Inactive';
+}
+
 function findPath(nodes, nodeId, parents = []) {
   for (const node of nodes) {
     const path = [...parents, node];
@@ -85,47 +102,28 @@ function findPath(nodes, nodeId, parents = []) {
   return [];
 }
 
-function updateNode(nodes, nodeId, update) {
-  return nodes.map((node) => {
-    if (node.id === nodeId) return update(node);
-    if (!node.children?.length) return node;
-    return { ...node, children: updateNode(node.children, nodeId, update) };
-  });
-}
-
-function appendChild(nodes, parentId, child) {
-  return nodes.map((node) => {
-    if (node.id === parentId) {
-      return { ...node, children: [...(node.children ?? []), child] };
-    }
-    if (!node.children?.length) return node;
-    return { ...node, children: appendChild(node.children, parentId, child) };
-  });
-}
-
 function getDefaults(kind, node, parent) {
   if (kind === 'entity') {
     return {
-      name: node?.name ?? 'Baner',
-      code: node?.code ?? 'NWL-BNR',
-      sameAddress: node?.address === 'Same as Northwind Logistics',
-      address: node?.address ?? 'Level 5, Baner Business Bay, Baner Road',
-      pinCode: node?.pinCode ?? '411045',
-      city: node?.city ?? 'Pune',
-      state: node?.stateCode ?? 'MH',
-      phone: node?.phone ?? '+91 98220 41567',
-      email: node?.email ?? 'baner@northwindlogistics.in',
+      name: node?.name ?? '',
+      code: node?.code ?? '',
+      sameAddress: false,
+      address: node?.address ?? '',
+      pinCode: node?.pinCode ?? '',
+      city: node?.city ?? '',
+      state: node?.stateCode ?? '',
+      phone: node?.phone ?? '',
+      email: node?.email ?? '',
       useOrganizationBranding: node?.useOrganizationBranding ?? true,
       website: node?.website ?? '',
+      logo: undefined,
     };
   }
 
-  const isCell = kind === 'cell';
   return {
-    name: node?.name ?? (isCell ? 'Fleet Control' : 'Operations'),
-    code: node?.code ?? (isCell ? 'OPS-FLTCT' : 'BNR-OPS'),
-    head: node?.head ?? (isCell ? 'Sameer Joshi' : ''),
-    active: node?.active ?? true,
+    name: node?.name ?? '',
+    code: node?.code ?? '',
+    active: node ? node.active : true,
     parentId: parent?.id ?? '',
   };
 }
@@ -137,90 +135,152 @@ function getNodeSummary(node) {
   }
   if (node.kind === 'Sub-entity') {
     const cellCount = (node.children ?? []).filter((child) => child.kind === 'Cell').length;
-    const head = node.head ? `Head: ${node.head}` : 'Head not assigned';
+    const head = node.headId != null ? `Head ID: ${node.headId}` : 'Head not assigned';
     return [node.code, head, `${cellCount} ${cellCount === 1 ? 'cell' : 'cells'}`]
       .filter(Boolean)
       .join(' · ');
   }
-  return [node.code, node.head ? `Head: ${node.head}` : 'Head not assigned']
+  return [node.code, node.headId != null ? `Head ID: ${node.headId}` : 'Head not assigned']
     .filter(Boolean)
     .join(' · ');
 }
 
-
-
 export default function EntitiesPage() {
   const { showToast } = useToast();
-  
-  // 1. Call custom hook here
+  const { selectedOrganization: headerOrganization } = useOutletContext() ?? {};
+  const { create: createEntity, beginSave, endSave } = useCreateEntity();
+  const { save: saveChildUnit } = useSaveChildUnit();
+  const [isSavingEntity, setIsSavingEntity] = useState(false);
+  const [savingOrganization, setSavingOrganization] = useState(null);
+
+  const organizationEncryptedId = headerOrganization?.encryptedId ?? null;
+  const currentOrganizationScope = useRef(organizationEncryptedId);
+  useEffect(() => {
+    currentOrganizationScope.current = organizationEncryptedId;
+  }, [organizationEncryptedId]);
   const {
     organizationUnits: apiOrganizationUnits,
     loading,
     error,
     refreshOrganizationStructure,
-  } = useOrganizationStructure();
+  } = useOrganizationStructure(organizationEncryptedId);
 
   const [organizations, setOrganizations] = useState([]);
 
-const [units, setUnits] = useState([]);
+  const [units, setUnits] = useState([]);
 
-const [selectedOrganizationId, setSelectedOrganizationId] = useState(null);
+  const [selectedOrganizationId, setSelectedOrganizationId] = useState(null);
 
-const [selectedId, setSelectedId] = useState(null);
+  const [selectedId, setSelectedId] = useState(null);
 
-const [expandedNodeIds, setExpandedNodeIds] = useState(
-  () => new Set()
-);
-const selectedOrganization =
-  organizations.find(
-    (company) => company.id === selectedOrganizationId
-  ) ?? null;
-
-const organizationName =
-  selectedOrganization?.name ?? "Select company";
-
-  useEffect(() => {
-  if (!apiOrganizationUnits?.length) {
-    setOrganizations([]);
-    setUnits([]);
-    setSelectedOrganizationId(null);
-    setSelectedId(null);
-    setExpandedNodeIds(new Set());
-    return;
-  }
-
-  // Store all companies
-  setOrganizations(apiOrganizationUnits);
-
-  // Select the first company by default
-  setSelectedOrganizationId(apiOrganizationUnits[0].id);
-
-  // Keep all entities available for existing search/path functions
-  const allEntities = apiOrganizationUnits.flatMap(
-    (company) => company.children ?? []
-  );
-
-  setUnits(allEntities);
-
-  setSelectedId(allEntities[0]?.id ?? null);
-
-  // Expand all company and entity nodes
-  setExpandedNodeIds(
-    new Set(
-      apiOrganizationUnits.flatMap((company) => [
-        String(company.id),
-        ...(company.children ?? []).map((entity) => String(entity.id)),
-      ])
-    )
-  );
-}, [apiOrganizationUnits]);
+  const [expandedNodeIds, setExpandedNodeIds] = useState(() => new Set());
+  const selectedOrganization =
+    organizations.find((company) => company.id === selectedOrganizationId) ?? null;
 
   const [expandedCardId, setExpandedCardId] = useState(null);
   const [search, setSearch] = useState('');
   const [activeDraft, setActiveDraft] = useState(null);
   const [pendingAction, setPendingAction] = useState(null);
   const [notice, setNotice] = useState('');
-  const [nextPreviewId, setNextPreviewId] = useState(1);
+  const [savedUnitSelection, setSavedUnitSelection] = useState(null);
+  const [structureSnapshot, setStructureSnapshot] = useState({
+    data: null,
+    encryptedId: organizationEncryptedId,
+  });
+
+  if (
+    structureSnapshot.data !== apiOrganizationUnits ||
+    structureSnapshot.encryptedId !== organizationEncryptedId
+  ) {
+    setStructureSnapshot({ data: apiOrganizationUnits, encryptedId: organizationEncryptedId });
+    if (structureSnapshot.encryptedId !== organizationEncryptedId) {
+      setExpandedCardId(null);
+      setPendingAction(null);
+      setNotice('');
+      if (activeDraft?.nodeId || (activeDraft && activeDraft.kind !== 'entity'))
+        setActiveDraft(null);
+    }
+    if (!apiOrganizationUnits?.length) {
+      setOrganizations([]);
+      setUnits([]);
+      setSelectedOrganizationId(null);
+      setSelectedId(null);
+      setExpandedNodeIds(new Set());
+    } else {
+      // Store all companies
+      setOrganizations(apiOrganizationUnits);
+
+      // Select the first company by default
+      setSelectedOrganizationId((previous) =>
+        apiOrganizationUnits.some((company) => company.id === previous)
+          ? previous
+          : apiOrganizationUnits[0].id,
+      );
+
+      // Keep all entities available for existing search/path functions
+      const allEntities = apiOrganizationUnits.flatMap((company) => company.children ?? []);
+
+      setUnits(allEntities);
+
+      setSelectedId((previous) =>
+        previous === 'draft'
+          ? null
+          : findPath(allEntities, previous).length
+            ? previous
+            : (allEntities[0]?.id ?? null),
+      );
+
+      // Expand all company and entity nodes
+      setExpandedNodeIds(
+        new Set(
+          apiOrganizationUnits.flatMap((company) => [
+            expansionKey('Organization', company.id),
+            ...(company.children ?? []).map((entity) => expansionKey(entity.kind, entity.id)),
+          ]),
+        ),
+      );
+    }
+  }
+  // Apply after the query snapshot so its default selection cannot overwrite the saved entity.
+  if (
+    savedUnitSelection &&
+    (savedUnitSelection.scope !== organizationEncryptedId ||
+      savedUnitSelection.structure === apiOrganizationUnits)
+  ) {
+    setSavedUnitSelection(null);
+    if (savedUnitSelection.scope === organizationEncryptedId) {
+      setSelectedId(savedUnitSelection.id);
+      if (savedUnitSelection.expandedKeys) {
+        setExpandedNodeIds((current) => new Set([...current, ...savedUnitSelection.expandedKeys]));
+      }
+    }
+  }
+  const isNewEntity = activeDraft?.kind === 'entity' && !activeDraft.nodeId;
+  const draftOrganization =
+    activeDraft?.kind === 'entity'
+      ? isSavingEntity
+        ? savingOrganization
+        : selectedOrganization
+      : null;
+  const draftOrganizationName = isSavingEntity
+    ? savingOrganization?.name
+    : selectedOrganization?.name;
+  const canCreateEntity = Boolean(
+    !loading &&
+    !error &&
+    typeof selectedOrganization?.id === 'number' &&
+    Number.isFinite(selectedOrganization.id) &&
+    typeof selectedOrganization.name === 'string' &&
+    selectedOrganization.name.trim(),
+  );
+  const organizationName = isNewEntity
+    ? (draftOrganizationName ?? 'Select company')
+    : (selectedOrganization?.name ?? 'Select company');
+  const displayedOrganizationId = isNewEntity ? draftOrganization?.id : selectedOrganizationId;
+  const hasOrganizationAddress = Boolean(
+    draftOrganization?.address &&
+    Object.values(draftOrganization.address).every((value) => value.length > 0),
+  );
   const reduced = useAppReducedMotion();
   const formKind = activeDraft?.kind ?? 'entity';
   const {
@@ -228,9 +288,17 @@ const organizationName =
     handleSubmit,
     control,
     reset,
-    formState: { errors, isDirty },
+    setValue,
+    setError,
+    formState: { errors, isDirty, dirtyFields },
   } = useForm({
-    resolver: zodResolver(formKind === 'entity' ? entitySchema : structureChildSchema),
+    resolver: zodResolver(
+      formKind === 'entity'
+        ? activeDraft?.nodeId
+          ? entityEditSchema
+          : entitySchema
+        : structureChildSchema,
+    ),
     defaultValues: getDefaults('entity'),
   });
   const formValues = useWatch({ control });
@@ -238,6 +306,15 @@ const organizationName =
   const useOrganizationBranding = useWatch({ control, name: 'useOrganizationBranding' });
   const searchTerm = search.trim().toLowerCase();
   const selectedPath = useMemo(() => findPath(units, selectedId), [units, selectedId]);
+  const expandedPath = findPath(units, expandedCardId);
+  const expandedNode = expandedPath.slice(-1)[0];
+  const unitDetails = useUnitRecord(selectedOrganizationId, expandedNode, {
+    entityId: expandedPath.find((node) => node.kind === 'Entity')?.recordId,
+    subEntityId: expandedPath.find((node) => node.kind === 'Sub-entity')?.recordId,
+  });
+  const hasUnverifiedAssets = Boolean(
+    unitDetails.record && (unitDetails.record.logo != null || unitDetails.record.stamp != null),
+  );
   const entityCount = countKind(units, 'Entity');
   const subEntityCount = countKind(units, 'Sub-entity');
   const cellCount = countKind(units, 'Cell');
@@ -276,15 +353,35 @@ const organizationName =
       : [...draftParentPath, draftNode]
     : selectedPath;
 
-  const openDraft = (kind, parent, node) => {
+  const openDraft = (kind, parent, node, organization = selectedOrganization) => {
+    if (node) {
+      if (
+        unitDetails.loading ||
+        unitDetails.error ||
+        hasUnverifiedAssets ||
+        !unitDetails.record ||
+        expandedNode?.id !== node.id ||
+        unitDetails.record.recordId !== node.recordId
+      ) {
+        setNotice(`Load this ${kindByForm[kind].toLowerCase()} successfully before editing.`);
+        return;
+      }
+      try {
+        node = { ...node, ...unitDetails.getRecordForEdit() };
+      } catch (error) {
+        setNotice(error.message);
+        return;
+      }
+    }
     reset(getDefaults(kind, node, parent));
     setActiveDraft({
-  kind,
-  parentId: parent?.id ?? null,
-  nodeId: node?.id ?? null,
-  organizationId: selectedOrganizationId,
-  node
-});
+      kind,
+      parentId: parent?.id ?? null,
+      nodeId: node?.id ?? null,
+      organizationId: organization?.id ?? selectedOrganizationId,
+      organizationName: node?.organizationName ?? organization?.name ?? organizationName,
+      node,
+    });
     setPendingAction(null);
     setNotice('');
     if (node) setSelectedId(node.id);
@@ -294,7 +391,12 @@ const organizationName =
     if (parent) {
       const parentPath = findPath(units, parent.id);
       setExpandedNodeIds(
-        (current) => new Set([...current, parent.id, ...parentPath.map((item) => item.id)]),
+        (current) =>
+          new Set([
+            ...current,
+            expansionKey(parent.kind, parent.id),
+            ...parentPath.map((item) => expansionKey(item.kind, item.id)),
+          ]),
       );
     }
   };
@@ -302,8 +404,9 @@ const organizationName =
   const runPendingAction = (action) => {
     if (!action) return;
     if (action.type === 'select') {
+      if (action.organizationId != null) setSelectedOrganizationId(action.organizationId);
       setSelectedId(action.id);
-      setExpandedCardId(null);
+      setExpandedCardId(action.id);
     } else if (action.type === 'expand') {
       setSelectedId(action.id);
       setExpandedCardId(action.id);
@@ -313,25 +416,29 @@ const organizationName =
       const parentPath = action.parentId ? findPath(units, action.parentId) : [];
       const targetPath = action.nodeId ? findPath(units, action.nodeId) : [];
       const targetNode = targetPath[targetPath.length - 1] ?? null;
-      openDraft(action.kind, parentPath[parentPath.length - 1], targetNode);
+      if (action.organization) setSelectedOrganizationId(action.organization.id);
+      openDraft(action.kind, parentPath[parentPath.length - 1], targetNode, action.organization);
       return;
     }
     setActiveDraft(null);
     setPendingAction(null);
   };
 
-  const requestSelection = (id) => {
+  const requestSelection = (id, organizationId) => {
+    if (isSavingEntity) return;
     if (activeDraft && isDirty) {
-      setPendingAction({ type: 'select', id });
+      setPendingAction({ type: 'select', id, organizationId });
       return;
     }
     setActiveDraft(null);
     setPendingAction(null);
+    setSelectedOrganizationId(organizationId);
     setSelectedId(id);
-    setExpandedCardId(null);
+    setExpandedCardId(id);
   };
 
   const requestOpenDraft = (kind, parent, node) => {
+    if (isSavingEntity) return;
     if (activeDraft && isDirty) {
       setPendingAction({
         type: 'newDraft',
@@ -354,6 +461,7 @@ const organizationName =
   };
 
   const toggleCard = (node) => {
+    if (isSavingEntity) return;
     if (activeDraft && isDirty && activeDraft.nodeId !== node.id) {
       setPendingAction({ type: 'expand', id: node.id });
       return;
@@ -372,6 +480,7 @@ const organizationName =
   };
 
   const cancelDraft = () => {
+    if (isSavingEntity) return;
     if (isDirty) {
       setPendingAction({ type: 'close' });
       return;
@@ -380,117 +489,275 @@ const organizationName =
     setPendingAction(null);
   };
 
-  const saveDraft = (values, continuation = 'close') => {
-    if (!activeDraft) return;
-    const originalNode = activeDraft.node;
-    const savedNode = {
-      ...(originalNode ?? {}),
-      id: originalNode?.id ?? `${activeDraft.kind}-preview-${nextPreviewId}`,
-      kind: kindByForm[activeDraft.kind],
-      name: values.name.trim(),
-      code: values.code.trim(),
-      ...(activeDraft.kind === 'entity'
-        ? {
-            address: values.sameAddress ? 'Same as Northwind Logistics' : values.address,
-            pinCode: values.pinCode,
-            city: values.city,
-            state: operatingStates.find((state) => state.shortCode === values.state)?.name,
-            stateCode: values.state,
-            phone: values.phone,
-            email: values.email,
-            useOrganizationBranding: values.useOrganizationBranding,
-            website: values.website,
-            children: originalNode?.children ?? [],
-          }
-        : {
-            head: values.head,
-            active: values.active,
-            children: originalNode?.children ?? [],
-          }),
-    };
-
-    if (originalNode) {
-  setUnits((current) =>
-    updateNode(current, originalNode.id, () => savedNode)
-  );
-
-  setOrganizations((current) =>
-    updateNode(current, originalNode.id, () => savedNode)
-  );
-
-} else if (activeDraft.kind === "entity") {
-
-  // Add entity under selected company
-  setOrganizations((current) =>
-    current.map((company) =>
-      company.id === activeDraft.organizationId
-        ? {
-            ...company,
-            children: [...(company.children ?? []), savedNode],
-          }
-        : company
-    )
-  );
-
-  setUnits((current) => [...current, savedNode]);
-
-} else {
-  setUnits((current) =>
-    updateNode(current, activeDraft.parentId, (parent) => ({
-      ...parent,
-      children: [...(parent.children ?? []), savedNode],
-    }))
-  );
-
-  setOrganizations((current) =>
-    current.map((company) => ({
-      ...company,
-      children: updateNode(
-        company.children ?? [],
-        activeDraft.parentId,
-        (parent) => ({
-          ...parent,
-          children: [...(parent.children ?? []), savedNode],
-        })
-      ),
-    }))
-  );
-}
-    if (!originalNode) setNextPreviewId((current) => current + 1);
-    showToast({
-      type: 'information',
-      title: `${kindByForm[activeDraft.kind]} preview ${originalNode ? 'updated' : 'added'}`,
-      description: 'Changes are temporary and are not saved to the server.',
-    });
-
-    const action = pendingAction;
-    setActiveDraft(null);
-    setPendingAction(null);
-
-    if (continuation === 'pending') {
-      runPendingAction(action);
-    } else if (continuation === 'child') {
-      setSelectedId(savedNode.id);
-      openDraft(activeDraft.kind === 'entity' ? 'subEntity' : 'cell', savedNode, null);
-    } else if (continuation === 'another' && activeDraft.kind === 'cell') {
-      openDraft('cell', draftParentPath[draftParentPath.length - 1], null);
-    } else {
-      setSelectedId(savedNode.id);
-      setExpandedCardId(savedNode.id);
-      if (activeDraft.kind === 'entity' && !activeDraft.parentId) {
-        setExpandedNodeIds((current) => new Set([...current, savedNode.id]));
+  const handleSameAddressChange = (event) => {
+    if (!isNewEntity && event.target.checked) {
+      const address = draftOrganization?.address;
+      setValue(
+        'address',
+        hasOrganizationAddress
+          ? [address.address, address.pinCode, address.city, address.state].join(', ')
+          : '',
+        { shouldDirty: true },
+      );
+    } else if (!event.target.checked) {
+      for (const field of ['address', 'pinCode', 'city', 'state']) {
+        setValue(field, '', { shouldDirty: true });
       }
     }
   };
 
-  const requestAddEntity = () => {
-  if (!selectedOrganizationId) {
-    setNotice("Please select a company first.");
-    return;
-  }
+  const saveDraft = async (values, continuation = 'close') => {
+    if (!activeDraft) return;
+    if (activeDraft.kind === 'entity') {
+      const editing = Boolean(activeDraft.nodeId);
+      if (isSavingEntity) return;
+      const organization = editing ? selectedOrganization : draftOrganization;
+      if (!canCreateEntity || !organization) {
+        setNotice(
+          'Select a company with a valid organization ID in Search units before adding an entity.',
+        );
+        return;
+      }
+      if (values.sameAddress && !hasOrganizationAddress) {
+        setError('sameAddress', {
+          type: 'validate',
+          message: 'Organization address is incomplete. Uncheck this box and enter an address.',
+        });
+        return;
+      }
+      const state =
+        editing || values.sameAddress
+          ? null
+          : operatingStates.find((item) => item.shortCode === values.state);
+      if (!editing && !values.sameAddress && !state) {
+        setError('state', { type: 'validate', message: 'Select a valid state.' });
+        return;
+      }
+      const previousEntityIds = new Set(
+        (organization.children ?? []).map((entity) => String(entity.id)),
+      );
+      const address = editing
+        ? { address: values.address }
+        : values.sameAddress
+          ? organization.address
+          : {
+              address: values.address,
+              pinCode: values.pinCode,
+              city: values.city,
+              state: state.name,
+            };
+      if (!beginSave()) return;
+      setSavingOrganization(organization);
+      setIsSavingEntity(true);
+      try {
+        const title = await createEntity({
+          ...(editing ? activeDraft.node : {}),
+          organizationId: organization.id,
+          organizationName: organization.name,
+          name: values.name,
+          code: values.code,
+          phone: values.phone,
+          email: values.email,
+          ...address,
+          useOrganizationBranding: values.useOrganizationBranding,
+          logo: values.logo,
+        });
+        showToast({ type: 'success', title, description: `Organization: ${organization.name}` });
+        setActiveDraft(null);
+        setPendingAction(null);
+        if (currentOrganizationScope.current !== organizationEncryptedId) return;
+        const refreshed = await refreshOrganizationStructure();
+        if (currentOrganizationScope.current !== organizationEncryptedId) return;
+        if (!refreshed) {
+          setSelectedId(null);
+          setNotice(
+            'Entity saved, but the structure could not be refreshed. Reload before retrying.',
+          );
+        } else if (continuation === 'pending') {
+          runPendingAction(pendingAction);
+        } else {
+          const company = refreshed.find((item) => item.id === organization.id);
+          const newEntities = (company?.children ?? []).filter(
+            (entity) =>
+              entity.id != null &&
+              (editing
+                ? entity.recordId === activeDraft.node.recordId
+                : !previousEntityIds.has(String(entity.id)) &&
+                  entity.name?.trim() === values.name.trim()),
+          );
+          const entity = newEntities.length === 1 ? newEntities[0] : null;
+          setSavedUnitSelection({
+            scope: organizationEncryptedId,
+            structure: refreshed,
+            id: entity?.id ?? null,
+          });
+          if (entity) {
+            setSelectedOrganizationId(organization.id);
+            setSearch('');
+            setExpandedNodeIds(
+              (current) =>
+                new Set([
+                  ...current,
+                  expansionKey('Organization', organization.id),
+                  expansionKey(entity.kind, entity.id),
+                ]),
+            );
+            setExpandedCardId(editing || continuation === 'child' ? entity.id : null);
+            setNotice(
+              continuation === 'child'
+                ? 'Entity saved. You can now add a sub-entity to the selected entity.'
+                : '',
+            );
+          } else {
+            setNotice(
+              'Entity saved, but it could not be uniquely identified in the refreshed list. Select it in Search units.',
+            );
+          }
+        }
+      } catch (error) {
+        showToast({ type: 'error', title: error?.message || 'Failed to save entity.' });
+      } finally {
+        endSave();
+        setIsSavingEntity(false);
+        setSavingOrganization(null);
+      }
+      return;
+    }
+    if (isSavingEntity) return;
+    const draft = activeDraft;
+    const editing = Boolean(draft.nodeId);
+    const path = findPath(units, draft.parentId);
+    const parent = path.slice(-1)[0];
+    const entity = path.find((node) => node.kind === 'Entity');
+    const organization = selectedOrganization;
+    const label = kindByForm[draft.kind];
+    if (
+      !canCreateEntity ||
+      !organization ||
+      !parent ||
+      parent.kind !== (draft.kind === 'cell' ? 'Sub-entity' : 'Entity') ||
+      ![parent.recordId, entity?.recordId].every(
+        (id) => typeof id === 'number' && Number.isFinite(id),
+      )
+    ) {
+      setNotice(
+        `Select a valid company and parent in Search units before saving this ${label.toLowerCase()}.`,
+      );
+      return;
+    }
+    const previousIds = new Set((parent.children ?? []).map((node) => node.id));
+    const unit = {
+      ...(editing
+        ? draft.node
+        : {
+            isDefault: false,
+            deactivated: null,
+            createdByUser: null,
+            createdDate: null,
+            sourceId: null,
+            headId: null,
+          }),
+      organizationId: organization.id,
+      entityId: entity.recordId,
+      ...(draft.kind === 'cell'
+        ? { subEntityId: editing ? draft.node.subEntityId : parent.recordId }
+        : {}),
+      name: values.name,
+      code: values.code || null,
+      active: editing && !dirtyFields.active ? draft.node.active : values.active,
+    };
+    if (!beginSave()) return;
+    setSavingOrganization(organization);
+    setIsSavingEntity(true);
+    try {
+      const title = await saveChildUnit({ kind: draft.kind, unit });
+      showToast({ type: 'success', title, description: `Organization: ${organization.name}` });
+      setActiveDraft(null);
+      setPendingAction(null);
+      if (currentOrganizationScope.current !== organizationEncryptedId) return;
+      const refreshed = await refreshOrganizationStructure();
+      if (currentOrganizationScope.current !== organizationEncryptedId) return;
+      if (!refreshed) {
+        setSelectedId(null);
+        setNotice(
+          `${label} saved, but the structure could not be refreshed. Reload before retrying.`,
+        );
+        return;
+      }
+      if (continuation === 'pending') {
+        runPendingAction(pendingAction);
+        return;
+      }
+      const company = refreshed.find((item) => item.id === organization.id);
+      const refreshedParent = findPath(company?.children ?? [], parent.id).slice(-1)[0];
+      const matches = (refreshedParent?.children ?? []).filter(
+        (node) =>
+          typeof node.recordId === 'number' &&
+          Number.isFinite(node.recordId) &&
+          (editing
+            ? node.recordId === draft.node.recordId
+            : !previousIds.has(node.id) && node.name?.trim() === values.name.trim()),
+      );
+      const saved = matches.length === 1 ? matches[0] : null;
+      const savedPath = saved ? findPath(company.children ?? [], saved.id) : [];
+      setSavedUnitSelection({
+        scope: organizationEncryptedId,
+        structure: refreshed,
+        id: saved?.id ?? null,
+        expandedKeys: [
+          expansionKey('Organization', organization.id),
+          ...savedPath.map((node) => expansionKey(node.kind, node.id)),
+        ],
+      });
+      if (!saved) {
+        setNotice(
+          `${label} saved, but it could not be uniquely identified in the refreshed list. Select it in Search units.`,
+        );
+        return;
+      }
+      setSelectedOrganizationId(organization.id);
+      setSearch('');
+      setExpandedCardId(saved.id);
+      setNotice('');
+      if (continuation === 'child' && draft.kind === 'subEntity') {
+        openDraft('cell', saved, null, company);
+      } else if (continuation === 'another' && draft.kind === 'cell') {
+        openDraft('cell', refreshedParent, null, company);
+      }
+    } catch (error) {
+      showToast({
+        type: 'error',
+        title: error?.message || `Failed to save ${label.toLowerCase()}.`,
+      });
+    } finally {
+      endSave();
+      setIsSavingEntity(false);
+      setSavingOrganization(null);
+    }
+  };
 
-  requestOpenDraft("entity", null, null);
-};
+  const requestAddEntity = () => {
+    if (isSavingEntity) return;
+    const company = selectedOrganization;
+    if (!canCreateEntity) {
+      setNotice(
+        'Select a company with a valid organization ID in Search units before adding an entity.',
+      );
+      return;
+    }
+    if (activeDraft && isDirty) {
+      setPendingAction({
+        type: 'newDraft',
+        kind: 'entity',
+        parentId: null,
+        nodeId: null,
+        organization: company,
+      });
+      return;
+    }
+    setSelectedOrganizationId(company.id);
+    openDraft('entity', null, null, company);
+  };
   const requestAddSubEntity = (entity) => requestOpenDraft('subEntity', entity, null);
   const requestAddCell = (subEntity) => requestOpenDraft('cell', subEntity, null);
 
@@ -502,7 +769,7 @@ const organizationName =
       onClick={() =>
         requestOpenDraft(
           kind,
-          kind === 'entity' ? null : findPath(units, id.split(':')[1]).slice(-1)[0],
+          kind === 'entity' ? null : findPath(units, id.slice(id.indexOf(':') + 1)).slice(-1)[0],
           null,
         )
       }
@@ -514,9 +781,11 @@ const organizationName =
     </button>
   );
 
-  const renderSubEntity = (subEntity) => {
-    const isExpanded = expandedNodeIds.has(subEntity.id) || Boolean(searchTerm);
-    const matches = !searchTerm || subEntity.name.toLowerCase().includes(searchTerm);
+  const renderSubEntity = (subEntity, organizationId, parentMatches) => {
+    const key = expansionKey(subEntity.kind, subEntity.id);
+    const isExpanded = expandedNodeIds.has(key) || Boolean(searchTerm);
+    const matches =
+      parentMatches || !searchTerm || subEntity.name.toLowerCase().includes(searchTerm);
     const visibleCells = (subEntity.children ?? []).filter(
       (cell) => !searchTerm || matches || cell.name.toLowerCase().includes(searchTerm),
     );
@@ -530,7 +799,7 @@ const organizationName =
               type="button"
               aria-label={`${isExpanded ? 'Collapse' : 'Expand'} ${subEntity.name}`}
               aria-expanded={isExpanded}
-              onClick={() => toggleExpandedNode(subEntity.id)}
+              onClick={() => toggleExpandedNode(key)}
             >
               <span
                 className={`core-entity-chevron core-entity-chevron--${isExpanded ? 'down' : 'right'}`}
@@ -545,7 +814,7 @@ const organizationName =
             type="button"
             aria-label={subEntity.name}
             aria-pressed={selectedId === subEntity.id}
-            onClick={() => requestSelection(subEntity.id)}
+            onClick={() => requestSelection(subEntity.id, organizationId)}
           >
             <span className="core-tree-item__icon" aria-hidden="true">
               <StructureIcon kind="Sub-entity" />
@@ -569,7 +838,7 @@ const organizationName =
                   type="button"
                   aria-label={cell.name}
                   aria-pressed={selectedId === cell.id}
-                  onClick={() => requestSelection(cell.id)}
+                  onClick={() => requestSelection(cell.id, organizationId)}
                 >
                   <span className="core-tree-item__icon" aria-hidden="true">
                     <StructureIcon kind="Cell" />
@@ -589,8 +858,9 @@ const organizationName =
     );
   };
 
-  const renderEntity = (entity) => {
-    const isExpanded = expandedNodeIds.has(entity.id) || Boolean(searchTerm);
+  const renderEntity = (entity, organizationId) => {
+    const key = expansionKey(entity.kind, entity.id);
+    const isExpanded = expandedNodeIds.has(key) || Boolean(searchTerm);
     const matches = !searchTerm || entity.name.toLowerCase().includes(searchTerm);
     const visibleChildren = (entity.children ?? []).filter(
       (child) =>
@@ -608,7 +878,7 @@ const organizationName =
             type="button"
             aria-label={`${isExpanded ? 'Collapse' : 'Expand'} ${entity.name}`}
             aria-expanded={isExpanded}
-            onClick={() => toggleExpandedNode(entity.id)}
+            onClick={() => toggleExpandedNode(key)}
           >
             <span
               className={`core-entity-chevron core-entity-chevron--${isExpanded ? 'down' : 'right'}`}
@@ -620,7 +890,7 @@ const organizationName =
             type="button"
             aria-label={entity.name}
             aria-pressed={selectedId === entity.id}
-            onClick={() => requestSelection(entity.id)}
+            onClick={() => requestSelection(entity.id, organizationId)}
           >
             <span className="core-tree-item__icon" aria-hidden="true">
               <StructureIcon kind="Entity" />
@@ -637,7 +907,7 @@ const organizationName =
               duration={durations.collapse}
               style={{ overflow: 'hidden' }}
             >
-              {visibleChildren.map(renderSubEntity)}
+              {visibleChildren.map((child) => renderSubEntity(child, organizationId, matches))}
               {activeDraft?.kind === 'subEntity' &&
               !activeDraft.nodeId &&
               activeDraft.parentId === entity.id
@@ -658,7 +928,7 @@ const organizationName =
           .slice(-2)
           .map((node) => node.name)
           .join(' › ')
-      : ['Northwind Logistics', parentNode?.name].filter(Boolean).join(' › ');
+      : [organizationName, parentNode?.name].filter(Boolean).join(' › ');
   const pendingTarget = pendingAction?.id
     ? findPath(units, pendingAction.id).slice(-1)[0]?.name
     : pendingAction?.type === 'newDraft'
@@ -668,35 +938,53 @@ const organizationName =
   const renderDetails = (node, path) => {
     const parent = path[path.length - 2];
     const entity = path.find((item) => item.kind === 'Entity');
+    const label = node.kind.toLowerCase();
+    if (unitDetails.loading || unitDetails.error || !unitDetails.record) {
+      return (
+        <div className="core-structure-card__details" role={unitDetails.error ? 'alert' : 'status'}>
+          <p>{unitDetails.error || `Loading ${label} details...`}</p>
+          {unitDetails.error && node.encryptedId ? (
+            <Button size="small" variant="text" onClick={() => unitDetails.refresh()}>
+              Retry {label} details
+            </Button>
+          ) : null}
+        </div>
+      );
+    }
+    const record = unitDetails.record;
     let details;
     if (node.kind === 'Entity') {
       details = [
-        ['Entity code', node.code || '—'],
-        ['Organization', 'Northwind Logistics'],
-        ['Address', node.address || 'Not available in preview'],
-        ['Phone', node.phone || 'Not available in preview'],
-        ['Email', node.email || 'Not available in preview'],
-        ['Employees', 'Not available in preview'],
+        ['Entity code', record.code],
+        ['Organization', record.organizationName],
+        ['Address', record.address],
+        ['Phone', record.phone],
+        ['Email', record.email],
+        ['Status', record.deactivated ? 'Deactivated' : record.active ? 'Active' : 'Inactive'],
+        ['Created', record.createdDate],
       ];
     } else if (node.kind === 'Sub-entity') {
       const cells = (node.children ?? []).filter((item) => item.kind === 'Cell');
       details = [
-        ['Sub-entity code', node.code || '—'],
+        ['Sub-entity code', record.code ?? '—'],
         ['Entity', parent?.name || '—'],
-        ['Head', node.head || 'Not assigned'],
-        ['Employees', '0'],
+        ['Head ID', record.headId ?? 'Not assigned'],
+        ['Status', getStatus(record)],
+        ['Default', record.isDefault ? 'Yes' : 'No'],
         [
           'Cells',
           cells.length ? `${cells.length} · ${cells.map((item) => item.name).join(', ')}` : '0',
         ],
-        ['Created', 'Preview sample data'],
+        ['Created', record.createdDate ?? 'Not provided'],
       ];
     } else {
       details = [
-        ['Cell code', node.code || '—'],
-        ['Sub-entity', parent?.name || '—'],
-        ['Cell head', node.head || 'Not assigned'],
-        ['Status', node.active === false ? 'Inactive' : 'Active'],
+        ['Cell code', record.code ?? '—'],
+        ['Sub-entity', record.subEntityId === null ? 'Not assigned' : parent?.name || '—'],
+        ['Head ID', record.headId ?? 'Not assigned'],
+        ['Status', getStatus(record)],
+        ['Default', record.isDefault ? 'Yes' : 'No'],
+        ['Created', record.createdDate ?? 'Not provided'],
       ];
     }
 
@@ -707,6 +995,12 @@ const organizationName =
         duration={durations.collapse}
         style={{ overflow: 'hidden' }}
       >
+        {node.kind === 'Entity' && hasUnverifiedAssets ? (
+          <p role="status">
+            Editing entities with an existing logo or stamp requires a verified asset-retention
+            contract.
+          </p>
+        ) : null}
         <dl className="core-structure-card__detail-grid">
           {details.map(([label, value]) => (
             <div key={label}>
@@ -733,146 +1027,6 @@ const organizationName =
       </PresenceSurface>
     );
   };
-
-  const renderEntityForm = () => (
-    <>
-      <div className="core-structure-card__form">
-        <p className="core-structure-section-title">Entity details</p>
-        <div className="core-entity-form-grid">
-          <TextInput
-            label="Organization"
-            value="Northwind Logistics"
-            disabled
-            hint="Locked because you are adding from this organization."
-          />
-          <span aria-hidden="true" />
-          <TextInput
-            {...register('name')}
-            label="Entity name"
-            required
-            error={errors.name?.message}
-          />
-          <TextInput
-            {...register('code')}
-            label="Entity code"
-            required
-            hint="Suggested from the name. Editable."
-            error={errors.code?.message}
-          />
-        </div>
-        <p className="core-structure-section-title">Address</p>
-        <Checkbox {...register('sameAddress')} label="Same address as organization" />
-        {!sameAddress ? (
-          <div className="core-entity-form-grid core-entity-form-grid--address">
-            <TextInput
-              {...register('address')}
-              label="Address line 1"
-              required
-              error={errors.address?.message}
-            />
-            <TextInput
-              {...register('pinCode')}
-              label="PIN code"
-              required
-              inputMode="numeric"
-              error={errors.pinCode?.message}
-            />
-            <TextInput {...register('city')} label="City" required error={errors.city?.message} />
-            <Controller
-              name="state"
-              control={control}
-              render={({ field }) => (
-                <Select
-                  {...field}
-                  label="State"
-                  required
-                  options={operatingStates.map((state) => ({
-                    value: state.shortCode,
-                    label: state.name,
-                  }))}
-                  error={errors.state?.message}
-                />
-              )}
-            />
-          </div>
-        ) : null}
-        <p className="core-structure-section-title">Contact</p>
-        <div className="core-entity-form-grid">
-          <TextInput
-            {...register('phone')}
-            label="Phone number"
-            required
-            type="tel"
-            error={errors.phone?.message}
-          />
-          <TextInput
-            {...register('email')}
-            label="Email"
-            required
-            type="email"
-            error={errors.email?.message}
-          />
-        </div>
-        <p className="core-structure-section-title">Branding</p>
-        <Checkbox
-          {...register('useOrganizationBranding')}
-          label="Use organization logo and website"
-        />
-        <p className="core-field-hint">
-          Untick to upload a separate logo and add a website for this entity.
-        </p>
-        {!useOrganizationBranding ? (
-          <div className="core-entity-form-grid">
-            <TextInput
-              label="Logo"
-              type="file"
-              accept="image/png,image/jpeg"
-              disabled
-              hint="Logo upload is unavailable in this preview."
-            />
-            <TextInput {...register('website')} label="Website" type="url" placeholder="https://" />
-          </div>
-        ) : null}
-      </div>
-    </>
-  );
-
-  const renderChildForm = () => (
-    <div className="core-structure-card__form">
-      <div className="core-entity-form-grid">
-        <TextInput
-          {...register('name')}
-          label={`${kindByForm[formKind]} name`}
-          required
-          error={errors.name?.message}
-        />
-        <TextInput
-          {...register('code')}
-          label={`${kindByForm[formKind]} code`}
-          required
-          hint="Suggested from the name. Editable."
-          error={errors.code?.message}
-        />
-        <TextInput
-          label={formKind === 'cell' ? 'Sub-entity' : 'Entity'}
-          value={parentLabel}
-          disabled
-          hint={`Locked because you are adding from this ${formKind === 'cell' ? 'sub-entity' : 'entity'}.`}
-        />
-        <TextInput
-          {...register('head')}
-          label={formKind === 'cell' ? 'Cell head' : 'Head'}
-          placeholder="Search employee"
-          hint={`Optional. Receives approvals for this ${kindByForm[formKind].toLowerCase()}.`}
-        />
-      </div>
-      <ToggleSwitch {...register('active')} label="Active" />
-      {formKind === 'subEntity' ? (
-        <p className="core-field-hint">Cells unlock after you save.</p>
-      ) : null}
-    </div>
-  );
-
 
   return (
     <section className="core-page core-page--entity">
@@ -911,79 +1065,97 @@ const organizationName =
             placeholder="Search units"
           />
           <div className="core-tree">
-  {organizations.map((company) => {
-    const isCompanyExpanded = expandedNodeIds.has(
-      String(company.id)
-    );
+            {loading ? (
+              <p className="core-muted" role="status">
+                Loading organization structure...
+              </p>
+            ) : null}
+            {error ? (
+              <div role="alert">
+                <p className="core-inline-notice">{error}</p>
+                <Button size="small" variant="text" onClick={refreshOrganizationStructure}>
+                  Retry
+                </Button>
+              </div>
+            ) : null}
+            {organizations.map((company) => {
+              const companyKey = expansionKey('Organization', company.id);
+              const isCompanyExpanded = expandedNodeIds.has(companyKey) || Boolean(searchTerm);
 
-    const companyEntities = (company.children ?? []).filter((entity) => {
-      const matchesNode = (node) =>
-        node.name?.toLowerCase().includes(searchTerm) ||
-        (node.children ?? []).some(matchesNode);
+              const companyEntities = (company.children ?? []).filter((entity) => {
+                const matchesNode = (node) =>
+                  node.name?.toLowerCase().includes(searchTerm) ||
+                  (node.children ?? []).some(matchesNode);
 
-      return !searchTerm || matchesNode(entity);
-    });
+                return !searchTerm || matchesNode(entity);
+              });
 
-    return (
-      <div className="core-organization-group" key={company.id}>
-        {/* Company row */}
-        <div className="core-tree-root">
-          <button
-            type="button"
-            className="core-tree-toggle"
-            aria-label={`${isCompanyExpanded ? "Collapse" : "Expand"} ${company.name}`}
-            onClick={() => toggleExpandedNode(String(company.id))}
-          >
-            <span
-              className={`core-entity-chevron core-entity-chevron--${
-                isCompanyExpanded ? "down" : "right"
-              }`}
-            />
-          </button>
+              if (searchTerm && !companyEntities.length) return null;
 
-          <button
-            type="button"
-            className={`core-tree-item ${
-              selectedOrganizationId === company.id ? "is-selected" : ""
-            }`}
-            onClick={() => {
-              setSelectedOrganizationId(company.id);
-              setSelectedId(null);
-              setActiveDraft(null);
-              setExpandedCardId(null);
-            }}
-          >
-            <span className="core-tree-root__icon">
-              {company.name?.charAt(0).toUpperCase()}
-            </span>
-            <strong>{company.name}</strong>
-          </button>
-        </div>
+              return (
+                <div className="core-organization-group" key={company.id}>
+                  {/* Company row */}
+                  <div className="core-tree-root">
+                    <button
+                      type="button"
+                      className="core-tree-toggle"
+                      aria-label={`${isCompanyExpanded ? 'Collapse' : 'Expand'} ${company.name}`}
+                      onClick={() => toggleExpandedNode(companyKey)}
+                    >
+                      <span
+                        className={`core-entity-chevron core-entity-chevron--${
+                          isCompanyExpanded ? 'down' : 'right'
+                        }`}
+                      />
+                    </button>
 
-        {/* Entities belonging to this company */}
-        {isCompanyExpanded && (
-          <div className="core-tree-nested">
-            {companyEntities.map(renderEntity)}
+                    <button
+                      type="button"
+                      className={`core-tree-item ${
+                        displayedOrganizationId === company.id ? 'is-selected' : ''
+                      }`}
+                      onClick={() => {
+                        if (isSavingEntity) return;
+                        setSelectedOrganizationId(company.id);
+                        setSelectedId(null);
+                        setActiveDraft(null);
+                        setExpandedCardId(null);
+                      }}
+                    >
+                      <span className="core-tree-root__icon">
+                        {company.name?.charAt(0).toUpperCase()}
+                      </span>
+                      <strong>{company.name}</strong>
+                    </button>
+                  </div>
+
+                  {/* Entities belonging to this company */}
+                  {isCompanyExpanded && (
+                    <div className="core-tree-nested">
+                      {companyEntities.map((entity) => renderEntity(entity, company.id))}
+                    </div>
+                  )}
+
+                  {displayedOrganizationId === company.id &&
+                    activeDraft?.kind === 'entity' &&
+                    !activeDraft.nodeId && (
+                      <div className="core-tree-group">
+                        {renderDraftRow('entity', 'entity:new')}
+                      </div>
+                    )}
+                </div>
+              );
+            })}
+
+            {!loading && !error && !organizations.length && (
+              <p className="core-empty-message">No companies available.</p>
+            )}
+            {!loading &&
+              !error &&
+              searchTerm &&
+              organizations.length > 0 &&
+              !filteredUnits.length && <p className="core-empty-message">No matching units.</p>}
           </div>
-        )}
-
-        {selectedOrganizationId === company.id &&
-          activeDraft?.kind === "entity" &&
-          !activeDraft.nodeId && (
-            <div className="core-tree-group">
-              {renderDraftRow("entity", "entity:new")}
-            </div>
-          )}
-      </div>
-    );
-  })}
-
-  {!organizations.length && (
-    <p className="core-empty-message">
-      No companies available.
-    </p>
-  )}
-</div>
           <div className="core-legend" aria-label="Structure types">
             <span>
               <i className="core-legend__entity" />
@@ -1042,7 +1214,11 @@ const organizationName =
           ) : null}
 
           <div className="core-entity-timeline">
-            {displayPath.map((node, index) => {
+            {displayPath.map((treeNode, index) => {
+              const node =
+                treeNode.id === expandedCardId && unitDetails.record
+                  ? { ...treeNode, ...unitDetails.record }
+                  : treeNode;
               const isEditing = Boolean(activeDraft && node.id === (activeDraft.nodeId ?? 'draft'));
               const isExpanded = expandedCardId === node.id;
               const nodePath = node.id === 'draft' ? displayPath : findPath(units, node.id);
@@ -1076,7 +1252,7 @@ const organizationName =
                         </h2>
                         <p>
                           {isEditing
-                            ? `Under ${activeDraft.kind === 'entity' ? 'Northwind Logistics' : parentLabel}`
+                            ? `Under ${activeDraft.kind === 'entity' ? (isNewEntity ? organizationName : activeDraft.organizationName) : parentLabel}`
                             : getNodeSummary(node)}
                         </p>
                       </div>
@@ -1098,8 +1274,16 @@ const organizationName =
                         </>
                       ) : (
                         <>
-                          <StatusChip variant={node.active === false ? 'warning' : 'success'}>
-                            {node.active === false ? 'Inactive' : 'Active'}
+                          <StatusChip
+                            variant={
+                              typeof node.active !== 'boolean'
+                                ? 'info'
+                                : node.active === false || node.deactivated
+                                  ? 'warning'
+                                  : 'success'
+                            }
+                          >
+                            {getStatus(node, isExpanded && unitDetails.loading)}
                           </StatusChip>
                           <div className="core-structure-card__header-actions">
                             {isExpanded ? (
@@ -1118,6 +1302,12 @@ const organizationName =
                                 <Button
                                   size="small"
                                   variant="secondary"
+                                  disabled={
+                                    unitDetails.loading ||
+                                    Boolean(unitDetails.error) ||
+                                    !unitDetails.record ||
+                                    hasUnverifiedAssets
+                                  }
                                   onClick={() =>
                                     requestOpenDraft(formByKind[node.kind], editParent, node)
                                   }
@@ -1160,74 +1350,108 @@ const organizationName =
                       <motion.form
                         onSubmit={handleSubmit((values) => saveDraft(values))}
                         noValidate
+                        aria-busy={isSavingEntity}
                         variants={variants.fade}
                         initial={reduced ? false : 'hidden'}
                         animate="visible"
                         transition={motionTransition(durations.content, reduced)}
                       >
-                        {pendingAction ? (
-                          <div className="core-entity-guard" role="alert">
-                            <span className="core-entity-guard__icon" aria-hidden="true">
-                              !
-                            </span>
-                            <div>
-                              <strong>Save or discard your changes to {node.name} first.</strong>
-                              <p>
-                                Only one card can be open at a time. {pendingTarget} will open after
-                                this.
-                              </p>
+                        <fieldset
+                          disabled={isSavingEntity}
+                          style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}
+                        >
+                          {pendingAction ? (
+                            <div className="core-entity-guard" role="alert">
+                              <span className="core-entity-guard__icon" aria-hidden="true">
+                                !
+                              </span>
+                              <div>
+                                <strong>Save or discard your changes to {node.name} first.</strong>
+                                <p>
+                                  Only one card can be open at a time. {pendingTarget} will open
+                                  after this.
+                                </p>
+                              </div>
+                              <Button
+                                type="button"
+                                variant="text"
+                                onClick={() => runPendingAction(pendingAction)}
+                              >
+                                Discard changes
+                              </Button>
+                              <Button
+                                type="button"
+                                size="small"
+                                onClick={handleSubmit((values) => saveDraft(values, 'pending'))}
+                              >
+                                Save and continue
+                              </Button>
                             </div>
-                            <Button
-                              type="button"
-                              variant="text"
-                              onClick={() => runPendingAction(pendingAction)}
-                            >
-                              Discard changes
-                            </Button>
-                            <Button
-                              type="button"
-                              size="small"
-                              onClick={handleSubmit((values) => saveDraft(values, 'pending'))}
-                            >
-                              Save and continue
-                            </Button>
-                          </div>
-                        ) : null}
-                        {activeDraft.kind === 'entity' ? renderEntityForm() : renderChildForm()}
-                        <footer className="core-structure-card__footer">
-                          {activeDraft.kind !== 'cell' ? (
-                            <p>
-                              {activeDraft.kind === 'entity'
-                                ? 'Sub-entities and cells unlock after you save.'
-                                : 'Cells unlock after you save.'}
-                            </p>
                           ) : null}
-                          <div className="core-button-row">
-                            <Button type="button" variant="secondary" onClick={cancelDraft}>
-                              Cancel
-                            </Button>
-                            <Button
-                              type="button"
-                              variant="secondary"
-                              onClick={handleSubmit((values) =>
-                                saveDraft(
-                                  values,
-                                  activeDraft.kind === 'cell' ? 'another' : 'child',
-                                ),
-                              )}
-                            >
-                              {activeDraft.kind === 'cell'
-                                ? 'Save and add another'
-                                : `Save and add ${activeDraft.kind === 'entity' ? 'sub-entity' : 'cell'}`}
-                            </Button>
-                            <Button
-                              type="button"
-                              onClick={handleSubmit((values) => saveDraft(values))}
-                            >
-                              Save {kindByForm[activeDraft.kind].toLowerCase()}
-                            </Button>
-                          </div>
-                        </footer>
+                          {activeDraft.kind === 'entity' ? (
+                            <EntityForm
+                              organizationName={
+                                isNewEntity ? organizationName : activeDraft.organizationName
+                              }
+                              register={register}
+                              control={control}
+                              errors={errors}
+                              sameAddress={sameAddress}
+                              onSameAddressChange={handleSameAddressChange}
+                              useOrganizationBranding={useOrganizationBranding}
+                              isNew={!activeDraft.nodeId}
+                              organizationAddress={draftOrganization?.address}
+                              hasOrganizationAddress={hasOrganizationAddress}
+                            />
+                          ) : (
+                            <StructureChildForm
+                              label={kindByForm[formKind]}
+                              register={register}
+                              errors={errors}
+                              parentLabel={
+                                activeDraft.kind === 'cell' &&
+                                activeDraft.node?.subEntityId === null
+                                  ? 'Not assigned (from API)'
+                                  : parentLabel
+                              }
+                              headId={activeDraft.node?.headId}
+                            />
+                          )}
+                          <footer className="core-structure-card__footer">
+                            {activeDraft.kind !== 'cell' ? (
+                              <p>
+                                {activeDraft.kind === 'entity'
+                                  ? 'Sub-entities and cells unlock after you save.'
+                                  : 'Cells unlock after you save.'}
+                              </p>
+                            ) : null}
+                            <div className="core-button-row">
+                              <Button type="button" variant="secondary" onClick={cancelDraft}>
+                                Cancel
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="secondary"
+                                onClick={handleSubmit((values) =>
+                                  saveDraft(
+                                    values,
+                                    activeDraft.kind === 'cell' ? 'another' : 'child',
+                                  ),
+                                )}
+                              >
+                                {activeDraft.kind === 'cell'
+                                  ? 'Save and add another'
+                                  : `Save and add ${activeDraft.kind === 'entity' ? 'sub-entity' : 'cell'}`}
+                              </Button>
+                              <Button
+                                type="button"
+                                onClick={handleSubmit((values) => saveDraft(values))}
+                              >
+                                Save {kindByForm[activeDraft.kind].toLowerCase()}
+                              </Button>
+                            </div>
+                          </footer>
+                        </fieldset>
                       </motion.form>
                     ) : null}
                     <AnimatePresence initial={false}>

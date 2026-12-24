@@ -26,7 +26,7 @@ import { useLogout } from '@/features/auth/hooks/useLogout';
 import { colorThemes, useThemeStore } from '@/core/theme/themeStore';
 import './core-settings.css';
 
-import {useOrganizationList,} from "../hooks/useOrganizationList";
+import { useOrganizationList } from '@/admin/feature/core-settings/hooks/useOrganizationList';
 
 const navigationIcons = {
   home: <path d="M3 11 12 4l9 7M5 10v10h14V10M9 20v-6h6v6" />,
@@ -139,23 +139,22 @@ function CopilotPreview() {
   );
 }
 
-
-function OrganizationLogo({ organization, className = "core-organization-mark" }) {
-  const name = organization?.RDHR0000IName || "Organization";
+function OrganizationLogo({ organization, className = 'core-organization-mark' }) {
+  const name = organization?.RDHR0000IName || 'Organization';
 
   const logo = organization?.RDHR0000ILogo;
 
   const initials = name
-    .split(" ")
+    .split(' ')
     .filter(Boolean)
     .slice(0, 2)
     .map((word) => word[0])
-    .join("")
+    .join('')
     .toUpperCase();
 
   // Supports URL and base64 image values
   const logoSrc = logo
-    ? logo.startsWith("data:") || logo.startsWith("http")
+    ? logo.startsWith('data:') || logo.startsWith('http')
       ? logo
       : `data:image/png;base64,${logo}`
     : null;
@@ -167,16 +166,15 @@ function OrganizationLogo({ organization, className = "core-organization-mark" }
           src={logoSrc}
           alt={`${name} logo`}
           onError={(event) => {
-            event.currentTarget.style.display = "none";
+            event.currentTarget.style.display = 'none';
           }}
         />
       ) : (
-        initials || "OR"
+        initials || 'OR'
       )}
     </span>
   );
 }
-
 
 export default function CoreSettingsLayout() {
   const [organizationMenuOpen, setOrganizationMenuOpen] = useState(false);
@@ -198,10 +196,10 @@ export default function CoreSettingsLayout() {
   const {
     organizations,
     selectedOrganization,
+    selectedOrganizationDetails,
     loading: organizationLoading,
     error: organizationError,
     selectOrganization,
-    refreshOrganizations,
   } = useOrganizationList();
   const setupOverviewAvailable =
     showSetupPreview || (!organizationLoading && !organizationError && organizations.length > 0);
@@ -338,31 +336,30 @@ export default function CoreSettingsLayout() {
             </span>
           }
           organization={
-            selectedOrganization?.RDHR0000IName ||
-            (organizationLoading
-              ? 'Loading organizations...'
-              : organizationError
-                ? 'Unable to load organizations'
-                : 'No organization yet')
+            isWelcomeRoute
+              ? 'No organization yet'
+              : selectedOrganization?.RDHR0000IName || 'Select Organization'
           }
-organizationIcon={
-  <svg
-    className="core-header-icon"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="1.7"
-    aria-hidden="true"
-  >
-    <rect x="5" y="3" width="14" height="18" rx="1" />
-    <path d="M9 7h1m4 0h1M9 11h1m4 0h1M9 15h1m4 0h1m-4 6v-3h2v3" />
-  </svg>
-}
-onOrganizationClick={() => setOrganizationMenuOpen((open) => !open)}
-organizationButtonRef={organizationButtonRef}
-organizationMenuOpen={organizationMenuOpen}
-organizationMenuId={organizationMenuId}
-chevronIcon={<span className="core-chevron" />}
+          organizationIcon={
+            <svg
+              className="core-header-icon"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.7"
+              aria-hidden="true"
+            >
+              <rect x="5" y="3" width="14" height="18" rx="1" />
+              <path d="M9 7h1m4 0h1M9 11h1m4 0h1M9 15h1m4 0h1m-4 6v-3h2v3" />
+            </svg>
+          }
+          onOrganizationClick={
+            isWelcomeRoute ? undefined : () => setOrganizationMenuOpen((open) => !open)
+          }
+          organizationButtonRef={organizationButtonRef}
+          organizationMenuOpen={organizationMenuOpen}
+          organizationMenuId={organizationMenuId}
+          chevronIcon={<span className="core-chevron" />}
           search={
             <SearchInput
               label="Search employees, settings, actions"
@@ -433,102 +430,80 @@ chevronIcon={<span className="core-chevron" />}
             ) : null}
           </AnimatePresence> */}
 
+          <AnimatePresence>
+            {organizationMenuOpen && !isWelcomeRoute ? (
+              <PresenceSurface
+                ref={organizationMenuRef}
+                variant="menu"
+                duration={durations.overlay}
+                id={organizationMenuId}
+                className="core-org-menu"
+                role="menu"
+                aria-label="Organizations"
+              >
+                <p className="core-org-menu__caption">SWITCH ORGANIZATION</p>
 
-<AnimatePresence>
-  {organizationMenuOpen ? (
-    <PresenceSurface
-      ref={organizationMenuRef}
-      variant="menu"
-      duration={durations.overlay}
-      id={organizationMenuId}
-      className="core-org-menu"
-      role="menu"
-      aria-label="Organizations"
-    >
-      <p className="core-org-menu__caption">
-        SWITCH ORGANIZATION
-      </p>
+                {/* Loading */}
+                {organizationLoading ? (
+                  <p className="core-muted">Loading organizations...</p>
+                ) : organizationError ? (
+                  <p className="core-inline-notice">{organizationError}</p>
+                ) : organizations.length === 0 ? (
+                  <p className="core-muted">No organizations found.</p>
+                ) : (
+                  /* Organization List */
+                  organizations.map((organization, index) => {
+                    const isSelected = selectedOrganization === organization;
 
-      {/* Loading */}
-      {organizationLoading ? (
-        <p className="core-muted">
-          Loading organizations...
-        </p>
-      ) : organizationError ? (
-        <p className="core-inline-notice">
-          {organizationError}
-        </p>
-      ) : organizations.length === 0 ? (
-        <p className="core-muted">
-          No organizations found.
-        </p>
-      ) : (
+                    return (
+                      <button
+                        key={organization.RDHR0000IID ?? index}
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          selectOrganization(organization);
+                          setOrganizationMenuOpen(false);
+                        }}
+                      >
+                        {/* Organization Logo */}
+                        <OrganizationLogo organization={organization} />
 
-        /* Organization List */
-        organizations.map((organization) => {
-          const isSelected =
-            selectedOrganization?.RDHR0000IID ===
-            organization.RDHR0000IID;
+                        {/* Organization Details */}
+                        <span>
+                          <strong>{organization.RDHR0000IName}</strong>
 
-          return (
-            <button
-              key={organization.RDHR0000IID}
-              type="button"
-              role="menuitem"
-              onClick={() => {
-                selectOrganization(organization);
-                setOrganizationMenuOpen(false);
-              }}
-            >
-              {/* Organization Logo */}
-              <OrganizationLogo
-  organization={selectedOrganization}
-/>
+                          <small>
+                            {isSelected
+                              ? 'Current organization'
+                              : organization.ShortName || 'Organization'}
+                          </small>
+                        </span>
 
-              {/* Organization Details */}
-              <span>
-                <strong>
-                  {organization.RDHR0000IName}
-                </strong>
+                        {/* Selected Indicator */}
+                        {isSelected && <span aria-hidden="true">✓</span>}
+                      </button>
+                    );
+                  })
+                )}
 
-                <small>
-                  {isSelected
-                    ? "Current organization"
-                    : organization.ShortName || "Organization"}
-                </small>
-              </span>
+                {/* Manage Organizations */}
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setOrganizationMenuOpen(false);
+                    navigate('/core-settings/first-login');
+                  }}
+                >
+                  <span aria-hidden="true">＋</span>
 
-              {/* Selected Indicator */}
-              {isSelected && (
-                <span aria-hidden="true">
-                  ✓
-                </span>
-              )}
-            </button>
-          );
-        })
-      )}
-
-      {/* Manage Organizations */}
-      <button
-        type="button"
-        role="menuitem"
-        onClick={() => {
-          setOrganizationMenuOpen(false);
-          navigate('/core-settings/first-login');
-        }}
-      >
-        <span aria-hidden="true">＋</span>
-
-        <span>
-          <strong>Manage organizations</strong>
-        </span>
-      </button>
-
-    </PresenceSurface>
-  ) : null}
-</AnimatePresence>
-
+                  <span>
+                    <strong>Manage organizations</strong>
+                  </span>
+                </button>
+              </PresenceSurface>
+            ) : null}
+          </AnimatePresence>
         </AppTopBar>
       )}
 
@@ -615,12 +590,9 @@ chevronIcon={<span className="core-chevron" />}
           )}
           <Outlet
             context={{
-              showSetupPreview: setupOverviewAvailable,
+              showSetupPreview,
               setShowSetupPreview,
-              selectedOrganization,
-              organizationLoading,
-              organizationError,
-              refreshOrganizations,
+              selectedOrganization: selectedOrganizationDetails,
             }}
           />
         </PageTransition>

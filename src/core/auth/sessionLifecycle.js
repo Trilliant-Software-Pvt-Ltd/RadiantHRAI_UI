@@ -38,7 +38,7 @@ export function initializeSecureSession(restoreSession) {
   initialization = restoreSession()
     .then(
       ({ user, accessToken }) => {
-        if (isCurrent()) auth.setAuthenticated(user, accessToken);
+        if (isCurrent()) auth.setAuthenticated(user, accessToken, { restore: true });
       },
       (error) => {
         if (!isCurrent()) return;

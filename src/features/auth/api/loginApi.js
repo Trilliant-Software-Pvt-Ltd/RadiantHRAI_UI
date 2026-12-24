@@ -14,6 +14,7 @@ const loginResponseSchema = z.object({
   User: z.object({
     EmployeeID: z.number(),
     EmployeeName: z.string().min(1),
+    SourceID: z.string().min(1).optional(),
   }),
 });
 
@@ -51,6 +52,7 @@ function mapSession(data) {
     user: {
       employeeId: result.data.User.EmployeeID,
       name: result.data.User.EmployeeName,
+      ...(result.data.User.SourceID !== undefined ? { sourceId: result.data.User.SourceID } : {}),
     },
   };
 }
