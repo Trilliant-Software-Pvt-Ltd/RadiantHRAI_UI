@@ -148,14 +148,40 @@ export function FirstLoginPage() {
 }
 
 export function SetupOverviewRoute() {
-  const { showSetupPreview } = useOutletContext();
+  const {
+    showSetupPreview,
+    selectedOrganization,
+    organizationLoading,
+    organizationError,
+    refreshOrganizations,
+  } = useOutletContext();
   const location = useLocation();
 
   if (location.hash === '#cells') {
     return <Navigate to="/core-settings/entities" replace />;
   }
 
-  return showSetupPreview ? <SetupOverviewPage /> : <FirstLoginPage />;
+  if (!showSetupPreview && organizationLoading) {
+    return <p role="status">Loading organizations...</p>;
+  }
+  if (!showSetupPreview && organizationError) {
+    return (
+      <section className="core-page">
+        <p className="core-inline-notice" role="alert">
+          Unable to load organizations: {organizationError}
+        </p>
+        <Button variant="secondary" onClick={refreshOrganizations}>
+          Try again
+        </Button>
+      </section>
+    );
+  }
+
+  return showSetupPreview ? (
+    <SetupOverviewPage organizationName={selectedOrganization?.RDHR0000IName} />
+  ) : (
+    <FirstLoginPage />
+  );
 }
 
 function OrganizationWizardProgress({ currentStep }) {

@@ -126,6 +126,11 @@ export const departmentSchema = z.object({
   code: z.string().trim().min(2, 'Enter a department code.'),
 });
 
+export const gradeSchema = z.object({
+  name: z.string().trim().min(1, 'Enter a grade name.'),
+  description: z.string().trim().min(1, 'Enter a description.'),
+});
+
 const designationSalarySchema = z.preprocess(
   (value) => (typeof value === 'string' ? value.replace(/,/g, '') : value),
   z.coerce.number().positive('Enter a positive salary amount.'),

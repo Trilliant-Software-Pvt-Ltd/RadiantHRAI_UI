@@ -274,6 +274,7 @@ describe('GST company lookup', () => {
     expect(screen.getByLabelText(/Organization name/)).toHaveValue('Trading Example');
     expect(screen.getByLabelText(/Legal name/)).toHaveValue('Legal Example Ltd');
     expect(screen.getByLabelText(/GST number/)).toHaveValue('27ABCDE1234F1Z5');
+    expect(screen.getAllByLabelText(/Industry type/)).toHaveLength(1);
     expect(screen.getByText('Verified with GST registry · Active')).toBeVisible();
     expect(screen.getByText('Matches characters 3 to 12 of GSTIN')).toBeVisible();
     for (const label of [
@@ -399,8 +400,104 @@ describe('Core Settings screens', () => {
     expect(useThemeStore.getState().mode).toBe('dark');
   });
 
+  it('uses the same organization selector and controls on setup and profile screens', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(apiClient, 'get').mockResolvedValue({
+      data: [
+        { RDHR0000IID: 1, RDHR0000IName: 'First organization' },
+        { RDHR0000IID: 2, RDHR0000IName: 'Second organization' },
+      ],
+    });
+    render(
+      <QueryClientProvider client={createQueryClient()}>
+        <MemoryRouter initialEntries={['/core-settings/setup']}>
+          <Routes>
+            <Route element={<CoreSettingsLayout />}>
+              <Route
+                path="/core-settings/setup"
+                element={<Link to="/core-settings/company-profile">Open profile</Link>}
+              />
+              <Route path="/core-settings/company-profile" element={<h1>Profile</h1>} />
+            </Route>
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    const topbar = screen.getByRole('banner');
+    const trigger = await within(topbar).findByRole('button', {
+      name: 'Current organization: First organization',
+    });
+    expect(within(topbar).getByText('Northwind')).toBeVisible();
+    expect(within(topbar).getByRole('button', { name: 'Switch to dark mode' })).toBeVisible();
+    expect(
+      within(topbar).queryByRole('button', { name: 'Getting started' }),
+    ).not.toBeInTheDocument();
+    await user.click(trigger);
+    await user.click(screen.getByRole('menuitem', { name: /Second organization/ }));
+    expect(trigger).toHaveAccessibleName('Current organization: Second organization');
+
+    await user.click(screen.getByRole('link', { name: 'Open profile' }));
+    expect(screen.getByRole('heading', { name: 'Profile' })).toBeVisible();
+    expect(
+      within(topbar).getByRole('button', {
+        name: 'Current organization: Second organization',
+      }),
+    ).toBeVisible();
+    expect(within(topbar).getByRole('button', { name: 'Switch to dark mode' })).toBeVisible();
+  });
+
+  it('shows an organization menu on setup when no organizations exist', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(apiClient, 'get').mockResolvedValue({ data: [] });
+    render(
+      <QueryClientProvider client={createQueryClient()}>
+        <MemoryRouter initialEntries={['/core-settings/setup']}>
+          <Routes>
+            <Route element={<CoreSettingsLayout />}>
+              <Route path="/core-settings/setup" element={<h1>Setup</h1>} />
+            </Route>
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Current organization: No organization yet' }),
+    );
+    expect(screen.getByText('No organizations found.')).toBeVisible();
+    expect(screen.getByRole('menuitem', { name: /Manage organizations/ })).toBeVisible();
+  });
+
+  it('reports an organization loading error in the shared selector', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(apiClient, 'get').mockRejectedValue(new Error('Organization service unavailable'));
+    render(
+      <QueryClientProvider client={createQueryClient()}>
+        <MemoryRouter initialEntries={['/core-settings/setup']}>
+          <Routes>
+            <Route element={<CoreSettingsLayout />}>
+              <Route path="/core-settings/setup" element={<h1>Setup</h1>} />
+            </Route>
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    await user.click(
+      await screen.findByRole('button', {
+        name: 'Current organization: Unable to load organizations',
+      }),
+    );
+    expect(screen.getByText('Organization service unavailable')).toBeVisible();
+  });
+
   it('dismisses the organization menu on outside clicks without interfering with the menu or trigger', async () => {
     const user = userEvent.setup();
+    vi.spyOn(apiClient, 'get').mockResolvedValue({
+      data: [{ RDHR0000IID: 1, RDHR0000IName: 'Northwind Logistics' }],
+    });
     render(
       <QueryClientProvider client={createQueryClient()}>
         <MemoryRouter initialEntries={['/core-settings/company-profile']}>
@@ -420,7 +517,7 @@ describe('Core Settings screens', () => {
       </QueryClientProvider>,
     );
 
-    const trigger = screen.getByRole('button', {
+    const trigger = await screen.findByRole('button', {
       name: 'Current organization: Northwind Logistics',
     });
     await user.click(trigger);
@@ -471,9 +568,95 @@ describe('Core Settings screens', () => {
     expect(screen.getByRole('status')).toHaveTextContent('not available in this preview');
   });
 
+  it('opens the setup overview when the organization list loads and follows the selected organization', async () => {
+    const user = userEvent.setup();
+    let resolveOrganizations;
+    vi.spyOn(apiClient, 'get').mockImplementation((url) =>
+      url.includes('GetAllOrganization')
+        ? new Promise((resolve) => {
+            resolveOrganizations = resolve;
+          })
+        : Promise.resolve({ data: { organizations: [] } }),
+    );
+    render(
+      <QueryClientProvider client={createQueryClient()}>
+        <MemoryRouter initialEntries={['/core-settings/setup']}>
+          <Routes>
+            <Route element={<CoreSettingsLayout />}>
+              <Route path="/core-settings/setup" element={<SetupOverviewRoute />} />
+            </Route>
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    expect(screen.getByText('Loading organizations...', { selector: 'p' })).toBeVisible();
+    expect(
+      screen.queryByRole('heading', { name: /set up your organization/i }),
+    ).not.toBeInTheDocument();
+    resolveOrganizations({
+      data: [
+        { RDHR0000IID: 1, RDHR0000IName: 'First organization' },
+        { RDHR0000IID: 2, RDHR0000IName: 'Second organization' },
+      ],
+    });
+
+    expect(await screen.findByRole('heading', { name: 'Set up First organization' })).toBeVisible();
+    const navigation = screen.getByRole('navigation', { name: 'Core settings sections' });
+    expect(within(navigation).getByRole('link', { name: /^Organization profile/ })).toHaveAttribute(
+      'href',
+      '/core-settings/company-profile',
+    );
+    expect(screen.getByText('Preview only: setup progress is sample data.')).toBeVisible();
+    await user.click(
+      screen.getByRole('button', { name: 'Current organization: First organization' }),
+    );
+    await user.click(screen.getByRole('menuitem', { name: /Second organization/ }));
+    expect(screen.getByRole('heading', { name: 'Set up Second organization' })).toBeVisible();
+  });
+
+  it('reports an invalid organization list and retries before choosing the setup screen', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    let listRequests = 0;
+    vi.spyOn(apiClient, 'get').mockImplementation((url) => {
+      if (url.includes('GetAllOrganization')) {
+        listRequests += 1;
+        return Promise.resolve({
+          data: listRequests === 1 ? {} : [{ RDHR0000IID: 1, RDHR0000IName: 'Example Ltd' }],
+        });
+      }
+      return Promise.resolve({ data: { organizations: [] } });
+    });
+    render(
+      <QueryClientProvider client={createQueryClient()}>
+        <MemoryRouter initialEntries={['/core-settings/setup']}>
+          <Routes>
+            <Route element={<CoreSettingsLayout />}>
+              <Route path="/core-settings/setup" element={<SetupOverviewRoute />} />
+            </Route>
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Invalid organization list response.',
+    );
+    expect(
+      screen.queryByRole('heading', { name: /set up your organization/i }),
+    ).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByRole('heading', { name: 'Set up Example Ltd' })).toBeVisible();
+  });
+
   it('unlocks setup tabs and shows a single confirmation after organization creation', async () => {
     const user = userEvent.setup();
-    vi.spyOn(apiClient, 'get').mockResolvedValue({ data: { RDHR0000IName: 'Example Ltd' } });
+    vi.spyOn(apiClient, 'get').mockImplementation((url) =>
+      Promise.resolve({
+        data: url.includes('GetAllOrganization') ? [] : { RDHR0000IName: 'Example Ltd' },
+      }),
+    );
     vi.spyOn(apiClient, 'post').mockResolvedValue({ data: { Icon: 'success' } });
     render(
       <QueryClientProvider client={createQueryClient()}>
@@ -497,6 +680,9 @@ describe('Core Settings screens', () => {
       </QueryClientProvider>,
     );
 
+    expect(
+      await screen.findByRole('heading', { name: "Let's set up your organization" }),
+    ).toBeVisible();
     const navigation = screen.getByRole('navigation', { name: 'Core settings sections' });
     expect(within(navigation).getByRole('link', { name: 'Setup overview' })).toHaveAttribute(
       'aria-current',
@@ -704,6 +890,7 @@ describe('Core Settings screens', () => {
     );
 
     expect(screen.getByLabelText(/Organization name/)).toHaveValue('');
+    expect(screen.getAllByRole('combobox', { name: /Industry type/ })).toHaveLength(1);
     expect(screen.queryByLabelText(/GST number/)).not.toBeInTheDocument();
     const sectionNavigation = screen.getByRole('navigation', {
       name: 'Organization profile sections',
@@ -1065,6 +1252,79 @@ describe('Core Settings screens', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Close panel' }));
     fireEvent.click(screen.getByRole('button', { name: /Add state/ }));
     expect(screen.getByRole('dialog', { name: 'Add state' })).toBeInTheDocument();
+  });
+
+  it('adds temporary grades to both designation selectors and resets them on remount', async () => {
+    const user = userEvent.setup();
+    const { unmount } = render(
+      <MemoryRouter>
+        <DesignationsPage />
+      </MemoryRouter>,
+    );
+    const grades = screen.getByRole('table', { name: 'Preview grades' });
+    expect(within(grades).getAllByRole('row')).toHaveLength(5);
+    await user.click(screen.getByRole('button', { name: 'Save grade' }));
+    expect(await screen.findByText('Enter a grade name.')).toBeVisible();
+    expect(screen.getByText('Enter a description.')).toBeVisible();
+    await user.type(screen.getByRole('textbox', { name: 'Grade name' }), 'L1 · Trainee');
+    await user.type(screen.getByRole('textbox', { name: 'Description' }), 'New joiners');
+    await user.click(screen.getByRole('button', { name: 'Save grade' }));
+    expect(within(grades).getByText('0 designations')).toBeVisible();
+    expect(
+      screen.getByText('Changes are temporary and are not saved to the server.'),
+    ).toBeVisible();
+    await user.click(screen.getByRole('combobox', { name: 'Level (grade)' }));
+    expect(screen.getByRole('option', { name: 'L1 · Trainee' })).toBeVisible();
+    await user.click(screen.getByRole('option', { name: 'L1 · Trainee' }));
+    await user.click(screen.getByRole('button', { name: /Add designation/ }));
+    const drawer = screen.getByRole('dialog', { name: 'Add designation' });
+    await user.click(within(drawer).getByRole('combobox', { name: 'Level (grade)' }));
+    expect(within(drawer).getByRole('option', { name: 'L1 · Trainee' })).toBeVisible();
+    unmount();
+
+    render(
+      <MemoryRouter>
+        <DesignationsPage />
+      </MemoryRouter>,
+    );
+    expect(screen.queryByText('L1 · Trainee')).not.toBeInTheDocument();
+  });
+
+  it('edits a grade consistently, rejects duplicate names and clears editing', async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <DesignationsPage />
+      </MemoryRouter>,
+    );
+    await user.type(screen.getByRole('searchbox', { name: 'Search designations' }), 'Senior');
+    const grades = screen.getByRole('table', { name: 'Preview grades' });
+    const leadRow = within(grades).getByRole('row', { name: /L5 · Lead/ });
+    expect(within(leadRow).getByText('2 designations')).toBeVisible();
+    await user.click(within(leadRow).getByRole('button', { name: 'Edit grade L5 · Lead' }));
+    const name = screen.getByRole('textbox', { name: 'Grade name' });
+    await user.clear(name);
+    await user.type(name, ' l4 · senior ');
+    await user.click(screen.getByRole('button', { name: 'Save grade' }));
+    expect(await screen.findByText('A grade with this name already exists.')).toBeVisible();
+    await user.clear(name);
+    await user.type(name, 'L5 · Principal');
+    await user.click(screen.getByRole('button', { name: 'Save grade' }));
+    expect(within(grades).getByRole('row', { name: /L5 · Principal/ })).toHaveTextContent(
+      '2 designations',
+    );
+    await user.clear(screen.getByRole('searchbox', { name: 'Search designations' }));
+    expect(screen.getAllByText('L5 · Principal')).toHaveLength(2);
+    await user.click(screen.getByRole('combobox', { name: 'Level (grade)' }));
+    expect(screen.getByRole('option', { name: 'L5 · Principal' })).toBeVisible();
+    await user.click(screen.getByRole('option', { name: 'L5 · Principal' }));
+    expect(screen.getByRole('combobox', { name: 'Level (grade)' })).toHaveTextContent(
+      'L5 · Principal',
+    );
+    await user.click(screen.getByRole('button', { name: 'Edit grade L5 · Principal' }));
+    await user.click(screen.getByRole('button', { name: 'Clear' }));
+    expect(name).toHaveValue('');
+    expect(screen.getByRole('heading', { name: 'Add grade' })).toBeVisible();
   });
 
   it('shows salary range errors below the inputs and associates them with each field', async () => {

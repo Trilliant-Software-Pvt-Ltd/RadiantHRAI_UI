@@ -3,7 +3,6 @@ import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Icon } from '@iconify/react';
 import lockKeyhole from '@iconify-icons/lucide/lock-keyhole';
-import rocket from '@iconify-icons/lucide/rocket';
 import settings from '@iconify-icons/lucide/settings';
 import trophy from '@iconify-icons/lucide/trophy';
 import x from '@iconify-icons/lucide/x';
@@ -182,7 +181,6 @@ function OrganizationLogo({ organization, className = "core-organization-mark" }
 export default function CoreSettingsLayout() {
   const [organizationMenuOpen, setOrganizationMenuOpen] = useState(false);
   const [showSetupPreview, setShowSetupPreview] = useState(false);
-  const [headerNotice, setHeaderNotice] = useState('');
   const shellRef = useRef(null);
   const organizationButtonRef = useRef(null);
   const organizationMenuRef = useRef(null);
@@ -197,6 +195,16 @@ export default function CoreSettingsLayout() {
   const colorTheme = useThemeStore((state) => state.colorTheme);
   const setMode = useThemeStore((state) => state.setMode);
   const setColorTheme = useThemeStore((state) => state.setColorTheme);
+  const {
+    organizations,
+    selectedOrganization,
+    loading: organizationLoading,
+    error: organizationError,
+    selectOrganization,
+    refreshOrganizations,
+  } = useOrganizationList();
+  const setupOverviewAvailable =
+    showSetupPreview || (!organizationLoading && !organizationError && organizations.length > 0);
   const activePath = `${location.pathname}${location.hash}`;
   const hasMatchingNavigation = settingsNavigation.some((item) => item.to === activePath);
   const isAuthorizationRoute = location.pathname.startsWith('/authorization/');
@@ -208,7 +216,7 @@ export default function CoreSettingsLayout() {
     !isWizardRoute;
   const isWelcomeRoute =
     location.pathname === '/core-settings/first-login' ||
-    (location.pathname === '/core-settings/setup' && !showSetupPreview);
+    (location.pathname === '/core-settings/setup' && !setupOverviewAvailable);
   const onboardingLayout = isWizardRoute || isWelcomeRoute;
 
   useLayoutEffect(() => {
@@ -263,7 +271,7 @@ export default function CoreSettingsLayout() {
   const accountMenu = (
     <AccountMenu
       name={user?.name}
-      organization={onboardingLayout ? undefined : 'Northwind Logistics'}
+      organization={onboardingLayout ? undefined : selectedOrganization?.RDHR0000IName}
       preference={preference}
       colorTheme={colorTheme}
       colorThemes={colorThemes}
@@ -282,14 +290,6 @@ export default function CoreSettingsLayout() {
       }}
     />
   );
-
-  const {
-  organizations,
-  selectedOrganization,
-  loading: organizationLoading,
-  error: organizationError,
-  selectOrganization,
-} = useOrganizationList();
 
   return (
     <div ref={shellRef} className={`core-shell${isWizardRoute ? ' core-shell--onboarding' : ''}`}>
@@ -325,25 +325,26 @@ export default function CoreSettingsLayout() {
         />
       ) : (
         <AppTopBar
-          className={`core-topbar${isWelcomeRoute ? ' core-topbar--welcome' : ''}`}
+          className="core-topbar"
           brand={
-            <span className={`core-wordmark${isWelcomeRoute ? ' core-wordmark--compact' : ''}`}>
+            <span className="core-wordmark">
               <span className="core-brand-mark" aria-hidden="true">
                 N
               </span>
-              {!isWelcomeRoute ? (
-                <span>
-                  <strong>Northwind</strong>
-                  <small>LOGISTICS</small>
-                </span>
-              ) : null}
+              <span>
+                <strong>Northwind</strong>
+                <small>LOGISTICS</small>
+              </span>
             </span>
           }
           organization={
-  isWelcomeRoute
-    ? "No organization yet"
-    : selectedOrganization?.RDHR0000IName || "Select Organization"
-}
+            selectedOrganization?.RDHR0000IName ||
+            (organizationLoading
+              ? 'Loading organizations...'
+              : organizationError
+                ? 'Unable to load organizations'
+                : 'No organization yet')
+          }
 organizationIcon={
   <svg
     className="core-header-icon"
@@ -357,9 +358,7 @@ organizationIcon={
     <path d="M9 7h1m4 0h1M9 11h1m4 0h1M9 15h1m4 0h1m-4 6v-3h2v3" />
   </svg>
 }
-onOrganizationClick={
-  isWelcomeRoute ? undefined : () => setOrganizationMenuOpen((open) => !open)
-}
+onOrganizationClick={() => setOrganizationMenuOpen((open) => !open)}
 organizationButtonRef={organizationButtonRef}
 organizationMenuOpen={organizationMenuOpen}
 organizationMenuId={organizationMenuId}
@@ -373,18 +372,6 @@ chevronIcon={<span className="core-chevron" />}
           searchIcon={<span className="core-search-icon" />}
           actions={
             <>
-              {isWelcomeRoute ? (
-                <button
-                  className="core-icon-button"
-                  type="button"
-                  aria-label="Getting started"
-                  onClick={() =>
-                    setHeaderNotice('Getting started is not available in this preview.')
-                  }
-                >
-                  <Icon icon={rocket} className="core-header-icon" aria-hidden="true" />
-                </button>
-              ) : null}
               <button className="core-icon-button" type="button" aria-label="Notifications">
                 <svg
                   className="core-header-icon"
@@ -400,7 +387,7 @@ chevronIcon={<span className="core-chevron" />}
               <button className="core-icon-button" type="button" aria-label="Settings">
                 <Icon icon={settings} className="core-header-icon" aria-hidden="true" />
               </button>
-              {!isWelcomeRoute ? <ThemeToggle className="core-theme-toggle" /> : null}
+              <ThemeToggle className="core-theme-toggle" />
             </>
           }
           profile={accountMenu}
@@ -448,7 +435,7 @@ chevronIcon={<span className="core-chevron" />}
 
 
 <AnimatePresence>
-  {organizationMenuOpen && !isWelcomeRoute ? (
+  {organizationMenuOpen ? (
     <PresenceSurface
       ref={organizationMenuRef}
       variant="menu"
@@ -575,7 +562,7 @@ chevronIcon={<span className="core-chevron" />}
               const locked = isWelcomeRoute && item.match !== 'setup';
               const step = setupSteps.find((entry) => entry.id === item.match);
               const status =
-                showSetupPreview && ['done', 'in-progress'].includes(step?.status)
+                setupOverviewAvailable && ['done', 'in-progress'].includes(step?.status)
                   ? step.status
                   : null;
               return locked ? (
@@ -626,12 +613,16 @@ chevronIcon={<span className="core-chevron" />}
               Sign-out failed. You are still signed in. Please try again.
             </p>
           )}
-          {isWelcomeRoute && headerNotice ? (
-            <p className="core-inline-notice" role="status">
-              {headerNotice}
-            </p>
-          ) : null}
-          <Outlet context={{ showSetupPreview, setShowSetupPreview }} />
+          <Outlet
+            context={{
+              showSetupPreview: setupOverviewAvailable,
+              setShowSetupPreview,
+              selectedOrganization,
+              organizationLoading,
+              organizationError,
+              refreshOrganizations,
+            }}
+          />
         </PageTransition>
       </div>
       <CopilotPreview key={location.pathname} />

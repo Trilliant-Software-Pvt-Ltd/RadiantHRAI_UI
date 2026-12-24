@@ -115,7 +115,7 @@ function SetupIcon({ name }) {
 // Setup Overview Page
 // ========================================
 
-export default function SetupOverviewPage() {
+export default function SetupOverviewPage({ organizationName }) {
   // Organization Structure API
   const { organizationUnits, loading, error } = useOrganizationStructure();
 
@@ -211,7 +211,7 @@ export default function SetupOverviewPage() {
       {/* Page Header */}
 
       <PageHeader
-        title="Set up Northwind Logistics"
+        title={organizationName ? `Set up ${organizationName}` : 'Set up your organization'}
         description="Complete these steps once. They feed employee records, payroll and compliance across your workspace."
         actions={
           <Button size="small" onClick={() => navigate('/core-settings/first-login')}>

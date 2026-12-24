@@ -46,7 +46,10 @@ export const getAllOrganization = async () => {
       }
     );
 
-    return Array.isArray(data) ? data : [];
+    if (!Array.isArray(data)) {
+      throw new Error('Invalid organization list response.');
+    }
+    return data;
 
   } catch (error) {
     console.error("Get All Organization API Error:", error);
