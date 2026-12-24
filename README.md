@@ -20,10 +20,12 @@ The existing Azure DevOps and IIS deployment configuration is preserved. Backend
 
 1. Install Node.js 22.
 2. Run `npm ci`.
-3. Run `npm run dev`; `.env.development` supplies the public development gateway by default.
+3. Run `npm run dev` and open `http://localhost:5173` for local UI development.
 4. Override values in `.env.local` only when needed.
 
-Open `http://localhost:5173` in Chrome or Edge. During `npm run dev`, Vite proxies same-origin `/api/` requests on loopback to the configured HTTPS gateway. Restart Vite after changing gateway settings. In DevTools, the session check should use `http://localhost:5173/api/auth/session` and return `401` before login or `200` after a signed-in reload. The proxy does not change production builds or relax the gateway's CORS policy.
+The browser calls the configured API directly. With the hosted gateway, DevTools shows `https://aiapi.radianthr.in/api/auth/login`. Restart Vite after changing gateway settings.
+
+Local sign-in requires the Gateway deployment that allows `http://localhost:5173` in `SessionOrigins`. Use that exact origin, not `127.0.0.1` or another port. Session restoration requires a browser that accepts partitioned cookies. The hosted development UI at `https://aidev.radianthr.in` keeps its separate same-site session.
 
 The gateway login is opt-in via `VITE_LOGIN_ENABLED=true`, with `VITE_API_BASE_URL` set to the gateway's `/api` base URL. The current development login uses client `ai` and temporary source `1`. Deploy Auth and Gateway before the UI. Serve the UI and gateway over same-site HTTPS and add the exact UI origin to Gateway `SessionOrigins`. Point Microsoft login at the same gateway's `/api/auth`. A localhost UI calling a remote gateway is cross-site and cannot restore a Strict cookie. See [session contracts](docs/BACKEND_CONTRACTS.md#browser-sessions). MFA is not integrated.
 
