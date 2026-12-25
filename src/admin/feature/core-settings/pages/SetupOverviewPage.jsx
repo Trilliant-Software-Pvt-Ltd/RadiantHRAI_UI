@@ -342,7 +342,13 @@ export default function SetupOverviewPage({ organizationName, organizationEncryp
                 <Button
                   variant={step.status === 'in-progress' ? 'primary' : 'secondary'}
                   size="small"
-                  onClick={() => navigate(routeByStep[step.id])}
+                  onClick={() =>
+                    navigate(
+                      step.id === 'company-profile'
+                        ? `${routeByStep[step.id]}?edit=1`
+                        : routeByStep[step.id],
+                    )
+                  }
                 >
                   {stepDetails[step.id]?.action}
                 </Button>

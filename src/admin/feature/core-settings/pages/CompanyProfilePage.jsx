@@ -18,6 +18,10 @@ import { industryOptions } from '@/admin/feature/core-settings/data/coreSettings
 import { useCreateOrganization } from '@/admin/feature/core-settings/hooks/useCreateOrganization';
 import { useCreatedGstinProfile } from '@/admin/feature/core-settings/hooks/useGstinLookup';
 import {
+  useOrganizationProfile,
+  useUpdateOrganization,
+} from '@/admin/feature/core-settings/hooks/useOrganizationProfile';
+import {
   companyProfileSchema,
   gstCompanyProfileSchema,
 } from '@/admin/validations/core-settings/schemas';
@@ -51,17 +55,71 @@ const profileFieldSections = {
 };
 
 export default function CompanyProfilePage() {
+  const { search } = useLocation();
+  const { selectedOrganization } = useOutletContext() ?? {};
+  const isEditing = new URLSearchParams(search).get('edit') === '1';
+  const profile = useOrganizationProfile(selectedOrganization, isEditing);
+
+  if (isEditing) {
+    if (
+      typeof selectedOrganization?.encryptedId !== 'string' ||
+      !selectedOrganization.encryptedId.trim()
+    ) {
+      return (
+        <div className="core-page core-page--profile">
+          <AlertBanner
+            variant="warning"
+            title="Organization profile is unavailable"
+            description="Select an organization with an encrypted ID to edit its profile."
+          />
+        </div>
+      );
+    }
+    if (profile.isLoading) return <p role="status">Loading organization profile...</p>;
+    if (profile.isError) {
+      return (
+        <div className="core-page core-page--profile">
+          <AlertBanner
+            variant="error"
+            title="Could not load organization profile"
+            description={profile.error.message}
+          />
+          <Button variant="secondary" onClick={() => profile.refetch()}>
+            Try again
+          </Button>
+        </div>
+      );
+    }
+    if (!profile.data) return <p role="status">Loading organization profile...</p>;
+  }
+
+  return (
+    <CompanyProfileForm
+      key={isEditing ? selectedOrganization.encryptedId : 'create'}
+      editProfile={isEditing ? profile.data : null}
+      selectedOrganization={isEditing ? selectedOrganization : null}
+    />
+  );
+}
+
+function CompanyProfileForm({ editProfile, selectedOrganization }) {
   const { showToast } = useToast();
   const navigate = useNavigate();
   const { hash, state } = useLocation();
   const createdProfile = useCreatedGstinProfile();
+  const isEditing = Boolean(editProfile);
   const isManualEntry =
-    state?.manualEntry === true ||
-    window.sessionStorage.getItem('organizationManualEntry') === 'true';
-  const isLockedProfile = Boolean(createdProfile) && !isManualEntry;
+    !isEditing &&
+    (state?.manualEntry === true ||
+      window.sessionStorage.getItem('organizationManualEntry') === 'true');
+  const isLockedProfile = !isEditing && Boolean(createdProfile) && !isManualEntry;
   const [noticeVisible, setNoticeVisible] = useState(true);
+  const [savedBranding, setSavedBranding] = useState({ logo: null, stamp: null });
   const outletContext = useOutletContext();
-  const { create, isPending, error } = useCreateOrganization();
+  const { create, isPending: isCreating, error: createError } = useCreateOrganization();
+  const update = useUpdateOrganization();
+  const isPending = isCreating || update.isPending;
+  const error = isEditing ? update.error : createError;
   const activeSection = Math.max(
     0,
     profileSections.findIndex((_, index) => hash === `#profile-${index}`),
@@ -70,80 +128,90 @@ export default function CompanyProfilePage() {
     register,
     control,
     handleSubmit,
+    getValues,
+    reset,
+    setValue,
     formState: { errors, dirtyFields, isSubmitted },
   } = useForm({
     resolver: zodResolver(isLockedProfile ? gstCompanyProfileSchema : companyProfileSchema),
-    defaultValues: isLockedProfile
+    defaultValues: isEditing
       ? {
-          organizationName: createdProfile.organizationName,
-          shortName: createdProfile.shortName,
-          legalName: createdProfile.legalName,
-          managerName: '',
-          industry: createdProfile.industry,
-          establishedDate: createdProfile.establishedDate,
-          phone: '',
-          email: '',
-          website: '',
-          addressLine1: createdProfile.addressLine1,
-          addressLine2: createdProfile.addressLine2,
-          postalCode: createdProfile.postalCode,
-          city: createdProfile.city,
-          state: createdProfile.state,
-          country: createdProfile.country,
-          gstNumber: createdProfile.gstNumber,
-          pan: createdProfile.pan,
-          cin: '',
-          tan: createdProfile.tan,
-          logo: null,
-          stamp: null,
+          ...editProfile,
+          industry:
+            industryOptions.find((option) => option.label === editProfile.industry)?.value ??
+            editProfile.industry,
         }
-      : isManualEntry
+      : isLockedProfile
         ? {
-            organizationName: '',
-            shortName: '',
-            legalName: '',
+            organizationName: createdProfile.organizationName,
+            shortName: createdProfile.shortName,
+            legalName: createdProfile.legalName,
             managerName: '',
-            industry: '',
-            establishedDate: '',
+            industry: createdProfile.industry,
+            establishedDate: createdProfile.establishedDate,
             phone: '',
             email: '',
             website: '',
-            addressLine1: '',
-            addressLine2: '',
-            postalCode: '',
-            city: '',
-            state: '',
-            country: '',
-            gstNumber: state?.gstNumber ?? '',
-            pan: '',
+            addressLine1: createdProfile.addressLine1,
+            addressLine2: createdProfile.addressLine2,
+            postalCode: createdProfile.postalCode,
+            city: createdProfile.city,
+            state: createdProfile.state,
+            country: createdProfile.country,
+            gstNumber: createdProfile.gstNumber,
+            pan: createdProfile.pan,
             cin: '',
-            tan: '',
+            tan: createdProfile.tan,
             logo: null,
             stamp: null,
           }
-        : {
-            organizationName: 'Northwind Logistics',
-            shortName: 'NWL',
-            legalName: 'Northwind Logistics Private Limited',
-            managerName: 'Abhishek Digital',
-            industry: 'information-technology',
-            establishedDate: '2016-01-31',
-            phone: '+91 9876543122',
-            email: 'hr@northwindlogistics.in',
-            website: 'https://northwindlogistics.in',
-            addressLine1: 'Office 402, Pentagon Tower, Mumbai-Pune Highway',
-            addressLine2: 'Near Akurdi Railway Station',
-            postalCode: '411019',
-            city: 'Pimpri-Chinchwad',
-            state: 'Maharashtra',
-            country: 'India',
-            gstNumber: '27ABCDE1234F1Z6',
-            pan: 'AABCT1234F',
-            cin: 'U72900PN2016PTC098765',
-            tan: 'PNET12345C',
-            logo: null,
-            stamp: null,
-          },
+        : isManualEntry
+          ? {
+              organizationName: '',
+              shortName: '',
+              legalName: '',
+              managerName: '',
+              industry: '',
+              establishedDate: '',
+              phone: '',
+              email: '',
+              website: '',
+              addressLine1: '',
+              addressLine2: '',
+              postalCode: '',
+              city: '',
+              state: '',
+              country: '',
+              gstNumber: state?.gstNumber ?? '',
+              pan: '',
+              cin: '',
+              tan: '',
+              logo: null,
+              stamp: null,
+            }
+          : {
+              organizationName: 'Northwind Logistics',
+              shortName: 'NWL',
+              legalName: 'Northwind Logistics Private Limited',
+              managerName: 'Abhishek Digital',
+              industry: 'information-technology',
+              establishedDate: '2016-01-31',
+              phone: '+91 9876543122',
+              email: 'hr@northwindlogistics.in',
+              website: 'https://northwindlogistics.in',
+              addressLine1: 'Office 402, Pentagon Tower, Mumbai-Pune Highway',
+              addressLine2: 'Near Akurdi Railway Station',
+              postalCode: '411019',
+              city: 'Pimpri-Chinchwad',
+              state: 'Maharashtra',
+              country: 'India',
+              gstNumber: '27ABCDE1234F1Z6',
+              pan: 'AABCT1234F',
+              cin: 'U72900PN2016PTC098765',
+              tan: 'PNET12345C',
+              logo: null,
+              stamp: null,
+            },
   });
 
   const profileValues = useWatch({ control });
@@ -160,7 +228,7 @@ export default function CompanyProfilePage() {
         Boolean(profileValues.logo || profileValues.stamp),
       ]
     : [];
-  const errorFields = isLockedProfile && isSubmitted ? Object.keys(errors) : [];
+  const errorFields = (isLockedProfile || isEditing) && isSubmitted ? Object.keys(errors) : [];
   const dirtyCount = Object.keys(dirtyFields).length;
   const firstError = errorFields[0];
   const firstErrorLocation = profileFieldSections[firstError];
@@ -172,6 +240,7 @@ export default function CompanyProfilePage() {
       : 'Please check the highlighted fields. Nothing has been saved yet.';
   const cancel = () => navigate('/core-settings/setup');
   if (
+    !isEditing &&
     !isManualEntry &&
     !createdProfile &&
     window.sessionStorage.getItem('organizationGstCreated') === 'true'
@@ -190,6 +259,47 @@ export default function CompanyProfilePage() {
     );
   }
   const submit = handleSubmit((values, event) => {
+    if (isEditing) {
+      if (isPending) return;
+      if (Object.keys(dirtyFields).length === 0) {
+        showToast({ type: 'warning', title: 'No changes to save' });
+        return;
+      }
+      const industry = industryOptions.find((option) => option.value === values.industry);
+      const savedFiles = {
+        logo: dirtyFields.logo ? values.logo : null,
+        stamp: dirtyFields.stamp ? values.stamp : null,
+      };
+      update.mutate(
+        {
+          encryptedId: selectedOrganization.encryptedId,
+          values: { ...values, industry: industry?.label ?? values.industry },
+          dirtyFields: { ...dirtyFields },
+        },
+        {
+          onSuccess: () => {
+            const currentValues = getValues();
+            setSavedBranding((previous) => ({
+              logo: savedFiles.logo || previous.logo,
+              stamp: savedFiles.stamp || previous.stamp,
+            }));
+            reset({
+              ...values,
+              logo: savedFiles.logo ? null : values.logo,
+              stamp: savedFiles.stamp ? null : values.stamp,
+            });
+            for (const [field, value] of Object.entries(values)) {
+              if (currentValues[field] !== value) {
+                setValue(field, currentValues[field], { shouldDirty: true });
+              }
+            }
+            showToast({ type: 'success', title: 'Organization updated' });
+            outletContext?.refreshOrganizations?.();
+          },
+        },
+      );
+      return;
+    }
     if (isLockedProfile) {
       showToast({
         type: 'warning',
@@ -228,14 +338,20 @@ export default function CompanyProfilePage() {
 
       <div className="core-profile-heading">
         <span className="core-company-logo" aria-hidden="true">
-          {isLockedProfile ? (createdProfile.shortName || '').slice(0, 3).toUpperCase() : 'NW'}
+          {isEditing
+            ? (profileValues.shortName || '').slice(0, 3).toUpperCase()
+            : isLockedProfile
+              ? (createdProfile.shortName || '').slice(0, 3).toUpperCase()
+              : 'NW'}
         </span>
         <PageHeader
           title={isLockedProfile ? 'Company profile' : 'Organization profile'}
           description={
-            isLockedProfile
-              ? createdProfile.organizationName
-              : 'Northwind Logistics · Last saved 8 Dec 2026, 13:40 PM by Abhishek Digital'
+            isEditing
+              ? profileValues.organizationName
+              : isLockedProfile
+                ? createdProfile.organizationName
+                : 'Northwind Logistics · Last saved 8 Dec 2026, 13:40 PM by Abhishek Digital'
           }
           actions={
             <>
@@ -321,7 +437,7 @@ export default function CompanyProfilePage() {
                 ×
               </button>
             </div>
-          ) : !isLockedProfile && !isManualEntry ? (
+          ) : !isEditing && !isLockedProfile && !isManualEntry ? (
             <div className="core-profile-notice" role="status">
               <span className="core-profile-notice__icon" aria-hidden="true">
                 ◆
@@ -341,7 +457,7 @@ export default function CompanyProfilePage() {
           {error ? (
             <AlertBanner
               variant="error"
-              title="Could not create organization"
+              title={isEditing ? 'Could not update organization' : 'Could not create organization'}
               description={error.message}
             />
           ) : null}
@@ -365,7 +481,7 @@ export default function CompanyProfilePage() {
                 readOnly={isLockedProfile}
                 className={isLockedProfile ? 'core-profile-locked-control' : ''}
                 placeholder="Northwind Logistics"
-                labelSuffix={isManualEntry || isLockedProfile ? undefined : 'From GST'}
+                labelSuffix={isEditing || isManualEntry || isLockedProfile ? undefined : 'From GST'}
                 hint={
                   isLockedProfile
                     ? 'Shown across your workspace, on payslips and letters.'
@@ -380,7 +496,7 @@ export default function CompanyProfilePage() {
                 readOnly={isLockedProfile}
                 className={isLockedProfile ? 'core-profile-locked-control' : ''}
                 placeholder="NWL"
-                labelSuffix={isManualEntry || isLockedProfile ? undefined : 'From GST'}
+                labelSuffix={isEditing || isManualEntry || isLockedProfile ? undefined : 'From GST'}
                 hint={
                   isLockedProfile
                     ? '2 to 10 letters or numbers. Used in employee codes, e.g. NWL-0042.'
@@ -388,20 +504,22 @@ export default function CompanyProfilePage() {
                 }
                 error={errors.shortName?.message}
               />
-              <TextInput
-                {...register('legalName')}
-                label="Legal name"
-                required={isLockedProfile}
-                readOnly={isLockedProfile}
-                className={isLockedProfile ? 'core-profile-locked-control' : ''}
-                placeholder="Northwind Logistics Private Limited"
-                labelSuffix={isManualEntry ? undefined : 'From GST'}
-                hint={
-                  isLockedProfile
-                    ? 'Exactly as on PAN or the certificate of incorporation.'
-                    : 'As shown on GST and PAN records.'
-                }
-              />
+              {!isEditing ? (
+                <TextInput
+                  {...register('legalName')}
+                  label="Legal name"
+                  required={isLockedProfile}
+                  readOnly={isLockedProfile}
+                  className={isLockedProfile ? 'core-profile-locked-control' : ''}
+                  placeholder="Northwind Logistics Private Limited"
+                  labelSuffix={isManualEntry ? undefined : 'From GST'}
+                  hint={
+                    isLockedProfile
+                      ? 'Exactly as on PAN or the certificate of incorporation.'
+                      : 'As shown on GST and PAN records.'
+                  }
+                />
+              ) : null}
               <TextInput
                 {...register('managerName')}
                 label="Owner name"
@@ -436,10 +554,19 @@ export default function CompanyProfilePage() {
                       {...field}
                       label="Industry type"
                       required
-                      options={industryOptions}
+                      options={
+                        isEditing &&
+                        editProfile.industry &&
+                        !industryOptions.some((option) => option.label === editProfile.industry)
+                          ? [
+                              ...industryOptions,
+                              { value: editProfile.industry, label: editProfile.industry },
+                            ]
+                          : industryOptions
+                      }
                       placeholder="Select an industry"
                       hint="Sets the primary industry for internal teams."
-                      labelSuffix={isManualEntry ? undefined : 'From GST'}
+                      labelSuffix={isEditing || isManualEntry ? undefined : 'From GST'}
                       error={errors.industry?.message}
                     />
                   )}
@@ -517,7 +644,7 @@ export default function CompanyProfilePage() {
                 required
                 placeholder="Building, street"
                 labelSuffix={
-                  isManualEntry || (isLockedProfile && !createdProfile.addressLine1)
+                  isEditing || isManualEntry || (isLockedProfile && !createdProfile.addressLine1)
                     ? undefined
                     : 'From GST'
                 }
@@ -550,7 +677,7 @@ export default function CompanyProfilePage() {
                 {...register('state')}
                 label="State"
                 required
-                labelSuffix={isManualEntry || isLockedProfile ? undefined : 'From GST'}
+                labelSuffix={isEditing || isManualEntry || isLockedProfile ? undefined : 'From GST'}
                 hint={
                   isLockedProfile
                     ? 'Drives Professional Tax, LWF and the GST state code.'
@@ -589,7 +716,9 @@ export default function CompanyProfilePage() {
                   readOnly={isLockedProfile}
                   className={isLockedProfile ? 'core-profile-locked-control' : ''}
                   placeholder="15-character GSTIN"
-                  labelSuffix={isManualEntry || isLockedProfile ? undefined : 'From GST'}
+                  labelSuffix={
+                    isEditing || isManualEntry || isLockedProfile ? undefined : 'From GST'
+                  }
                   hint={
                     isLockedProfile ? (
                       <>
@@ -601,7 +730,7 @@ export default function CompanyProfilePage() {
                         ) : null}
                         15 characters. The first 2 digits must match the state.
                       </>
-                    ) : isManualEntry ? undefined : (
+                    ) : isManualEntry || isEditing ? undefined : (
                       'Verified with GST registry. Active.'
                     )
                   }
@@ -616,7 +745,7 @@ export default function CompanyProfilePage() {
                 className={isLockedProfile ? 'core-profile-locked-control' : ''}
                 error={errors.pan?.message}
                 placeholder="10-character PAN"
-                labelSuffix={isManualEntry || isLockedProfile ? undefined : 'From GST'}
+                labelSuffix={isEditing || isManualEntry || isLockedProfile ? undefined : 'From GST'}
                 hint={
                   isLockedProfile ? (
                     <>
@@ -682,6 +811,8 @@ export default function CompanyProfilePage() {
                   <FileUpload
                     {...field}
                     label="Logo"
+                    existingPreview={editProfile?.logoPreview}
+                    existingFile={savedBranding.logo}
                     accept="image/png,image/jpeg"
                     uploadHint="PNG or JPG"
                     description={
@@ -700,6 +831,8 @@ export default function CompanyProfilePage() {
                   <FileUpload
                     {...field}
                     label="Company stamp"
+                    existingPreview={editProfile?.stampPreview}
+                    existingFile={savedBranding.stamp}
                     accept={isLockedProfile ? 'image/png' : 'image/png,image/jpeg'}
                     uploadHint={
                       isLockedProfile
@@ -712,13 +845,18 @@ export default function CompanyProfilePage() {
                 )}
               />
             </div>
+            {isEditing ? (
+              <p className="core-muted">
+                Existing logo and stamp files are kept unless you upload replacements.
+              </p>
+            ) : null}
           </section>
           <div className="core-form-footer">
             <Button size="small" variant="secondary" onClick={cancel} disabled={isPending}>
               Cancel
             </Button>
-            {isLockedProfile ? (
-              <Button size="small" type="submit">
+            {isLockedProfile || isEditing ? (
+              <Button size="small" type="submit" disabled={isPending}>
                 Save changes
               </Button>
             ) : (

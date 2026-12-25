@@ -1,4 +1,5 @@
 import {
+  act,
   cleanup,
   fireEvent,
   render as rtlRender,
@@ -34,6 +35,11 @@ import { organizationUnits, setupSteps } from '@/admin/feature/core-settings/dat
 import { ThemeToggle } from '@/shared/components/ui/ThemeToggle';
 import { useThemeStore } from '@/core/theme/themeStore';
 import { ToastProvider } from '@/shared/components/feedback/ToastProvider';
+
+const savedLogoBase64 =
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4AWJiYGD4DwAAAP//cGajQwAAAAZJREFUAwABDgEC81VxbAAAAABJRU5ErkJggg==';
+const savedStampBase64 =
+  '/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAFA3PEY8MlBGQUZaVVBfeMiCeG5uePWvuZHI////////////////////////////////////////////////////2wBDAVVaWnhpeOuCguv/////////////////////////////////////////////////////////////////////////wAARCAABAAEDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAT/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFAEBAAAAAAAAAAAAAAAAAAAAAP/EABQRAQAAAAAAAAAAAAAAAAAAAAD/2gAMAwEAAhEDEQA/AIgAf/8=';
 
 function render(ui) {
   return rtlRender(ui, { wrapper: ToastProvider });
@@ -413,6 +419,344 @@ describe('Core Settings screens', () => {
       </QueryClientProvider>,
     );
   }
+
+  it('loads the selected profile and updates all supported form fields', async () => {
+    const user = userEvent.setup();
+    const NativeURL = globalThis.URL;
+    vi.stubGlobal(
+      'URL',
+      class extends NativeURL {
+        static createObjectURL() {
+          return 'blob:logo';
+        }
+        static revokeObjectURL() {}
+      },
+    );
+    const get = vi.spyOn(apiClient, 'get').mockImplementation((url) => {
+      if (url.includes('GetAllOrganization')) {
+        return Promise.resolve({
+          data: [
+            { RDHR0000IID: 2, RDHR0000IName: 'Example Company', RDHR0000IID_Encrypted: 'id/2' },
+          ],
+        });
+      }
+      if (url.includes('GetOrganizationStructure')) {
+        return Promise.resolve({ data: { organizations: [] } });
+      }
+      if (url.endsWith('GetOrganizationByID/id%2F2')) {
+        return Promise.resolve({
+          data: {
+            RDHR0000IID: 2,
+            RDHR0000IID_Encrypted: 'id/2',
+            RDHR0000IName: 'Example Company',
+            ShortName: 'EX',
+            IndustryType: 'Information Technology and Services',
+            EstablishedDate: '2025-01-01T00:00:00',
+            AddressLine1: 'Main Road',
+            AddressLine2: 'Area',
+            AddressLine3: 'Retained address',
+            State: 'Maharashtra',
+            Country: 'India',
+            PostalCode: '411014',
+            EmailAddress: 'office@example.test',
+            IsActive: true,
+            Slogan: 'Retained slogan',
+            RDHR0000ILogo: savedLogoBase64,
+            Stamp: `data:image/jpeg;base64,${savedStampBase64}`,
+          },
+        });
+      }
+      throw new Error(`Unexpected request: ${url}`);
+    });
+    const post = vi.spyOn(apiClient, 'post').mockResolvedValue({
+      data: { Message: 'Record updated successfully', Icon: 'success' },
+    });
+    render(
+      <QueryClientProvider client={createQueryClient()}>
+        <MemoryRouter initialEntries={['/core-settings/setup']}>
+          <Routes>
+            <Route element={<CoreSettingsLayout />}>
+              <Route path="/core-settings/setup" element={<SetupOverviewRoute />} />
+              <Route path="/core-settings/company-profile" element={<CompanyProfilePage />} />
+            </Route>
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    await user.click(await screen.findByRole('button', { name: 'Edit' }));
+    expect(await screen.findByLabelText(/Organization name/)).toHaveValue('Example Company');
+    expect(screen.getByLabelText(/Established date/)).toHaveValue('2025-01-01');
+    expect(screen.getByLabelText(/City/)).toHaveValue('');
+    expect(screen.getByText(/Existing logo and stamp files are kept/)).toBeVisible();
+    expect(screen.getByRole('img', { name: 'Saved Logo' })).toHaveAttribute(
+      'src',
+      `data:image/png;base64,${savedLogoBase64}`,
+    );
+    expect(screen.getByRole('img', { name: 'Saved Company stamp' })).toHaveAttribute(
+      'src',
+      `data:image/jpeg;base64,${savedStampBase64}`,
+    );
+    expect(screen.queryByRole('button', { name: 'Remove Logo' })).not.toBeInTheDocument();
+    expect(get).toHaveBeenCalledWith(
+      '/core-settings/Organization/GetOrganizationByID/id%2F2',
+      expect.objectContaining({ withCredentials: false, signal: expect.any(AbortSignal) }),
+    );
+    await user.clear(screen.getByLabelText(/Organization name/));
+    await user.type(screen.getByLabelText(/Organization name/), 'Updated Company');
+    await user.clear(screen.getByLabelText(/^Email/));
+    await user.click(screen.getAllByRole('button', { name: 'Save changes' })[0]);
+    expect(await screen.findByText('Enter a city.')).toBeVisible();
+    expect(post).not.toHaveBeenCalled();
+    await user.type(screen.getByLabelText(/City/), 'Pune');
+    await user.click(screen.getAllByRole('button', { name: 'Save changes' })[0]);
+    expect(await screen.findByText('Organization updated')).toBeVisible();
+    expect(post).toHaveBeenCalledTimes(1);
+    const savedFields = {
+      RDHR0000IID_Encrypted: 'id/2',
+      RDHR0000IName: 'Updated Company',
+      ShortName: 'EX',
+      IndustryType: 'Information Technology and Services',
+      EstablishedDate: '2025-01-01',
+      AddressLine1: 'Main Road',
+      AddressLine2: 'Area',
+      City: 'Pune',
+      State: 'Maharashtra',
+      Country: 'India',
+      PostalCode: '411014',
+      PAN: '',
+      GSTNumber: '',
+      TAN: '',
+      ManagerName: '',
+      PhoneNumber: '',
+      EmailAddress: '',
+      Website: '',
+      CIN: '',
+    };
+    expect(Object.fromEntries(post.mock.calls[0][1])).toEqual(savedFields);
+    const logo = new File(['logo'], 'logo.png', { type: 'image/png' });
+    const stamp = new File(['stamp'], 'stamp.jpg', { type: 'image/jpeg' });
+    await user.clear(screen.getByLabelText(/Established date/));
+    await user.upload(screen.getByLabelText('Upload Logo'), logo);
+    await user.click(screen.getByRole('button', { name: 'Remove Logo' }));
+    expect(screen.getByRole('img', { name: 'Saved Logo' })).toHaveAttribute(
+      'src',
+      `data:image/png;base64,${savedLogoBase64}`,
+    );
+    await user.upload(screen.getByLabelText('Upload Logo'), logo);
+    await user.upload(screen.getByLabelText('Upload Company stamp'), stamp);
+    await user.click(screen.getAllByRole('button', { name: 'Save changes' })[0]);
+    await waitFor(() => expect(post).toHaveBeenCalledTimes(2));
+    expect(Object.fromEntries(post.mock.calls[1][1])).toEqual({
+      ...savedFields,
+      EstablishedDate: '',
+      RDHR0000ILogo: logo,
+      Stamp: stamp,
+    });
+    await waitFor(() =>
+      expect(screen.getAllByRole('button', { name: 'Save changes' })[0]).toBeEnabled(),
+    );
+    expect(screen.getByRole('img', { name: 'Saved Logo' })).toHaveAttribute('src', 'blob:logo');
+    expect(screen.getByRole('img', { name: 'Saved Company stamp' })).toHaveAttribute(
+      'src',
+      'blob:logo',
+    );
+    await user.upload(
+      screen.getByLabelText('Upload Logo'),
+      new File(['another logo'], 'another.png', { type: 'image/png' }),
+    );
+    post.mockRejectedValueOnce(new Error('Update failed'));
+    await user.click(screen.getAllByRole('button', { name: 'Save changes' })[0]);
+    expect(await screen.findByText('Update failed')).toBeVisible();
+    expect(screen.getByText('another.png')).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Remove Logo' }));
+    expect(screen.getByRole('img', { name: 'Saved Logo' })).toHaveAttribute('src', 'blob:logo');
+    let resolveUpdate;
+    post.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveUpdate = resolve;
+        }),
+    );
+    await user.clear(screen.getByLabelText(/Short name/));
+    await user.type(screen.getByLabelText(/Short name/), 'NEW');
+    await user.click(screen.getAllByRole('button', { name: 'Save changes' })[0]);
+    await user.type(screen.getByLabelText(/Owner name/), 'New owner');
+    await act(async () => resolveUpdate({ data: { Icon: 'success' } }));
+    await waitFor(() =>
+      expect(screen.getAllByRole('button', { name: 'Save changes' })[0]).toBeEnabled(),
+    );
+    expect(screen.getByLabelText(/Owner name/)).toHaveValue('New owner');
+    await user.click(screen.getAllByRole('button', { name: 'Save changes' })[0]);
+    await waitFor(() => expect(post).toHaveBeenCalledTimes(5));
+    expect(Object.fromEntries(post.mock.calls[4][1])).toEqual({
+      ...savedFields,
+      EstablishedDate: '',
+      ShortName: 'NEW',
+      ManagerName: 'New owner',
+    });
+    await waitFor(() =>
+      expect(screen.getAllByRole('button', { name: 'Save changes' })[0]).toBeEnabled(),
+    );
+    let resolveLogoSave;
+    post.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveLogoSave = resolve;
+        }),
+    );
+    const nextLogo = new File(['next logo'], 'next-logo.png', { type: 'image/png' });
+    const nextStamp = new File(['next stamp'], 'next-stamp.png', { type: 'image/png' });
+    await user.upload(screen.getByLabelText('Upload Logo'), nextLogo);
+    await user.click(screen.getAllByRole('button', { name: 'Save changes' })[0]);
+    await user.upload(screen.getByLabelText('Upload Company stamp'), nextStamp);
+    await act(async () => resolveLogoSave({ data: { Icon: 'success' } }));
+    await waitFor(() =>
+      expect(screen.getAllByRole('button', { name: 'Save changes' })[0]).toBeEnabled(),
+    );
+    expect(screen.getByText('next-stamp.png')).toBeVisible();
+    await user.click(screen.getAllByRole('button', { name: 'Save changes' })[0]);
+    await waitFor(() => expect(post).toHaveBeenCalledTimes(7));
+    const lastUpdate = post.mock.calls[6][1];
+    expect(lastUpdate.get('Stamp')).toBe(nextStamp);
+    expect(lastUpdate.has('RDHR0000ILogo')).toBe(false);
+  });
+
+  it('shows profile load errors and retries without submitting an update', async () => {
+    const user = userEvent.setup();
+    const post = vi.spyOn(apiClient, 'post');
+    let attempts = 0;
+    vi.spyOn(apiClient, 'get').mockImplementation((url) => {
+      if (url.includes('GetAllOrganization')) {
+        return Promise.resolve({
+          data: [
+            { RDHR0000IID: 1, RDHR0000IName: 'First Company', RDHR0000IID_Encrypted: 'first' },
+          ],
+        });
+      }
+      if (url.includes('GetOrganizationStructure'))
+        return Promise.resolve({ data: { organizations: [] } });
+      if (url.endsWith('GetOrganizationByID/first')) {
+        attempts += 1;
+        if (attempts === 1) return Promise.reject(new Error('Profile unavailable'));
+        return Promise.resolve({
+          data: {
+            RDHR0000IID: 1,
+            RDHR0000IID_Encrypted: 'first',
+            RDHR0000IName: 'First Company',
+            RDHR0000ILogo: 'invalid image',
+            Stamp: 'data:image/svg+xml;base64,PHN2Zy8+',
+          },
+        });
+      }
+      throw new Error(`Unexpected request: ${url}`);
+    });
+    render(
+      <QueryClientProvider client={createQueryClient()}>
+        <MemoryRouter initialEntries={['/core-settings/setup']}>
+          <Routes>
+            <Route element={<CoreSettingsLayout />}>
+              <Route path="/core-settings/setup" element={<SetupOverviewRoute />} />
+              <Route path="/core-settings/company-profile" element={<CompanyProfilePage />} />
+            </Route>
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    await user.click(await screen.findByRole('button', { name: 'Edit' }));
+    expect(await screen.findByText('Profile unavailable')).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Save changes' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByLabelText(/Organization name/)).toHaveValue('First Company');
+    expect(screen.getAllByText('Preview unavailable. You can upload a replacement.')).toHaveLength(
+      2,
+    );
+    expect(screen.getByRole('button', { name: 'Replace Logo' })).toBeVisible();
+    expect(post).not.toHaveBeenCalled();
+  });
+
+  it('keeps edit mode when reopening a profile section', async () => {
+    const get = vi.spyOn(apiClient, 'get').mockResolvedValue({
+      data: { RDHR0000IID: 1, RDHR0000IID_Encrypted: 'first', RDHR0000IName: 'First Company' },
+    });
+    render(
+      <QueryClientProvider client={createQueryClient()}>
+        <MemoryRouter initialEntries={['/core-settings/company-profile?edit=1#profile-4']}>
+          <Routes>
+            <Route
+              element={
+                <Outlet context={{ selectedOrganization: { id: 1, encryptedId: 'first' } }} />
+              }
+            >
+              <Route path="/core-settings/company-profile" element={<CompanyProfilePage />} />
+            </Route>
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByLabelText(/Organization name/)).toHaveValue('First Company');
+    expect(screen.getByRole('group', { name: 'Logo file drop area' })).toBeVisible();
+    expect(screen.getByRole('group', { name: 'Company stamp file drop area' })).toBeVisible();
+    expect(get).toHaveBeenCalledWith(
+      '/core-settings/Organization/GetOrganizationByID/first',
+      expect.any(Object),
+    );
+  });
+
+  it('does not show a late profile after the selected organization changes', async () => {
+    const user = userEvent.setup();
+    let resolveFirst;
+    vi.spyOn(apiClient, 'get').mockImplementation((url) => {
+      if (url.includes('GetAllOrganization')) {
+        return Promise.resolve({
+          data: [
+            { RDHR0000IID: 1, RDHR0000IName: 'First Company', RDHR0000IID_Encrypted: 'first' },
+            { RDHR0000IID: 2, RDHR0000IName: 'Second Company', RDHR0000IID_Encrypted: 'second' },
+          ],
+        });
+      }
+      if (url.includes('GetOrganizationStructure'))
+        return Promise.resolve({ data: { organizations: [] } });
+      if (url.endsWith('GetOrganizationByID/first')) {
+        return new Promise((resolve) => {
+          resolveFirst = resolve;
+        });
+      }
+      if (url.endsWith('GetOrganizationByID/second')) {
+        return Promise.resolve({
+          data: {
+            RDHR0000IID: 2,
+            RDHR0000IID_Encrypted: 'second',
+            RDHR0000IName: 'Second Company',
+          },
+        });
+      }
+      throw new Error(`Unexpected request: ${url}`);
+    });
+    render(
+      <QueryClientProvider client={createQueryClient()}>
+        <MemoryRouter initialEntries={['/core-settings/setup']}>
+          <Routes>
+            <Route element={<CoreSettingsLayout />}>
+              <Route path="/core-settings/setup" element={<SetupOverviewRoute />} />
+              <Route path="/core-settings/company-profile" element={<CompanyProfilePage />} />
+            </Route>
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    await user.click(await screen.findByRole('button', { name: 'Edit' }));
+    expect(await screen.findByText('Loading organization profile...')).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Current organization: First Company' }));
+    await user.click(screen.getByRole('menuitem', { name: /Second Company/ }));
+    expect(await screen.findByLabelText(/Organization name/)).toHaveValue('Second Company');
+    await act(async () => {
+      resolveFirst({
+        data: { RDHR0000IID: 1, RDHR0000IID_Encrypted: 'first', RDHR0000IName: 'First Company' },
+      });
+    });
+    expect(screen.getByLabelText(/Organization name/)).toHaveValue('Second Company');
+  });
 
   it('shows the selected organization hierarchy in the existing overview and updates on switch', async () => {
     const user = userEvent.setup();
@@ -1044,13 +1388,20 @@ describe('Core Settings screens', () => {
       RDHR0000IName: 'Example Ltd',
       ShortName: 'EX',
       IndustryType: 'Manufacturing',
+      EstablishedDate: '',
       AddressLine1: 'Example Road',
+      AddressLine2: '',
       PostalCode: '411001',
       City: 'Pune',
       State: 'Maharashtra',
       Country: 'India',
+      PAN: '',
+      GSTNumber: '',
+      TAN: '',
       ManagerName: 'Example Manager',
+      PhoneNumber: '',
       EmailAddress: 'office@example.test',
+      Website: '',
       CIN: 'EX123',
       RDHR0000ILogo: logo,
       Stamp: stamp,

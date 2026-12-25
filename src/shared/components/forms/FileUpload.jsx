@@ -10,7 +10,7 @@ function formatFileSize(bytes) {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-function FilePreview({ file }) {
+function FilePreview({ file, alt = '' }) {
   const imageRef = useRef(null);
   const [imageInfo, setImageInfo] = useState(null);
   const isImage = file.type.startsWith('image/');
@@ -29,7 +29,7 @@ function FilePreview({ file }) {
         {isImage && !currentInfo?.failed ? (
           <img
             ref={imageRef}
-            alt=""
+            alt={alt}
             onLoad={(event) =>
               setImageInfo({
                 file,
@@ -69,6 +69,8 @@ export const FileUpload = forwardRef(function FileUpload(
     description,
     error,
     disabled = false,
+    existingPreview,
+    existingFile,
   },
   ref,
 ) {
@@ -76,7 +78,9 @@ export const FileUpload = forwardRef(function FileUpload(
   const inputRef = useRef(null);
   const [dragging, setDragging] = useState(false);
   const [dropError, setDropError] = useState('');
-  const uploadHintId = uploadHint && !value ? `${id}-hint` : undefined;
+  const [failedPreview, setFailedPreview] = useState(null);
+  const hasSavedFile = !value && (existingFile || existingPreview);
+  const uploadHintId = uploadHint && !value && !hasSavedFile ? `${id}-hint` : undefined;
   const descriptionId = description ? `${id}-description` : undefined;
   const errorId = error || dropError ? `${id}-error` : undefined;
   const describedBy = [uploadHintId, descriptionId, errorId].filter(Boolean).join(' ') || undefined;
@@ -141,6 +145,47 @@ export const FileUpload = forwardRef(function FileUpload(
               aria-label={`Remove ${label}`}
             >
               Remove
+            </button>
+          </div>
+        </div>
+      ) : hasSavedFile ? (
+        <div className="file-upload__selected">
+          {existingFile ? (
+            <FilePreview file={existingFile} alt={`Saved ${label}`} />
+          ) : (
+            <>
+              <span className="file-upload__preview">
+                {existingPreview.src && failedPreview !== existingPreview.src ? (
+                  <img
+                    src={existingPreview.src}
+                    alt={`Saved ${label}`}
+                    onError={() => setFailedPreview(existingPreview.src)}
+                  />
+                ) : (
+                  <Icon icon={fileIcon} aria-hidden="true" />
+                )}
+              </span>
+              <span className="file-upload__details">
+                <strong className="file-upload__filename">Saved {label}</strong>
+                {!existingPreview.src || failedPreview === existingPreview.src ? (
+                  <span className="file-upload__metadata" role="status">
+                    Preview unavailable. You can upload a replacement.
+                  </span>
+                ) : null}
+              </span>
+            </>
+          )}
+          <div className="file-upload__actions">
+            <button
+              ref={ref}
+              type="button"
+              onClick={() => inputRef.current?.click()}
+              onBlur={onBlur}
+              disabled={disabled}
+              aria-label={`Replace ${label}`}
+              aria-describedby={describedBy}
+            >
+              Replace
             </button>
           </div>
         </div>

@@ -87,6 +87,16 @@ The user confirmed `GET /api/core-settings/SetupOverview/GetOrganizationStructur
 for the selected organization's encrypted ID. Both Setup Overview and Entity Search Units use
 this organization-scoped route.
 
+The user supplied the response for
+`GET /api/core-settings/Organization/GetOrganizationByID/{EncryptedId}` and confirmed that
+`POST /api/core-settings/Organization/CreateOrganization` updates an organization when the
+multipart body includes `RDHR0000IID_Encrypted`. Omitted fields, including logo and stamp files,
+are preserved on update. Successful creates and updates return `Icon: "success"`. The user
+confirmed that non-null logo and stamp values in the read response are base64-encoded images.
+The user requested sending all supported profile form fields on both create and update, including
+an empty `EstablishedDate` when blank. Existing logo and stamp files are omitted unless replaced;
+the form's Legal name has no supported request field.
+
 Evidence found in the existing UI reference:
 
 - List: `GET /Organization/GetAllOrganization`
@@ -107,8 +117,8 @@ retry. This is a UI heuristic, not a verified backend setup-completion status.
 
 After successful GST-based creation, the company profile uses the confirmed values in memory for
 the current session. Save changes validates the preview but does not save edits or uploads, and the
-screen cannot reload those values after a page refresh, until the profile read and update contracts
-are verified.
+screen cannot reload those values after a page refresh. To edit an existing organization, use the
+Edit action on Setup Overview.
 
 The Role and Access screen uses local sample data. Its changes are temporary and do not affect
 authorization; role management and assignment contracts must be verified before connecting it

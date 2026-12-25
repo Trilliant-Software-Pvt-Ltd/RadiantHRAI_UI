@@ -183,6 +183,74 @@ const profileFields = {
   stamp: 'Stamp',
 };
 
+function mapBrandingPreview(value) {
+  if (value == null || value === '') return null;
+  const unavailable = { src: null };
+  if (typeof value !== 'string') return unavailable;
+  const input = value.trim();
+  const dataUrl = /^data:image\/(?:png|jpe?g|gif|webp);base64,([\s\S]*)$/i.exec(input);
+  if (/^data:/i.test(input) && !dataUrl) return unavailable;
+  const base64 = (dataUrl ? dataUrl[1] : input).replace(/\s/g, '');
+  if (!base64 || !/^[A-Za-z0-9+/]+={0,2}$/.test(base64) || base64.length % 4 === 1) {
+    return unavailable;
+  }
+  let header;
+  try {
+    header = atob(base64.slice(0, 16));
+  } catch {
+    return unavailable;
+  }
+  let mimeType;
+  if (header.startsWith('\x89PNG\r\n\x1a\n')) mimeType = 'image/png';
+  else if (header.startsWith('\xff\xd8\xff')) mimeType = 'image/jpeg';
+  else if (header.startsWith('GIF87a') || header.startsWith('GIF89a')) mimeType = 'image/gif';
+  else if (header.startsWith('RIFF') && header.slice(8, 12) === 'WEBP') mimeType = 'image/webp';
+  else return unavailable;
+  return { src: `data:${mimeType};base64,${base64}` };
+}
+
+export function mapOrganizationProfile(data, selectedOrganization) {
+  if (
+    !data ||
+    Array.isArray(data) ||
+    typeof data.RDHR0000IID_Encrypted !== 'string' ||
+    !data.RDHR0000IID_Encrypted.trim() ||
+    typeof data.RDHR0000IName !== 'string' ||
+    !data.RDHR0000IName.trim() ||
+    (selectedOrganization.id != null && data.RDHR0000IID !== selectedOrganization.id)
+  ) {
+    throw new Error('Invalid organization details or mismatched organization.');
+  }
+
+  const profile = {};
+  for (const [field, key] of Object.entries(profileFields)) {
+    if (field === 'logo' || field === 'stamp') continue;
+    const value = data[key];
+    if (value != null && typeof value !== 'string') {
+      throw new Error('Invalid organization details.');
+    }
+    profile[field] = value ?? '';
+  }
+  profile.establishedDate = profile.establishedDate.split('T')[0];
+  return {
+    ...profile,
+    legalName: '',
+    logo: null,
+    stamp: null,
+    logoPreview: mapBrandingPreview(data.RDHR0000ILogo),
+    stampPreview: mapBrandingPreview(data.Stamp),
+  };
+}
+
+export function mapUpdateOrganizationRequest(encryptedId, values, dirtyFields) {
+  if (typeof encryptedId !== 'string' || !encryptedId.trim()) {
+    throw new Error('Select an organization with an encrypted ID.');
+  }
+  const form = mapCreateOrganizationRequest(values, { dirtyFiles: dirtyFields });
+  form.append('RDHR0000IID_Encrypted', encryptedId);
+  return form;
+}
+
 export function mapGstinCompany(data, gstin) {
   const fields = new Map(
     Object.entries(data ?? {}).map(([key, value]) => [key.toLowerCase(), value]),
@@ -209,17 +277,22 @@ export function mapGstinCompany(data, gstin) {
   return company;
 }
 
-export function mapCreateOrganizationRequest(company) {
+export function mapCreateOrganizationRequest(company, { dirtyFiles } = {}) {
   const form = new FormData();
   for (const [field, key] of Object.entries(profileFields)) {
-    if (company[field]) form.append(key, company[field]);
+    const value = company[field];
+    if (value == null) continue;
+    if ((field === 'logo' || field === 'stamp') && (!value || (dirtyFiles && !dirtyFiles[field]))) {
+      continue;
+    }
+    form.append(key, value);
   }
 
   return form;
 }
 
-export function validateCreateOrganizationResponse(data) {
+export function validateCreateOrganizationResponse(data, action = 'creation') {
   if ((data?.Icon ?? data?.icon) !== 'success') {
-    throw new Error('Organization creation was not confirmed. Check before submitting again.');
+    throw new Error(`Organization ${action} was not confirmed. Check before submitting again.`);
   }
 }
