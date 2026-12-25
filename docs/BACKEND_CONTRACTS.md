@@ -114,6 +114,29 @@ The Role and Access screen uses local sample data. Its changes are temporary and
 authorization; role management and assignment contracts must be verified before connecting it
 to real access.
 
+## Screen configuration
+
+The user supplied working-project gateway bases and Swagger examples. The UI uses the gateway
+routes below; deployment behavior and permission rules have not been independently verified.
+
+- `GET /api/authorization/Menu/GetAllModulesList`: response is an array containing numeric
+  `ModuleId` and string `name`.
+- `GET /api/screen-config/ScreenConfig/GetAllScreenConfig`: response is an array of screen
+  configurations, with `ScreenId`, `ScreenSubId`, `RDHR0000Id`, `ScreenSequence`, `ScreenTitle`,
+  `FormType`, `ScreenType`, `ScreenName`, and `IsDeactivated`. A user-provided response includes
+  a record with `ScreenId` and `RDHR0000Id` equal to zero; `ScreenSubId` zero denotes root.
+- `POST /api/screen-config/ScreenConfig/CreateScreenConfig`: JSON request contains `ScreenId`,
+  `ScreenSubId`, `RDHR0000Id`, `ScreenSequence`, `ScreenTitle`, `FormType`, `ScreenType`, `Icon`,
+  `IsSideMenu`, `ProjectName`, `ScreenName`, and `IsApp`. The supplied successful response is
+  `{ "Message": "Record Saved Successfully", "Icon": "success" }`. Error response schemas were
+  not supplied.
+
+The module-list gateway route is based on the user-provided working component and response example.
+The screen configuration operations were supplied as direct service Swagger examples; their gateway
+prefix comes from the working-project configuration. A live gateway integration has not been tested.
+The screen builder proposes one more than the highest returned screen ID, refreshing before create.
+Only backend-enforced uniqueness or atomic ID allocation can prevent concurrent creation conflicts.
+
 ## Missing Contracts
 
 - MFA challenge and verification models

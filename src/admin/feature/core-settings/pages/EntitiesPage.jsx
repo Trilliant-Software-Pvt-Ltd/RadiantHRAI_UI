@@ -931,9 +931,12 @@ export default function EntitiesPage() {
       : [organizationName, parentNode?.name].filter(Boolean).join(' › ');
   const pendingTarget = pendingAction?.id
     ? findPath(units, pendingAction.id).slice(-1)[0]?.name
-    : pendingAction?.type === 'newDraft'
-      ? `a new ${kindByForm[pendingAction.kind].toLowerCase()}`
-      : 'the current screen';
+    : pendingAction?.type === 'select'
+      ? (organizations.find((company) => company.id === pendingAction.organizationId)?.name ??
+        'the organization')
+      : pendingAction?.type === 'newDraft'
+        ? `a new ${kindByForm[pendingAction.kind].toLowerCase()}`
+        : 'the current screen';
 
   const renderDetails = (node, path) => {
     const parent = path[path.length - 2];
@@ -1102,27 +1105,30 @@ export default function EntitiesPage() {
                       aria-label={`${isCompanyExpanded ? 'Collapse' : 'Expand'} ${company.name}`}
                       onClick={() => toggleExpandedNode(companyKey)}
                     >
-                      {/* <span
+                      <span
                         className={`core-entity-chevron core-entity-chevron--${
                           isCompanyExpanded ? 'down' : 'right'
                         }`}
-                      /> */}
+                      />
                     </button>
 
                     <button
                       type="button"
                       className={`core-tree-item ${
-                        displayedOrganizationId === company.id ? 'is-selected' : ''
+                        displayedOrganizationId === company.id &&
+                        selectedId === null &&
+                        !activeDraft
+                          ? 'is-selected'
+                          : ''
                       }`}
-                      onClick={() => {
-                        if (isSavingEntity) return;
-                        setSelectedOrganizationId(company.id);
-                        setSelectedId(null);
-                        setActiveDraft(null);
-                        setExpandedCardId(null);
-                      }}
+                      aria-pressed={
+                        displayedOrganizationId === company.id &&
+                        selectedId === null &&
+                        !activeDraft
+                      }
+                      onClick={() => requestSelection(null, company.id)}
                     >
-                      <span className="core-tree-root__icon">
+                      <span className="core-tree-root__icon" aria-hidden="true">
                         {company.name?.charAt(0).toUpperCase()}
                       </span>
                       <strong>{company.name}</strong>
@@ -1213,7 +1219,61 @@ export default function EntitiesPage() {
             </div>
           ) : null}
 
-          <div className="core-entity-timeline">
+          {!displayPath.length && selectedOrganization && !activeDraft ? (
+            <section
+              className="core-organization-entities"
+              aria-label={`Entities in ${organizationName}`}
+            >
+              <header className="core-organization-entities__header">
+                <div>
+                  <h2>Entities</h2>
+                  <p>Select an entity to view its structure, or add a new entity.</p>
+                </div>
+                <span>
+                  {selectedOrganization.children?.length ?? 0}{' '}
+                  {selectedOrganization.children?.length === 1 ? 'entity' : 'entities'}
+                </span>
+              </header>
+              {selectedOrganization.children?.length ? (
+                <div className="core-organization-entities__list">
+                  {selectedOrganization.children.map((entity) => {
+                    const subEntities = (entity.children ?? []).filter(
+                      (child) => child.kind === 'Sub-entity',
+                    );
+                    const cells = countKind(subEntities, 'Cell');
+                    return (
+                      <button
+                        type="button"
+                        className="core-organization-entities__item"
+                        key={entity.id}
+                        aria-label={`View ${entity.name}`}
+                        onClick={() => requestSelection(entity.id, selectedOrganization.id)}
+                      >
+                        <span className="core-structure-card__icon" aria-hidden="true">
+                          <StructureIcon kind="Entity" />
+                        </span>
+                        <span className="core-organization-entities__item-content">
+                          <strong>{entity.name}</strong>
+                          <small>
+                            {subEntities.length}{' '}
+                            {subEntities.length === 1 ? 'sub-entity' : 'sub-entities'}
+                            {' · '}
+                            {cells} {cells === 1 ? 'cell' : 'cells'}
+                          </small>
+                        </span>
+                        <span aria-hidden="true">›</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : (
+                <p className="core-organization-entities__empty">
+                  No entities yet. Use Add entity to create the first one.
+                </p>
+              )}
+            </section>
+          ) : null}
+          <div className={displayPath.length ? 'core-entity-timeline' : undefined}>
             {displayPath.map((treeNode, index) => {
               const node =
                 treeNode.id === expandedCardId && unitDetails.record
@@ -1474,10 +1534,8 @@ export default function EntitiesPage() {
             {activeDraft && !activeDraft.nodeId && activeDraft.kind === 'subEntity' ? (
               <LockedStep number={3} kind="Cell" message="Save the sub-entity to add cells." />
             ) : null}
-            {!displayPath.length ? (
-              <p className="core-empty-message">
-                Select an entity, sub-entity or cell to view its structure.
-              </p>
+            {!displayPath.length && !selectedOrganization && !loading && !error ? (
+              <p className="core-empty-message">Select an organization to view its entities.</p>
             ) : null}
           </div>
         </div>
