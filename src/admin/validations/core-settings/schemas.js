@@ -135,6 +135,24 @@ export const departmentSchema = z.object({
   code: z.string().trim().min(2, 'Enter a department code.'),
 });
 
+export const subDepartmentSchema = z.object({
+  name: z.string().trim().min(1, 'Enter a sub-department name.'),
+});
+
+export const departmentSaveSchema = departmentSchema.extend({
+  costCenter: z.string().trim(),
+  headId: z
+    .string()
+    .trim()
+    .refine(
+      (value) =>
+        !value || (/^\d+$/.test(value) && Number.isSafeInteger(Number(value)) && Number(value) > 0),
+      'Enter a valid employee ID.',
+    )
+    .transform((value) => (value ? Number(value) : null)),
+  entityId: z.string(),
+});
+
 export const gradeSchema = z.object({
   name: z.string().trim().min(1, 'Enter a grade name.'),
   description: z.string().trim().min(1, 'Enter a description.'),

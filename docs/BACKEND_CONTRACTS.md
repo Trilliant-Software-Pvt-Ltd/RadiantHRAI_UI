@@ -82,6 +82,53 @@ Evidence found in the existing UI reference:
 
 The Microsoft access token is distinct from the RadiantHRAI session token.
 
+## Department List
+
+The user confirmed `GET /api/core-settings/Department/GetAllDepartment`, returning an array with
+`RDHR0000XIID_Encrypted`, `RDHR0000XIName`, nullable `DepartmentCode`, `CostCenter` and
+`HeadOfDepartment` (employee ID), and `IsDeactivated`. The department search list uses this
+unfiltered endpoint; no organization parameter is verified. Sub-department counts, employee
+names are not supplied by this contract.
+
+The user confirmed JSON `POST /api/core-settings/Department/CreateDepartment` for create and
+update. Updates include `RDHR0000XIID_Encrypted` from the list; creates omit it. Both send
+`RDHR0000XIName`, `DepartmentCode`, `CostCenter`, nullable numeric `HeadOfDepartment`,
+`CreatedByUser` and `SourceID` from the current session, and `IsDeactivated` (preserved from the
+selected record for updates; false for creates). Following a user-provided successful payload,
+`RDHR0000IIID` is temporarily omitted. The user confirmed sending the current UTC date/time
+as `CreatedDate` for both create and update, matching the working Swagger request shape.
+Parent department remains omitted.
+Success is `{ "Message": "Record created successfully", "Icon": "success" }`.
+The temporary entity dropdown uses `GET /api/core-settings/Entity/GetAllEntity`, with numeric
+`RDHR0000IIID` as its value and `RDHR0000IIName` as its label. The supplied department list sample
+does not include the saved entity selection. The dropdown remains visible but is optional,
+is not sent on save, and its loading or failure does not block department saves.
+
+## Sub-department Create
+
+The user confirmed JSON `POST /api/core-settings/SubDepartment/CreateSubDepartment`.
+Add sends `IsDeactivated: false`, current session `CreatedByUser` and `SourceID`, current UTC
+`CreatedDate`, `RDHR0000XVName`, and the selected department's numeric `RDHR0000XIId`.
+The user confirmed that `Department/GetAllDepartment` supplies `RDHR0000XIId`; it is kept
+separate from `RDHR0000XIID_Encrypted`. Missing or invalid numeric IDs block Add explicitly.
+Selecting a department stores only these two IDs in tenant/user/session-scoped local storage;
+Add also stores the current selection, including when the first department is selected by default.
+The current API record remains authoritative for the parent ID. Storage cannot supply a numeric
+ID absent from the response and is not used to substitute stale IDs from another selection.
+Success is `{ "Message": "Record created successfully", "Icon": "success" }`.
+
+Head and Status are removed from the sub-department panel. People defaults to 0 and is not
+sent to the API. Until a list endpoint is supplied, the panel shows only additions confirmed
+in the current mounted view, not a complete server list. Switching departments or leaving
+the page clears this local display without deleting backend records.
+
+The user also verified `GET /api/core-settings/SubDepartment/GetSubDepartmentByID/{EncryptedId}`
+with response fields `RDHR0000XVID`, `RDHR0000XVID_Encrypted`, `IsDeactivated`, `CreatedByUser`,
+`CreatedDate`, `SourceID`, `RDHR0000XVName`, and numeric `RDHR0000XIId`.
+Updates use `RDHR0000XVID_Encrypted` in the same POST endpoint, omitted on create.
+Existing-row editing and detail binding are deferred by user agreement until the list endpoint
+provides actual sub-department encrypted IDs.
+
 ## Organization Reference
 
 The user confirmed `GET /api/core-settings/SetupOverview/GetOrganizationStructure/{EncryptedId}`
