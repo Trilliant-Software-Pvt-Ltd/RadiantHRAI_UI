@@ -83,6 +83,10 @@ The Microsoft access token is distinct from the RadiantHRAI session token.
 
 ## Organization Reference
 
+The user confirmed `GET /api/core-settings/SetupOverview/GetOrganizationStructure/{EncryptedId}`
+for the selected organization's encrypted ID. Both Setup Overview and Entity Search Units use
+this organization-scoped route.
+
 Evidence found in the existing UI reference:
 
 - List: `GET /Organization/GetAllOrganization`

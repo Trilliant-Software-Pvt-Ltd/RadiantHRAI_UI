@@ -115,9 +115,11 @@ function SetupIcon({ name }) {
 // Setup Overview Page
 // ========================================
 
-export default function SetupOverviewPage({ organizationName }) {
+export default function SetupOverviewPage({ organizationName, organizationEncryptedId }) {
   // Organization Structure API
-  const { organizationUnits, loading, error } = useOrganizationStructure();
+  const { organizationUnits, loading, error } = useOrganizationStructure(
+    organizationEncryptedId ?? null,
+  );
 
   const navigate = useNavigate();
 

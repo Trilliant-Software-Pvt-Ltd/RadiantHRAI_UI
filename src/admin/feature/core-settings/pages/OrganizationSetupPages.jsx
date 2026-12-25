@@ -178,7 +178,10 @@ export function SetupOverviewRoute() {
   }
 
   return showSetupPreview ? (
-    <SetupOverviewPage organizationName={selectedOrganization?.name} />
+    <SetupOverviewPage
+      organizationName={selectedOrganization?.name}
+      organizationEncryptedId={selectedOrganization?.encryptedId ?? null}
+    />
   ) : (
     <FirstLoginPage />
   );
