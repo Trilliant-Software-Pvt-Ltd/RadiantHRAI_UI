@@ -20,7 +20,7 @@ const loginResponseSchema = z.object({
 
 function getLoginClientId() {
   const hostname = window.location.hostname.toLowerCase();
-  if (['localhost', '127.0.0.1', '[::1]'].includes(hostname)) return 'ai';
+  if (['localhost', '127.0.0.1', '[::1]'].includes(hostname)) return 'aidev';
 
   const match = /^([a-z0-9](?:[a-z0-9-]*[a-z0-9])?)\.radianthr\.in$/.exec(hostname);
   if (!match) {
