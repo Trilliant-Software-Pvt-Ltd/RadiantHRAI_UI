@@ -307,7 +307,7 @@ export default function DepartmentsPage() {
         step={3}
         icon="▱"
         previous={{ label: 'Entities', to: '/core-settings/entities' }}
-        next={{ label: 'Designations', to: '/core-settings/designations' }}
+        next={{ label: 'Grades', to: '/core-settings/grades' }}
       />
       <PageHeader
         title="Departments and sub-departments"

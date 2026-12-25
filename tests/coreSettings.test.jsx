@@ -16,6 +16,7 @@ import { apiClient } from '@/core/api/apiClient';
 import CountriesStatesPage from '@/admin/feature/core-settings/pages/CountriesAndState';
 import DepartmentsPage from '@/admin/feature/core-settings/pages/DepartmentPage';
 import DesignationsPage from '@/admin/feature/core-settings/pages/DesignationPage';
+import GradesPage from '@/admin/feature/core-settings/pages/GradesPage';
 import EntitiesPage from '@/admin/feature/core-settings/pages/EntitiesPage';
 import CompanyProfilePage from '@/admin/feature/core-settings/pages/CompanyProfilePage';
 import CoreSettingsLayout from '@/admin/feature/core-settings/components/CoreSettingsLayout';
@@ -1137,6 +1138,7 @@ describe('Core Settings screens', () => {
       'Organization profile',
       'Entities',
       'Departments',
+      'Grades',
       'Designations',
       'Countries and states',
     ]) {
@@ -1178,6 +1180,7 @@ describe('Core Settings screens', () => {
       'Organization profile',
       'Entities',
       'Departments',
+      'Grades',
       'Designations',
       'Countries and states',
     ]) {
@@ -1199,6 +1202,7 @@ describe('Core Settings screens', () => {
     ['/core-settings/company-profile', CompanyProfilePage],
     ['/core-settings/entities', EntitiesPage],
     ['/core-settings/departments', DepartmentsPage],
+    ['/core-settings/grades', GradesPage],
     ['/core-settings/designations', DesignationsPage],
     ['/core-settings/countries-states', CountriesStatesPage],
     ['/core-settings/complete', SetupCompletePage],
@@ -1277,7 +1281,7 @@ describe('Core Settings screens', () => {
     expect(screen.getByRole('region', { name: 'Sample setup progress' })).toHaveTextContent(
       'Step 3 of 5',
     );
-    expect(screen.getByRole('button', { name: /Designations/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Grades/ })).toBeInTheDocument();
 
     cleanup();
     render(
@@ -1704,6 +1708,126 @@ describe('Core Settings screens', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Close panel' }));
     fireEvent.click(screen.getByRole('button', { name: /Add state/ }));
     expect(screen.getByRole('dialog', { name: 'Add state' })).toBeInTheDocument();
+  });
+
+  it('formats currency range inputs with Indian digit separators', () => {
+    render(
+      <MemoryRouter>
+        <DesignationsPage />
+      </MemoryRouter>,
+    );
+
+    const minimum = screen.getByLabelText('Salary range (CTC per year) minimum');
+    const maximum = screen.getByLabelText('Salary range (CTC per year) maximum');
+    const referralBonus = screen.getByLabelText('Referral bonus');
+
+    fireEvent.change(minimum, { target: { value: '1234567' } });
+    fireEvent.change(maximum, { target: { value: '2200000' } });
+    fireEvent.change(referralBonus, { target: { value: '750000' } });
+
+    expect(minimum).toHaveValue('12,34,567');
+    expect(maximum).toHaveValue('22,00,000');
+    expect(referralBonus).toHaveValue('7,50,000');
+  });
+
+  it('shares grade preview changes across the grades and designations pages', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(apiClient, 'get').mockResolvedValue({
+      data: [
+        { RDHR0000IID: 1, RDHR0000IName: 'First Company', RDHR0000IID_Encrypted: 'first' },
+        { RDHR0000IID: 2, RDHR0000IName: 'Second Company', RDHR0000IID_Encrypted: 'second' },
+      ],
+    });
+    const { unmount } = render(
+      <QueryClientProvider client={createQueryClient()}>
+        <MemoryRouter initialEntries={['/core-settings/grades']}>
+          <Routes>
+            <Route element={<CoreSettingsLayout />}>
+              <Route path="/core-settings/grades" element={<GradesPage />} />
+              <Route path="/core-settings/designations" element={<DesignationsPage />} />
+            </Route>
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    await screen.findByRole('button', { name: 'Current organization: First Company' });
+    expect(screen.getByRole('link', { name: 'Grades' })).toHaveAttribute('aria-current', 'page');
+    await user.click(screen.getByRole('button', { name: 'Save grade' }));
+    expect(await screen.findByText('Enter a grade name.')).toBeVisible();
+    await user.type(screen.getByRole('textbox', { name: 'Grade name' }), 'L1 · Trainee');
+    await user.type(screen.getByRole('textbox', { name: 'Description' }), 'New joiners');
+    await user.click(screen.getByRole('button', { name: 'Save grade' }));
+    expect(screen.getByText('0 designations')).toBeVisible();
+    await user.click(screen.getByRole('button', { name: /Designations/ }));
+    await user.click(screen.getByRole('combobox', { name: 'Level (grade)' }));
+    expect(screen.getByRole('option', { name: 'L1 · Trainee' })).toBeVisible();
+    await user.click(screen.getByRole('button', { name: /Grades/ }));
+    expect(screen.getByText('L1 · Trainee')).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Current organization: First Company' }));
+    await user.click(screen.getByRole('menuitem', { name: /Second Company/ }));
+    expect(screen.queryByText('L1 · Trainee')).not.toBeInTheDocument();
+    unmount();
+
+    render(
+      <MemoryRouter>
+        <GradesPage />
+      </MemoryRouter>,
+    );
+    expect(screen.queryByText('L1 · Trainee')).not.toBeInTheDocument();
+  });
+
+  it('searches and edits grades and only deletes grades without designations', async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <GradesPage />
+      </MemoryRouter>,
+    );
+    await user.type(screen.getByRole('searchbox', { name: 'Search grades' }), 'Senior');
+    expect(screen.getByText('L4 · Senior')).toBeVisible();
+    expect(screen.queryByText('L5 · Lead')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Delete grade L4 · Senior' })).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: 'Edit grade L4 · Senior' }));
+    const name = screen.getByRole('textbox', { name: 'Grade name' });
+    expect(name).toHaveValue('L4 · Senior');
+    await user.click(screen.getByRole('button', { name: 'Add grade near L4 · Senior' }));
+    expect(screen.getByRole('heading', { name: 'Add grade' })).toBeVisible();
+    expect(name).toHaveValue('');
+    expect(name).toHaveFocus();
+    await user.click(screen.getByRole('button', { name: 'Edit grade L4 · Senior' }));
+    await user.clear(name);
+    await user.type(name, 'L5 · Lead');
+    await user.click(screen.getByRole('button', { name: 'Save grade' }));
+    expect(await screen.findByText('A grade with this name already exists.')).toBeVisible();
+    await user.clear(name);
+    await user.type(name, 'L4 · Principal');
+    await user.click(screen.getByRole('button', { name: 'Save grade' }));
+    expect(screen.getByText('No grades match your search.')).toBeVisible();
+    await user.clear(screen.getByRole('searchbox', { name: 'Search grades' }));
+    expect(screen.getByText('L4 · Principal')).toBeVisible();
+    await user.type(name, 'L1 · Trainee');
+    await user.type(screen.getByRole('textbox', { name: 'Description' }), 'New joiners');
+    await user.click(screen.getByRole('button', { name: 'Save grade' }));
+    await user.click(screen.getByRole('button', { name: 'Delete grade L1 · Trainee' }));
+    let dialog = screen.getByRole('dialog', { name: 'Delete L1 · Trainee?' });
+    expect(within(dialog).getByRole('button', { name: 'Cancel' })).toHaveFocus();
+    expect(screen.getByText('L1 · Trainee')).toBeVisible();
+    expect(screen.queryByText('Grade removed from preview')).not.toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    expect(screen.getByText('L1 · Trainee')).toBeVisible();
+    expect(screen.queryByText('Grade removed from preview')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Delete grade L1 · Trainee' }));
+    dialog = screen.getByRole('dialog', { name: 'Delete L1 · Trainee?' });
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    expect(screen.getByText('L1 · Trainee')).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Edit grade L1 · Trainee' }));
+    await user.click(screen.getByRole('button', { name: 'Delete grade L1 · Trainee' }));
+    dialog = screen.getByRole('dialog', { name: 'Delete L1 · Trainee?' });
+    await user.click(within(dialog).getByRole('button', { name: 'Yes, delete' }));
+    expect(screen.queryByText('L1 · Trainee')).not.toBeInTheDocument();
+    expect(screen.getByText('Grade removed from preview')).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Add grade' })).toBeVisible();
   });
 
   it('adds temporary grades to both designation selectors and resets them on remount', async () => {

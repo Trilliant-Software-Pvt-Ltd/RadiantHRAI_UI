@@ -2201,17 +2201,82 @@
   gap: 0 12px;
   align-items: start;
 }
-.core-page--designations {
+.core-page--designations,
+.core-page--grades {
   width: min(calc(100% - 32px), 1200px);
   gap: 20px;
 }
-.core-page--designations .core-profile-progress__icon {
+.core-page--designations .core-profile-progress__icon,
+.core-page--grades .core-profile-progress__icon {
   background: var(--ai-soft);
   color: var(--ai-text);
 }
-.core-page--designations .core-catalog-layout {
+.core-page--designations .core-catalog-layout,
+.core-page--grades .core-catalog-layout {
   grid-template-columns: minmax(190px, 250px) minmax(0, 1fr);
   gap: 16px;
+}
+.core-grade-list__heading {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 10px;
+  color: var(--text-3);
+  font-size: var(--text-table-header-size);
+  text-transform: uppercase;
+}
+.core-grade-list__item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 10px;
+  border-radius: 5px;
+}
+.core-grade-list__item:hover,
+.core-grade-list__item:focus-within,
+.core-grade-list__item.is-selected {
+  background: var(--surface-2);
+}
+.core-grade-list__item strong,
+.core-grade-list__item small {
+  display: block;
+}
+.core-grade-list__item strong {
+  font-size: var(--text-body-size);
+}
+.core-grade-list__item small {
+  margin-top: 3px;
+  color: var(--text-3);
+  font-size: var(--text-caption-size);
+}
+.core-grade-list__actions {
+  display: flex;
+  flex-shrink: 0;
+}
+@media (hover: hover) {
+  .core-grade-list__actions {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .core-grade-list__item:hover .core-grade-list__actions,
+  .core-grade-list__item:focus-within .core-grade-list__actions {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+.core-grade-list__actions .button {
+  padding: 4px;
+}
+.core-grade-list__actions .core-grade-list__delete:not(:disabled) {
+  color: var(--danger);
+}
+.core-grade-list__actions svg {
+  display: block;
+  width: 15px;
+  height: 15px;
+}
+.core-grade-editor .core-grades__fields {
+  padding-top: 16px;
 }
 .core-page--countries {
   width: min(calc(100% - 32px), 1200px);
@@ -3767,6 +3832,7 @@
     width: 100%;
   }
   .core-page--designations,
+  .core-page--grades,
   .core-page--countries {
     width: 100%;
   }
@@ -3800,7 +3866,8 @@
   .core-page--departments .core-catalog-layout {
     grid-template-columns: 1fr;
   }
-  .core-page--designations .core-catalog-layout {
+  .core-page--designations .core-catalog-layout,
+  .core-page--grades .core-catalog-layout {
     grid-template-columns: 1fr;
   }
   .core-eligibility-grid {
