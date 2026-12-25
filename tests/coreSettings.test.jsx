@@ -414,6 +414,105 @@ describe('Core Settings screens', () => {
     );
   }
 
+  it('shows the selected organization hierarchy in the existing overview and updates on switch', async () => {
+    const user = userEvent.setup();
+    let resolveSecond;
+    const get = vi.spyOn(apiClient, 'get').mockImplementation((url) => {
+      if (url.includes('GetAllOrganization')) {
+        return Promise.resolve({
+          data: [
+            { RDHR0000IID: 1, RDHR0000IName: 'First Company', RDHR0000IID_Encrypted: 'first/id' },
+            { RDHR0000IID: 2, RDHR0000IName: 'Second Company', RDHR0000IID_Encrypted: 'second' },
+          ],
+        });
+      }
+      if (url.endsWith('/first%2Fid')) {
+        return Promise.resolve({
+          data: {
+            organizations: [
+              {
+                RDHR0000IID: 1,
+                organizationName: 'First Company',
+                entities: [
+                  {
+                    entityId: 10,
+                    entityName: 'Pune Entity',
+                    subEntities: [
+                      {
+                        subEntityId: 20,
+                        subEntityName: 'Engineering',
+                        cells: [{ cellId: 30, cellName: 'Cloud Team' }],
+                      },
+                    ],
+                  },
+                ],
+              },
+            ],
+          },
+        });
+      }
+      if (url.endsWith('/second')) {
+        return new Promise((resolve) => {
+          resolveSecond = resolve;
+        });
+      }
+      throw new Error(`Unexpected request: ${url}`);
+    });
+    renderSetupRoute();
+
+    const panel = (await screen.findByRole('heading', { name: 'Organization structure' })).closest(
+      'section',
+    );
+    const tree = within(panel);
+    expect(await tree.findByText('Cloud Team')).toBeVisible();
+    expect(tree.getByText('Pune Entity')).toBeVisible();
+    expect(tree.getByText('Engineering')).toBeVisible();
+    expect(screen.getByText('1 entities · 1 sub-entities · 1 cells')).toBeVisible();
+    expect(tree.getByRole('link', { name: 'Open' })).toHaveAttribute(
+      'href',
+      '/core-settings/entities',
+    );
+    expect(get).toHaveBeenCalledWith(
+      'core-settings/SetupOverview/GetOrganizationStructure/first%2Fid',
+      expect.objectContaining({ withCredentials: false, signal: expect.any(AbortSignal) }),
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Current organization: First Company' }));
+    await user.click(screen.getByRole('menuitem', { name: /Second Company/ }));
+    expect(tree.getByText('Loading organization structure...')).toBeVisible();
+    expect(tree.queryByText('Pune Entity')).not.toBeInTheDocument();
+    resolveSecond({
+      data: {
+        organizations: [
+          {
+            RDHR0000IID: 2,
+            organizationName: 'Second Company',
+            entities: [{ entityId: 11, entityName: 'Mumbai Entity', subEntities: [] }],
+          },
+        ],
+      },
+    });
+    expect(await tree.findByText('Mumbai Entity')).toBeVisible();
+    expect(tree.queryByText('Pune Entity')).not.toBeInTheDocument();
+    expect(get).toHaveBeenCalledWith(
+      'core-settings/SetupOverview/GetOrganizationStructure/second',
+      expect.objectContaining({ withCredentials: false }),
+    );
+  });
+
+  it('does not request the structure without a selected encrypted organization ID', async () => {
+    const get = vi.spyOn(apiClient, 'get').mockResolvedValue({
+      data: [{ RDHR0000IID: 1, RDHR0000IName: 'Company without an ID' }],
+    });
+    renderSetupRoute();
+
+    expect(
+      await screen.findByText('Select an organization with an encrypted ID to load its units.'),
+    ).toBeVisible();
+    expect(get).toHaveBeenCalledTimes(1);
+    expect(get.mock.calls[0][0]).toContain('GetAllOrganization');
+  });
+
   it('shows the setup overview for the selected organization after the list loads', async () => {
     const user = userEvent.setup();
     let resolveList;
