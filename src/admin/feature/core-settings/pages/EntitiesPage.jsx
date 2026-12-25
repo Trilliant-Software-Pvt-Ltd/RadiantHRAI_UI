@@ -1102,11 +1102,11 @@ export default function EntitiesPage() {
                       aria-label={`${isCompanyExpanded ? 'Collapse' : 'Expand'} ${company.name}`}
                       onClick={() => toggleExpandedNode(companyKey)}
                     >
-                      <span
+                      {/* <span
                         className={`core-entity-chevron core-entity-chevron--${
                           isCompanyExpanded ? 'down' : 'right'
                         }`}
-                      />
+                      /> */}
                     </button>
 
                     <button
