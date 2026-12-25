@@ -48,20 +48,10 @@ const OrganizationDonePage = lazy(() =>
     default: module.OrganizationDonePage,
   })),
 );
-const DepartmentsPage = lazy(() =>
-  import('@/admin/feature/core-settings/pages/SetupCatalogPages').then((module) => ({
-    default: module.DepartmentsPage,
-  })),
-);
-const DesignationsPage = lazy(() =>
-  import('@/admin/feature/core-settings/pages/SetupCatalogPages').then((module) => ({
-    default: module.DesignationsPage,
-  })),
-);
-const CountriesStatesPage = lazy(() =>
-  import('@/admin/feature/core-settings/pages/SetupCatalogPages').then((module) => ({
-    default: module.CountriesStatesPage,
-  })),
+const DepartmentsPage = lazy(() => import('@/admin/feature/core-settings/pages/DepartmentPage'));
+const DesignationsPage = lazy(() => import('@/admin/feature/core-settings/pages/DesignationPage'));
+const CountriesStatesPage = lazy(
+  () => import('@/admin/feature/core-settings/pages/CountriesAndState'),
 );
 const UnauthorizedPage = lazy(() => import('@/shared/components/feedback/UnauthorizedPage'));
 const NotFoundPage = lazy(() => import('@/shared/components/feedback/NotFoundPage'));

@@ -1,0 +1,436 @@
+import { useId, useRef, useState } from 'react';
+import { Controller, useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { Select } from '@/shared/components/forms/Select';
+import { SearchInput } from '@/shared/components/forms/SearchInput';
+import { TextInput } from '@/shared/components/forms/TextInput';
+import { Textarea } from '@/shared/components/forms/Textarea';
+import { ToggleSwitch } from '@/shared/components/forms/ToggleSwitch';
+import { Button } from '@/shared/components/ui/Button';
+import { PageHeader } from '@/shared/components/ui/PageHeader';
+import { Drawer } from '@/shared/components/dialogs/Drawer';
+import { useToast } from '@/shared/components/feedback/ToastContext';
+import { SetupProgress } from '@/admin/feature/core-settings/components/SetupProgress';
+import { GradesSection } from '@/admin/feature/core-settings/components/GradesSection';
+import { designationGroups } from '@/admin/feature/core-settings/data/coreSettingsData';
+import { designationSchema } from '@/admin/validations/core-settings/schemas';
+
+function RangeField({
+  label,
+  minimumName,
+  maximumName,
+  register,
+  type = 'number',
+  prefix,
+  suffix,
+  helper,
+  error,
+  minimumError,
+  maximumError,
+  className = '',
+}) {
+  const id = useId();
+  const helperId = helper ? `${id}-hint` : undefined;
+  const errorId = error ? `${id}-error` : undefined;
+  const minimumErrorId = minimumError ? `${id}-minimum-error` : undefined;
+  const maximumErrorId = maximumError ? `${id}-maximum-error` : undefined;
+  const renderControl = (name, end, fieldError, fieldErrorId) => (
+    <div className="core-range-input">
+      {prefix ? <span aria-hidden="true">{prefix}</span> : null}
+      <TextInput
+        {...register(name)}
+        aria-label={`${label} ${end}`}
+        inputMode={type === 'text' ? 'numeric' : undefined}
+        type={type}
+        aria-invalid={Boolean(fieldError || error)}
+        aria-describedby={[helperId, errorId, fieldErrorId].filter(Boolean).join(' ') || undefined}
+      />
+      {suffix ? <span>{suffix}</span> : null}
+    </div>
+  );
+
+  return (
+    <div className={`core-range-field ${className}`.trim()}>
+      <span className="field__label">{label}</span>
+      <div className="core-range-field__controls">
+        {renderControl(minimumName, 'minimum', minimumError, minimumErrorId)}
+        <span className="core-range-field__separator">to</span>
+        {renderControl(maximumName, 'maximum', maximumError, maximumErrorId)}
+      </div>
+      {helper ? (
+        <p id={helperId} className="core-field-hint">
+          {helper}
+        </p>
+      ) : null}
+      {error ? (
+        <p id={errorId} className="field__error">
+          {error}
+        </p>
+      ) : null}
+      {minimumError ? (
+        <p id={minimumErrorId} className="field__error">
+          {minimumError}
+        </p>
+      ) : null}
+      {maximumError ? (
+        <p id={maximumErrorId} className="field__error">
+          {maximumError}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+function DesignationEditor({ designation, grades, isNew = false, notice, onNotice, onCancel }) {
+  const { showToast } = useToast();
+  const [eligibilityEnabled, setEligibilityEnabled] = useState(true);
+  const {
+    register,
+    control,
+    handleSubmit,
+    formState: { errors },
+  } = useForm({
+    resolver: zodResolver(designationSchema),
+    defaultValues: {
+      name: designation.name,
+      code: designation.code,
+      department: 'Engineering',
+      level: designation.level,
+      minimum: '12,00,000',
+      maximum: '22,00,000',
+      minimumAge: 23,
+      maximumAge: 45,
+      minimumExperience: 5,
+      maximumExperience: 9,
+      hiringBudgetMinimum: '14,00,000',
+      hiringBudgetMaximum: '20,00,000',
+      referralBonus: '50,000',
+      referralLimit: 3,
+      responsibilities:
+        '• Design, build and review services for the core HR platform. • Mentor 2 to 4 engineers and run code reviews. • Own reliability for core services.',
+    },
+  });
+  const onSubmit = handleSubmit(() =>
+    showToast({
+      type: 'warning',
+      title: 'Designation not saved',
+      description: 'Saving designations is not available in this preview.',
+    }),
+  );
+
+  return (
+    <form className="core-designation-form" onSubmit={onSubmit} noValidate>
+      <section className="core-panel core-catalog-editor">
+        <header className="core-panel__header">
+          <div>
+            <h2>Designation details</h2>
+            <p>
+              {designation.name} ·{' '}
+              {designation.name === 'Senior Software Engineer'
+                ? 'used by 18 employees'
+                : 'sample role'}
+            </p>
+          </div>
+        </header>
+        <div className="core-form-grid">
+          <TextInput
+            {...register('name')}
+            label="Designation name"
+            required
+            error={errors.name?.message}
+          />
+          <TextInput
+            {...register('code')}
+            label="Designation code"
+            required
+            hint="Short code for reports."
+            error={errors.code?.message}
+          />
+          <Controller
+            name="department"
+            control={control}
+            render={({ field }) => (
+              <Select
+                {...field}
+                label="Department"
+                options={[
+                  { value: 'Engineering', label: 'Engineering' },
+                  { value: 'Human Resources', label: 'Human Resources' },
+                  { value: 'Finance', label: 'Finance' },
+                ]}
+              />
+            )}
+          />
+          <Controller
+            name="level"
+            control={control}
+            render={({ field }) => (
+              <Select
+                {...field}
+                label="Level (grade)"
+                options={grades.map((grade) => ({ value: grade.id, label: grade.name }))}
+                hint="Pick from the preview grades below."
+              />
+            )}
+          />
+        </div>
+        <RangeField
+          label="Salary range (CTC per year)"
+          minimumName="minimum"
+          maximumName="maximum"
+          register={register}
+          type="text"
+          prefix="₹"
+          minimumError={errors.minimum?.message}
+          maximumError={errors.maximum?.message}
+          className="core-designation-salary-range"
+        />
+        <div className="core-salary-band">
+          <span>L4 band: ₹8L to ₹28L</span>
+          <span>Current median: ₹16.4L</span>
+          <div>
+            <i />
+          </div>
+        </div>
+        <p className="core-field-hint core-designation-salary-hint">
+          Offers outside this range need approval from HR head.
+        </p>
+        <div className="core-editor-section core-designation-responsibilities">
+          <div className="core-editor-section__heading">
+            <div>
+              <h3>Key responsibilities</h3>
+            </div>
+            <Button
+              variant="ai"
+              size="small"
+              onClick={() => onNotice('AI drafting is not connected in this preview.')}
+            >
+              ✦ Draft with AI
+            </Button>
+          </div>
+          <Textarea {...register('responsibilities')} aria-label="Key responsibilities" rows={4} />
+          <p className="core-field-hint">
+            Shown on job posts and offer letters. Drafts use the name, level and department above.
+          </p>
+        </div>
+      </section>
+      <section className="core-panel core-designation-eligibility">
+        <header className="core-panel__header">
+          <div>
+            <h2>Eligibility criteria</h2>
+            <p>Rules checked when someone is hired or promoted.</p>
+          </div>
+          <ToggleSwitch
+            aria-label="Enable eligibility criteria"
+            checked={eligibilityEnabled}
+            onChange={(event) => setEligibilityEnabled(event.target.checked)}
+          />
+        </header>
+        {eligibilityEnabled ? (
+          <div className="core-eligibility-grid">
+            <RangeField
+              label="Age"
+              minimumName="minimumAge"
+              maximumName="maximumAge"
+              register={register}
+              suffix="years"
+              helper="Must be 18 or older. Leave blank for no limit."
+              className="core-eligibility-field--age"
+            />
+            <RangeField
+              label="Experience"
+              minimumName="minimumExperience"
+              maximumName="maximumExperience"
+              register={register}
+              suffix="years"
+              className="core-eligibility-field--experience"
+            />
+            <RangeField
+              label="Hiring budget per position"
+              minimumName="hiringBudgetMinimum"
+              maximumName="hiringBudgetMaximum"
+              register={register}
+              type="text"
+              prefix="₹"
+              helper="Must sit inside the salary range."
+              className="core-eligibility-field--budget"
+            />
+            <div className="core-range-field core-eligibility-field--bonus">
+              <span className="field__label">Referral bonus</span>
+              <div className="core-range-input">
+                <span aria-hidden="true">₹</span>
+                <TextInput
+                  {...register('referralBonus')}
+                  aria-label="Referral bonus"
+                  type="text"
+                  inputMode="numeric"
+                />
+              </div>
+              <p className="core-field-hint">Paid to the employee who refers a hire.</p>
+            </div>
+            <div className="core-range-field core-eligibility-field--limit">
+              <span className="field__label">Referral limit</span>
+              <div className="core-range-input">
+                <TextInput
+                  {...register('referralLimit')}
+                  aria-label="Referral limit"
+                  type="number"
+                />
+                <span>per year</span>
+              </div>
+              <p className="core-field-hint">Referral bonus one employee can earn per year.</p>
+            </div>
+          </div>
+        ) : null}
+      </section>
+      {notice ? (
+        <p className="core-inline-notice" role="status">
+          {notice}
+        </p>
+      ) : null}
+      <footer className={isNew ? 'core-drawer-footer' : 'core-form-footer'}>
+        <Button variant="secondary" onClick={isNew ? onCancel : undefined}>
+          {isNew ? 'Cancel' : 'Discard'}
+        </Button>
+        <Button type="submit">Save designation</Button>
+      </footer>
+    </form>
+  );
+}
+
+export default function DesignationsPage() {
+  const [grades, setGrades] = useState(() =>
+    designationGroups.map((group) => ({
+      id: group.level,
+      name: `${group.level} · ${group.name}`,
+      description: group.description,
+      designationCount: group.titles.length,
+    })),
+  );
+  const nextGradeId = useRef(1);
+  const [selected, setSelected] = useState({
+    name: 'Senior Software Engineer',
+    code: 'SSE',
+    level: 'L4',
+  });
+  const [query, setQuery] = useState('');
+  const [creating, setCreating] = useState(false);
+  const [notice, setNotice] = useState('');
+  const saveGrade = (id, values) => {
+    if (id) {
+      setGrades((current) =>
+        current.map((grade) => (grade.id === id ? { ...grade, ...values } : grade)),
+      );
+    } else {
+      const newGrade = {
+        id: `preview-grade-${nextGradeId.current++}`,
+        ...values,
+        designationCount: 0,
+      };
+      setGrades((current) => [...current, newGrade]);
+    }
+  };
+  const groups = designationGroups
+    .map((group) => ({
+      ...group,
+      titles: group.titles.filter((title) => title.toLowerCase().includes(query.toLowerCase())),
+    }))
+    .filter((group) => group.titles.length);
+
+  return (
+    <section className="core-page core-page--designations">
+      <SetupProgress step={4} icon="▣" />
+      <PageHeader
+        title="Designations"
+        description="Job titles grouped by level. Each one carries its pay range and hiring rules."
+        actions={
+          <>
+            <Button
+              variant="secondary"
+              onClick={() => setNotice('Spreadsheet import is not connected in this preview.')}
+            >
+              Import
+            </Button>
+            <Button
+              onClick={() => {
+                setCreating(true);
+                setNotice('');
+              }}
+            >
+              ＋ Add designation
+            </Button>
+          </>
+        }
+      />
+      <div className="core-catalog-layout">
+        <section className="core-panel core-catalog-list">
+          <SearchInput
+            className="core-search-field"
+            label="Search designations"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Search designations"
+          />
+          {groups.map((group) => (
+            <div className="core-designation-group" key={group.level}>
+              <p>{grades.find((grade) => grade.id === group.level)?.name}</p>
+              {group.titles.map((title) => (
+                <button
+                  className={`core-designation-choice${selected.name === title ? ' is-selected' : ''}`}
+                  type="button"
+                  key={title}
+                  onClick={() => {
+                    setSelected({
+                      name: title,
+                      code: title === 'Senior Software Engineer' ? 'SSE' : 'ROLE',
+                      level: group.level,
+                    });
+                    setNotice('');
+                  }}
+                >
+                  <span>{title}</span>
+                </button>
+              ))}
+            </div>
+          ))}
+          {!groups.length ? (
+            <p className="core-empty-message">No designations match your search.</p>
+          ) : null}
+        </section>
+        <div className="core-designation-details">
+          <DesignationEditor
+            key={`${selected.name}-${selected.code}`}
+            designation={selected}
+            grades={grades}
+            notice={creating ? '' : notice}
+            onNotice={setNotice}
+          />
+          <GradesSection grades={grades} onSave={saveGrade} />
+        </div>
+      </div>
+      <Drawer
+        open={creating}
+        title="Add designation"
+        description="Under Northwind Logistics"
+        onClose={() => {
+          setCreating(false);
+          setNotice('');
+        }}
+      >
+        {creating ? (
+          <DesignationEditor
+            designation={{ name: '', code: '', level: 'L2' }}
+            grades={grades}
+            isNew
+            notice={notice}
+            onNotice={setNotice}
+            onCancel={() => {
+              setCreating(false);
+              setNotice('');
+            }}
+          />
+        ) : null}
+      </Drawer>
+    </section>
+  );
+}

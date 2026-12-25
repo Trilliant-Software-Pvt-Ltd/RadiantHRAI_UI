@@ -77,9 +77,11 @@ src/
           coreSettingsData.js
         pages/
           CompanyProfilePage.jsx
+          CountriesAndState.jsx
+          DepartmentPage.jsx
+          DesignationPage.jsx
           EntitiesPage.jsx
           OrganizationSetupPages.jsx
-          SetupCatalogPages.jsx
           SetupCompletePage.jsx
           SetupOverviewPage.jsx
     validations/
@@ -109,7 +111,9 @@ tests/
 | [SetupOverviewPage.jsx](../src/admin/feature/core-settings/pages/SetupOverviewPage.jsx)           | The sample setup-progress overview shown in the preview.                                                                                                       |
 | [CompanyProfilePage.jsx](../src/admin/feature/core-settings/pages/CompanyProfilePage.jsx)         | Company profile form, React Hook Form state, field errors, and preview-only actions.                                                                           |
 | [EntitiesPage.jsx](../src/admin/feature/core-settings/pages/EntitiesPage.jsx)                     | Entities and sub-entities preview, including its form and drawer.                                                                                              |
-| [SetupCatalogPages.jsx](../src/admin/feature/core-settings/pages/SetupCatalogPages.jsx)           | Department, designation, and country/state preview pages and forms.                                                                                            |
+| [DepartmentPage.jsx](../src/admin/feature/core-settings/pages/DepartmentPage.jsx)                 | Department and sub-department preview and forms.                                                                                                               |
+| [DesignationPage.jsx](../src/admin/feature/core-settings/pages/DesignationPage.jsx)               | Designation and grade preview and forms.                                                                                                                       |
+| [CountriesAndState.jsx](../src/admin/feature/core-settings/pages/CountriesAndState.jsx)           | Country and state preview and forms.                                                                                                                           |
 | [SetupCompletePage.jsx](../src/admin/feature/core-settings/pages/SetupCompletePage.jsx)           | Sample completed-setup screen.                                                                                                                                 |
 | [schemas.js](../src/admin/validations/core-settings/schemas.js)                                   | Zod schemas for Core Settings forms, including `companyProfileSchema`.                                                                                         |
 | [SideNavigation.jsx](../src/shared/components/navigation/SideNavigation.jsx)                      | Generic navigation renderer. The Core Settings layout supplies the items and navigation behavior.                                                              |
