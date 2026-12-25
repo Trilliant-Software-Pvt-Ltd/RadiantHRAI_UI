@@ -13,11 +13,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { createQueryClient } from '@/core/api/queryClient';
 import { apiClient } from '@/core/api/apiClient';
-import {
-  CountriesStatesPage,
-  DepartmentsPage,
-  DesignationsPage,
-} from '@/admin/feature/core-settings/pages/SetupCatalogPages';
+import CountriesStatesPage from '@/admin/feature/core-settings/pages/CountriesAndState';
+import DepartmentsPage from '@/admin/feature/core-settings/pages/DepartmentPage';
+import DesignationsPage from '@/admin/feature/core-settings/pages/DesignationPage';
 import EntitiesPage from '@/admin/feature/core-settings/pages/EntitiesPage';
 import CompanyProfilePage from '@/admin/feature/core-settings/pages/CompanyProfilePage';
 import CoreSettingsLayout from '@/admin/feature/core-settings/components/CoreSettingsLayout';
