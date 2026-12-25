@@ -2,6 +2,8 @@ import { apiClient } from '@/core/api/apiClient';
 import {
   mapCreateOrganizationRequest,
   mapGstinCompany,
+  mapOrganizationProfile,
+  mapUpdateOrganizationRequest,
   validateCreateOrganizationResponse,
 } from '@/admin/mappers/core-settings/coresettingMapper';
 
@@ -19,6 +21,26 @@ export async function createOrganization(company) {
     withCredentials: false,
   });
   validateCreateOrganizationResponse(data);
+}
+
+export async function getOrganizationProfile(selectedOrganization, { signal } = {}) {
+  const encryptedId = selectedOrganization?.encryptedId;
+  if (typeof encryptedId !== 'string' || !encryptedId.trim()) {
+    throw new Error('Select an organization with an encrypted ID.');
+  }
+  const { data } = await apiClient.get(
+    `/core-settings/Organization/GetOrganizationByID/${encodeURIComponent(encryptedId)}`,
+    { withCredentials: false, signal },
+  );
+  return mapOrganizationProfile(data, selectedOrganization);
+}
+
+export async function updateOrganization({ encryptedId, values, dirtyFields }) {
+  const form = mapUpdateOrganizationRequest(encryptedId, values, dirtyFields);
+  const { data } = await apiClient.post('/core-settings/Organization/CreateOrganization', form, {
+    withCredentials: false,
+  });
+  validateCreateOrganizationResponse(data, 'update');
 }
 
 export const getOrganizationStructure = async (encryptedId, { signal } = {}) => {

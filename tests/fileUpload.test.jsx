@@ -92,6 +92,21 @@ describe('FileUpload', () => {
     expect(screen.getByText(/Preview unavailable/)).toBeVisible();
   });
 
+  it('reports a saved image that cannot be displayed while allowing replacement', () => {
+    render(
+      <FileUpload
+        label="Document"
+        value={null}
+        onChange={vi.fn()}
+        existingPreview={{ src: 'data:image/png;base64,invalid' }}
+      />,
+    );
+    fireEvent.error(screen.getByRole('img', { name: 'Saved Document' }));
+    expect(screen.getByText('Preview unavailable. You can upload a replacement.')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Replace Document' })).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Remove Document' })).not.toBeInTheDocument();
+  });
+
   it('validates the GST profile logo dimensions and stamp type and size', async () => {
     let width = 200;
     let height = 200;
