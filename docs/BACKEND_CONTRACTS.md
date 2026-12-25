@@ -26,7 +26,8 @@ Backend Swagger at `http://192.168.3.2:8183/swagger/v1/swagger.json` describes:
 - Security: Swagger declares a global Bearer requirement; the login operation does not override it.
 - Status: The direct service route and a successful response have been confirmed. Error and MFA contracts remain unverified.
 - The UI uses gateway route `POST /api/auth/login` with the same request and response format, as confirmed by the user.
-- Local development uses `ClientId: "ai"` and the temporary `SourceID: "1"` requested by the user; this is not an IPv4 address. Login must be explicitly enabled with `VITE_LOGIN_ENABLED=true` and a configured `VITE_API_BASE_URL` ending in `/api`.
+- Username/password login derives `ClientId` from the browser's single organization subdomain under `radianthr.in` (for example, `aidev.radianthr.in` sends `"aidev"`), as requested by the user. Localhost and loopback addresses use `"ai"`; other unsupported hostnames block login before sending credentials. The backend must still validate the client and credentials.
+- Login uses the temporary `SourceID: "1"` requested by the user. Login must be explicitly enabled with `VITE_LOGIN_ENABLED=true` and a configured `VITE_API_BASE_URL` ending in `/api`.
 - The provided development service uses HTTP. Credentials and tokens sent to it are unencrypted; use HTTPS outside the explicitly approved development network.
 
 Evidence found in the existing UI reference:
