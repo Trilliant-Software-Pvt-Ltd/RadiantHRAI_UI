@@ -7,7 +7,42 @@ vi.mock('@/config/env', () => ({
 }));
 
 describe('login API', () => {
-  afterEach(() => vi.restoreAllMocks());
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it.each([
+    ['aidev.radianthr.in', 'aidev'],
+    ['ai.radianthr.in', 'ai'],
+    ['customer-one.radianthr.in', 'customer-one'],
+    ['localhost', 'ai'],
+    ['127.0.0.1', 'ai'],
+    ['[::1]', 'ai'],
+  ])('uses ClientId %s from the browser hostname', async (hostname, clientId) => {
+    vi.stubGlobal('window', { location: { hostname } });
+    const post = vi.spyOn(apiClient, 'post').mockResolvedValue({
+      data: { Status: 200, Token: 'test-token', User: { EmployeeID: 42, EmployeeName: 'Test' } },
+    });
+    await login({ username: 'test', password: 'example' });
+    expect(post).toHaveBeenCalledWith(
+      '/auth/login',
+      { ClientId: clientId, Id: 'test', Pass: 'example', SourceID: '1' },
+      expect.any(Object),
+    );
+  });
+
+  it.each(['radianthr.in', 'example.com', 'aidev.radianthr.in.example.com', '192.168.1.10'])(
+    'blocks login on unsupported hostname %s before sending credentials',
+    async (hostname) => {
+      vi.stubGlobal('window', { location: { hostname } });
+      const post = vi.spyOn(apiClient, 'post');
+      await expect(login({ username: 'test', password: 'example' })).rejects.toThrow(
+        'Sign-in requires a valid organization subdomain.',
+      );
+      expect(post).not.toHaveBeenCalled();
+    },
+  );
 
   it('sends the documented credentials and maps a successful response', async () => {
     const post = vi.spyOn(apiClient, 'post').mockResolvedValue({

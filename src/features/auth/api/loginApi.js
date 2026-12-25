@@ -18,6 +18,17 @@ const loginResponseSchema = z.object({
   }),
 });
 
+function getLoginClientId() {
+  const hostname = window.location.hostname.toLowerCase();
+  if (['localhost', '127.0.0.1', '[::1]'].includes(hostname)) return 'ai';
+
+  const match = /^([a-z0-9](?:[a-z0-9-]*[a-z0-9])?)\.radianthr\.in$/.exec(hostname);
+  if (!match) {
+    throw new Error('Sign-in requires a valid organization subdomain.');
+  }
+  return match[1];
+}
+
 export async function login({ username, password }) {
   if (!env.loginEnabled) {
     throw new Error('Sign-in is not configured. Contact your administrator.');
@@ -25,7 +36,7 @@ export async function login({ username, password }) {
 
   const response = await apiClient.post(
     '/auth/login',
-    { ClientId: 'ai', Id: username, Pass: password, SourceID: '1' },
+    { ClientId: getLoginClientId(), Id: username, Pass: password, SourceID: '1' },
     sessionConfig,
   );
   return mapSession(response.data);
