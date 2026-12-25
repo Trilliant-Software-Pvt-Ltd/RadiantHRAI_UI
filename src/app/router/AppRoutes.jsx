@@ -27,6 +27,7 @@ const CompanyProfilePage = lazy(
   () => import('@/admin/feature/core-settings/pages/CompanyProfilePage'),
 );
 const EntitiesPage = lazy(() => import('@/admin/feature/core-settings/pages/EntitiesPage'));
+const MenuBuilderPage = lazy(() => import('@/admin/feature/menu-builder/MenuBuilderPage'));
 const FirstLoginPage = lazy(() =>
   import('@/admin/feature/core-settings/pages/OrganizationSetupPages').then((module) => ({
     default: module.FirstLoginPage,
@@ -98,6 +99,7 @@ export function AppRoutes() {
               element={<AuthorizationMappingPage mappingType="employee" />}
             />
             <Route path="/settings/appearance" element={<AppearancePage />} />
+            <Route path="/menu-builder" element={<MenuBuilderPage />} />
             <Route path="/core-settings" element={<Navigate to="/core-settings/setup" replace />} />
             <Route path="/core-settings/setup" element={<SetupOverviewRoute />} />
             <Route path="/core-settings/company-profile" element={<CompanyProfilePage />} />
