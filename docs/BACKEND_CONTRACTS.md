@@ -125,6 +125,10 @@ The Role and Access screen uses local sample data. Its changes are temporary and
 authorization; role management and assignment contracts must be verified before connecting it
 to real access.
 
+Grades and designations use sample data. Grade changes are shared between their preview screens
+while the Core Settings layout is open, but are discarded on refresh or organization change and
+are not saved to the server. Grade and designation API contracts have not been verified.
+
 ## Screen configuration
 
 The user supplied working-project gateway bases and Swagger examples. The UI uses the gateway

@@ -49,6 +49,7 @@ const OrganizationDonePage = lazy(() =>
   })),
 );
 const DepartmentsPage = lazy(() => import('@/admin/feature/core-settings/pages/DepartmentPage'));
+const GradesPage = lazy(() => import('@/admin/feature/core-settings/pages/GradesPage'));
 const DesignationsPage = lazy(() => import('@/admin/feature/core-settings/pages/DesignationPage'));
 const CountriesStatesPage = lazy(
   () => import('@/admin/feature/core-settings/pages/CountriesAndState'),
@@ -95,6 +96,7 @@ export function AppRoutes() {
             <Route path="/core-settings/company-profile" element={<CompanyProfilePage />} />
             <Route path="/core-settings/entities" element={<EntitiesPage />} />
             <Route path="/core-settings/departments" element={<DepartmentsPage />} />
+            <Route path="/core-settings/grades" element={<GradesPage />} />
             <Route path="/core-settings/designations" element={<DesignationsPage />} />
             <Route path="/core-settings/countries-states" element={<CountriesStatesPage />} />
             <Route path="/core-settings/complete" element={<SetupCompletePage />} />

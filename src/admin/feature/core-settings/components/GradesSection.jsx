@@ -7,6 +7,7 @@ import { DataTable } from '@/shared/components/tables/DataTable';
 import { Button } from '@/shared/components/ui/Button';
 import { StatusChip } from '@/shared/components/ui/StatusChip';
 import { useToast } from '@/shared/components/feedback/ToastContext';
+import { hasDuplicateGradeName } from '@/admin/feature/core-settings/hooks/useGradePreview';
 
 const emptyGrade = { name: '', description: '' };
 
@@ -28,11 +29,7 @@ export function GradesSection({ grades, onSave }) {
   };
 
   const saveGrade = handleSubmit((values) => {
-    if (
-      grades.some(
-        (grade) => grade.id !== editingId && grade.name.toLowerCase() === values.name.toLowerCase(),
-      )
-    ) {
+    if (hasDuplicateGradeName(grades, editingId, values.name)) {
       setError(
         'name',
         { message: 'A grade with this name already exists.' },

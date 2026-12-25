@@ -827,6 +827,91 @@ test('opens appearance settings and applies personal preferences', async ({ page
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
 
+async function openGradesPreview(page) {
+  await page.route('**/api/auth/login', (route) =>
+    route.fulfill({
+      status: 200,
+      headers: { 'Access-Control-Allow-Origin': '*' },
+      json: { Status: 200, Token: 'test-token', User: { EmployeeID: 42, EmployeeName: 'Test' } },
+    }),
+  );
+  await page.route('**/core-settings/Organization/GetAllOrganization', (route) => {
+    const headers = {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'GET, OPTIONS',
+      'Access-Control-Allow-Headers': 'authorization,x-correlation-id',
+    };
+    return route.fulfill(
+      route.request().method() === 'OPTIONS'
+        ? { status: 204, headers }
+        : {
+            status: 200,
+            headers,
+            json: [{ RDHR0000IID: 1, RDHR0000IName: 'First organization' }],
+          },
+    );
+  });
+
+  await page.goto('/login');
+  await page.getByRole('textbox', { name: /Work Email \/ User Name \/ Login ID/ }).fill('test');
+  await page.getByLabel(/^Password/).fill('example');
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await page.getByRole('button', { name: 'Continue to workspace' }).click();
+  await page.getByRole('link', { name: 'Grades', exact: true }).click();
+}
+
+test('reveals grade actions on hover and keyboard focus', async ({ page }) => {
+  await openGradesPreview(page);
+  const row = page.locator('.core-grade-list__item').filter({ hasText: 'L5 · Lead' });
+  const actions = row.locator('.core-grade-list__actions');
+  await page.mouse.move(0, 0);
+  await expect(actions).toHaveCSS('opacity', '0');
+  await row.hover();
+  await expect(actions).toHaveCSS('opacity', '1');
+  await expect(row.getByRole('button', { name: 'Edit grade L5 · Lead' })).toBeVisible();
+  await expect(row.getByRole('button', { name: 'Add grade near L5 · Lead' })).toBeVisible();
+  await expect(row.getByRole('button', { name: 'Delete grade L5 · Lead' })).toBeVisible();
+
+  await page.mouse.move(0, 0);
+  await page.getByRole('searchbox', { name: 'Search grades' }).focus();
+  await page.keyboard.press('Tab');
+  await expect(row.getByRole('button', { name: 'Edit grade L5 · Lead' })).toBeFocused();
+  await expect(actions).toHaveCSS('opacity', '1');
+});
+
+test('confirms grade deletion before showing its toast', async ({ page }) => {
+  await openGradesPreview(page);
+  await page.getByRole('textbox', { name: 'Grade name' }).fill('L1 · Trainee');
+  await page.getByRole('textbox', { name: 'Description' }).fill('New joiners');
+  await page.getByRole('button', { name: 'Save grade' }).click();
+  const row = page.locator('.core-grade-list__item').filter({ hasText: 'L1 · Trainee' });
+  await row.hover();
+  await row.getByRole('button', { name: 'Delete grade L1 · Trainee' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Delete L1 · Trainee?' });
+  await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused();
+  await expect(row).toBeVisible();
+  await expect(page.getByText('Grade removed from preview')).toHaveCount(0);
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await expect(row).toBeVisible();
+  await row.hover();
+  await row.getByRole('button', { name: 'Delete grade L1 · Trainee' }).click();
+  await dialog.getByRole('button', { name: 'Yes, delete' }).click();
+  await expect(row).toHaveCount(0);
+  await expect(page.getByText('Grade removed from preview')).toBeVisible();
+});
+
+test.describe('grade actions on touch devices', () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+
+  test('remain visible without hover', async ({ page }) => {
+    await openGradesPreview(page);
+    const row = page.locator('.core-grade-list__item').filter({ hasText: 'L5 · Lead' });
+    await expect(row.getByRole('button', { name: 'Edit grade L5 · Lead' })).toBeVisible();
+    await expect(row.getByRole('button', { name: 'Add grade near L5 · Lead' })).toBeVisible();
+    await expect(row.getByRole('button', { name: 'Delete grade L5 · Lead' })).toBeVisible();
+  });
+});
+
 test('shares the navbar between setup and organization profile', async ({ page }) => {
   await page.route('**/api/auth/login', async (route) => {
     await route.fulfill({

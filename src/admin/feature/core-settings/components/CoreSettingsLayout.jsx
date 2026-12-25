@@ -21,6 +21,7 @@ import {
   useAppReducedMotion,
 } from '@/shared/components/animations';
 import { setupSteps } from '@/admin/feature/core-settings/data/coreSettingsData';
+import { GradePreviewProvider } from '@/admin/feature/core-settings/components/GradePreviewStore';
 import { mapOrganizationSelection } from '@/admin/mappers/core-settings/coresettingMapper';
 import { useAuthStore } from '@/core/auth/authStore';
 import { useLogout } from '@/features/auth/hooks/useLogout';
@@ -104,6 +105,7 @@ const settingsNavigation = [
   { label: 'Organization profile', to: '/core-settings/company-profile', match: 'company-profile' },
   { label: 'Entities', to: '/core-settings/entities', match: 'entities' },
   { label: 'Departments', to: '/core-settings/departments', match: 'departments' },
+  { label: 'Grades', to: '/core-settings/grades', match: 'grades' },
   { label: 'Designations', to: '/core-settings/designations', match: 'designations' },
   {
     label: 'Countries and states',
@@ -608,23 +610,31 @@ chevronIcon={<span className="core-chevron" />}
           </nav>
         ) : null}
 
-        <PageTransition className="core-content" pageKey={location.pathname}>
-          {logout.isError && (
-            <p className="core-inline-notice" role="alert">
-              Sign-out failed. You are still signed in. Please try again.
-            </p>
-          )}
-          <Outlet
-            context={{
-              showSetupPreview: setupOverviewAvailable,
-              setShowSetupPreview,
-              selectedOrganization: mapOrganizationSelection(selectedOrganization),
-              organizationLoading,
-              organizationError,
-              refreshOrganizations,
-            }}
-          />
-        </PageTransition>
+        <GradePreviewProvider
+          key={
+            selectedOrganization?.RDHR0000IID_Encrypted ??
+            selectedOrganization?.RDHR0000IID ??
+            'preview'
+          }
+        >
+          <PageTransition className="core-content" pageKey={location.pathname}>
+            {logout.isError && (
+              <p className="core-inline-notice" role="alert">
+                Sign-out failed. You are still signed in. Please try again.
+              </p>
+            )}
+            <Outlet
+              context={{
+                showSetupPreview: setupOverviewAvailable,
+                setShowSetupPreview,
+                selectedOrganization: mapOrganizationSelection(selectedOrganization),
+                organizationLoading,
+                organizationError,
+                refreshOrganizations,
+              }}
+            />
+          </PageTransition>
+        </GradePreviewProvider>
       </div>
       <CopilotPreview key={location.pathname} />
     </div>

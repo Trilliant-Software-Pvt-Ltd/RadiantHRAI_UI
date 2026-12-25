@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react';
+import { useId, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Select } from '@/shared/components/forms/Select';
@@ -12,8 +12,26 @@ import { Drawer } from '@/shared/components/dialogs/Drawer';
 import { useToast } from '@/shared/components/feedback/ToastContext';
 import { SetupProgress } from '@/admin/feature/core-settings/components/SetupProgress';
 import { GradesSection } from '@/admin/feature/core-settings/components/GradesSection';
+import { useGradePreview } from '@/admin/feature/core-settings/hooks/useGradePreview';
 import { designationGroups } from '@/admin/feature/core-settings/data/coreSettingsData';
 import { designationSchema } from '@/admin/validations/core-settings/schemas';
+
+function formatIndianCurrency(value) {
+  const digits = String(value).replace(/\D/g, '');
+  if (!digits) return '';
+
+  const lastThree = digits.slice(-3);
+  const leadingDigits = digits.slice(0, -3);
+  if (!leadingDigits) return lastThree;
+
+  return `${leadingDigits.replace(/\B(?=(\d{2})+(?!\d))/g, ',')},${lastThree}`;
+}
+
+function handleCurrencyChange(fieldOnChange, event) {
+  const formattedValue = formatIndianCurrency(event.currentTarget.value);
+  event.currentTarget.value = formattedValue;
+  fieldOnChange(event);
+}
 
 function RangeField({
   label,
@@ -23,6 +41,7 @@ function RangeField({
   type = 'number',
   prefix,
   suffix,
+  currency = false,
   helper,
   error,
   minimumError,
@@ -34,20 +53,30 @@ function RangeField({
   const errorId = error ? `${id}-error` : undefined;
   const minimumErrorId = minimumError ? `${id}-minimum-error` : undefined;
   const maximumErrorId = maximumError ? `${id}-maximum-error` : undefined;
-  const renderControl = (name, end, fieldError, fieldErrorId) => (
-    <div className="core-range-input">
-      {prefix ? <span aria-hidden="true">{prefix}</span> : null}
-      <TextInput
-        {...register(name)}
-        aria-label={`${label} ${end}`}
-        inputMode={type === 'text' ? 'numeric' : undefined}
-        type={type}
-        aria-invalid={Boolean(fieldError || error)}
-        aria-describedby={[helperId, errorId, fieldErrorId].filter(Boolean).join(' ') || undefined}
-      />
-      {suffix ? <span>{suffix}</span> : null}
-    </div>
-  );
+  const renderControl = (name, end, fieldError, fieldErrorId) => {
+    const field = register(name);
+
+    return (
+      <div className="core-range-input">
+        {prefix ? <span aria-hidden="true">{prefix}</span> : null}
+        <TextInput
+          {...field}
+          aria-label={`${label} ${end}`}
+          inputMode={currency ? 'numeric' : type === 'text' ? 'numeric' : undefined}
+          type={type}
+          maxLength={currency ? 14 : undefined}
+          onChange={
+            currency ? (event) => handleCurrencyChange(field.onChange, event) : field.onChange
+          }
+          aria-invalid={Boolean(fieldError || error)}
+          aria-describedby={
+            [helperId, errorId, fieldErrorId].filter(Boolean).join(' ') || undefined
+          }
+        />
+        {suffix ? <span>{suffix}</span> : null}
+      </div>
+    );
+  };
 
   return (
     <div className={`core-range-field ${className}`.trim()}>
@@ -117,6 +146,7 @@ function DesignationEditor({ designation, grades, isNew = false, notice, onNotic
       description: 'Saving designations is not available in this preview.',
     }),
   );
+  const referralBonusField = register('referralBonus');
 
   return (
     <form className="core-designation-form" onSubmit={onSubmit} noValidate>
@@ -181,6 +211,7 @@ function DesignationEditor({ designation, grades, isNew = false, notice, onNotic
           register={register}
           type="text"
           prefix="₹"
+          currency
           minimumError={errors.minimum?.message}
           maximumError={errors.maximum?.message}
           className="core-designation-salary-range"
@@ -252,6 +283,7 @@ function DesignationEditor({ designation, grades, isNew = false, notice, onNotic
               register={register}
               type="text"
               prefix="₹"
+              currency
               helper="Must sit inside the salary range."
               className="core-eligibility-field--budget"
             />
@@ -260,10 +292,12 @@ function DesignationEditor({ designation, grades, isNew = false, notice, onNotic
               <div className="core-range-input">
                 <span aria-hidden="true">₹</span>
                 <TextInput
-                  {...register('referralBonus')}
+                  {...referralBonusField}
                   aria-label="Referral bonus"
                   type="text"
                   inputMode="numeric"
+                  maxLength={14}
+                  onChange={(event) => handleCurrencyChange(referralBonusField.onChange, event)}
                 />
               </div>
               <p className="core-field-hint">Paid to the employee who refers a hire.</p>
@@ -299,15 +333,7 @@ function DesignationEditor({ designation, grades, isNew = false, notice, onNotic
 }
 
 export default function DesignationsPage() {
-  const [grades, setGrades] = useState(() =>
-    designationGroups.map((group) => ({
-      id: group.level,
-      name: `${group.level} · ${group.name}`,
-      description: group.description,
-      designationCount: group.titles.length,
-    })),
-  );
-  const nextGradeId = useRef(1);
+  const { grades, saveGrade } = useGradePreview();
   const [selected, setSelected] = useState({
     name: 'Senior Software Engineer',
     code: 'SSE',
@@ -316,20 +342,6 @@ export default function DesignationsPage() {
   const [query, setQuery] = useState('');
   const [creating, setCreating] = useState(false);
   const [notice, setNotice] = useState('');
-  const saveGrade = (id, values) => {
-    if (id) {
-      setGrades((current) =>
-        current.map((grade) => (grade.id === id ? { ...grade, ...values } : grade)),
-      );
-    } else {
-      const newGrade = {
-        id: `preview-grade-${nextGradeId.current++}`,
-        ...values,
-        designationCount: 0,
-      };
-      setGrades((current) => [...current, newGrade]);
-    }
-  };
   const groups = designationGroups
     .map((group) => ({
       ...group,
@@ -339,7 +351,11 @@ export default function DesignationsPage() {
 
   return (
     <section className="core-page core-page--designations">
-      <SetupProgress step={4} icon="▣" />
+      <SetupProgress
+        step={4}
+        icon="▣"
+        previous={{ label: 'Grades', to: '/core-settings/grades' }}
+      />
       <PageHeader
         title="Designations"
         description="Job titles grouped by level. Each one carries its pay range and hiring rules."
