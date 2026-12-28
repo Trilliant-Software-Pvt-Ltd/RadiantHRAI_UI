@@ -82,6 +82,23 @@ Evidence found in the existing UI reference:
 
 The Microsoft access token is distinct from the RadiantHRAI session token.
 
+## Grade List
+
+The user confirmed `GET /api/core-settings/Grade/GetAllGrade` returning an array with
+`RDHR0000XVIIID_Encrypted`, `RDHR0000XVIIName`, `RDHR0000XVIIDescription`, and nullable
+`IsDeactivated`. The Grade page lists and searches these results. The response has no designation
+counts, so the UI marks those counts unavailable rather than displaying preview values.
+The user confirmed JSON `POST /api/core-settings/Grade/CreateGrade` for both create and update.
+The request sends `RDHR0000XVIIID_Encrypted` as null for create or the selected list ID for
+update, `RDHR0000XVIIName`, `RDHR0000XVIIDescription`, `IsDeactivated: false`, session
+`CreatedByUser` and `SourceID`, and the current UTC `CreatedDate`. Success is
+`{ "Message": "Record created successfully", "Icon": "success" }`. Edit populates from the
+selected list row. The user confirmed
+`PATCH /api/core-settings/Grade/DeleteGrade/{EncryptedId}` and success response
+`{ "Message": "Record deleted successfully", "Icon": "success" }`. Deletion is available
+regardless of designation count, with confirmation and a list refresh after success. The existing
+Designation-page grade preview remains separate and is not server-backed.
+
 ## Department List
 
 The user confirmed `GET /api/core-settings/Department/GetAllDepartment`, returning an array with

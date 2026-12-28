@@ -13,24 +13,28 @@ import { useToast } from '@/shared/components/feedback/ToastContext';
 import { SetupProgress } from '@/admin/feature/core-settings/components/SetupProgress';
 import { PencilIcon } from '@/admin/feature/core-settings/components/PencilIcon';
 import {
-  hasDuplicateGradeName,
-  useGradePreview,
-} from '@/admin/feature/core-settings/hooks/useGradePreview';
+  useDeleteGrade,
+  useGradeList,
+  useSaveGrade,
+} from '@/admin/feature/core-settings/hooks/useGradeList';
 import { gradeSchema } from '@/admin/validations/core-settings/schemas';
 
 const emptyGrade = { name: '', description: '' };
 
 export default function GradesPage() {
-  const { grades, saveGrade, deleteGrade } = useGradePreview();
+  const { data, isLoading, isError, error, refetch } = useGradeList();
+  const save = useSaveGrade();
+  const remove = useDeleteGrade();
+  const isBusy = save.isPending || remove.isPending;
   const { showToast } = useToast();
+  const grades = data ?? [];
   const [query, setQuery] = useState('');
   const [editingId, setEditingId] = useState(null);
-  const [deletingId, setDeletingId] = useState(null);
+  const [deletingGrade, setDeletingGrade] = useState(null);
   const {
     register,
     handleSubmit,
     reset,
-    setError,
     setFocus,
     formState: { errors },
   } = useForm({
@@ -39,53 +43,41 @@ export default function GradesPage() {
   });
   const clearForm = () => {
     setEditingId(null);
+    save.reset();
     reset(emptyGrade);
   };
   const addGrade = () => {
-    setFocus('name');
     clearForm();
+    setFocus('name');
   };
   const submit = handleSubmit((values) => {
-    if (hasDuplicateGradeName(grades, editingId, values.name)) {
-      setError(
-        'name',
-        { message: 'A grade with this name already exists.' },
-        { shouldFocus: true },
-      );
-      return;
-    }
-    saveGrade(editingId, values);
-    showToast({
-      type: 'information',
-      title: editingId ? 'Grade preview updated' : 'Grade added to preview',
-      description: 'Changes are temporary and are not saved to the server.',
-    });
-    clearForm();
+    if (isBusy) return;
+    save.mutate(
+      { encryptedId: editingId, values },
+      {
+        onSuccess: () => {
+          clearForm();
+          showToast({
+            type: 'success',
+            title: editingId === null ? 'Grade created' : 'Grade updated',
+          });
+        },
+      },
+    );
   });
+  const confirmDelete = () => {
+    if (!deletingGrade || isBusy) return;
+    remove.mutate(deletingGrade.id, {
+      onSuccess: () => {
+        if (editingId === deletingGrade.id) clearForm();
+        setDeletingGrade(null);
+        showToast({ type: 'success', title: 'Grade deleted' });
+      },
+    });
+  };
   const filteredGrades = grades.filter((grade) =>
     grade.name.toLowerCase().includes(query.trim().toLowerCase()),
   );
-  const deletingGrade = grades.find((grade) => grade.id === deletingId);
-  const confirmDelete = () => {
-    if (!deletingGrade || deletingGrade.designationCount > 0) {
-      setDeletingId(null);
-      showToast({
-        type: 'warning',
-        title: 'Grade not removed',
-        description: 'The grade is unavailable or has linked designations.',
-      });
-      return;
-    }
-    deleteGrade(deletingGrade.id);
-    if (editingId === deletingGrade.id) clearForm();
-    setDeletingId(null);
-    showToast({
-      type: 'information',
-      title: 'Grade removed from preview',
-      description: 'Changes are temporary and are not saved to the server.',
-    });
-  };
-
   return (
     <section className="core-page core-page--grades">
       <SetupProgress
@@ -96,11 +88,15 @@ export default function GradesPage() {
       />
       <PageHeader
         title="Grades"
-        description="Levels that designations are grouped under. Changes are temporary preview only."
-        actions={<Button onClick={addGrade}>＋ Add grade</Button>}
+        description="Levels that designations are grouped under."
+        actions={
+          <Button onClick={addGrade} disabled={isBusy}>
+            ＋ Add grade
+          </Button>
+        }
       />
       <div className="core-catalog-layout">
-        <section className="core-panel core-catalog-list" aria-label="Preview grades">
+        <section className="core-panel core-catalog-list" aria-label="Grades">
           <SearchInput
             className="core-search-field"
             label="Search grades"
@@ -112,61 +108,77 @@ export default function GradesPage() {
             <span>All grades</span>
             <span>{filteredGrades.length}</span>
           </div>
-          {filteredGrades.map((grade) => (
-            <div
-              className={`core-grade-list__item${editingId === grade.id ? ' is-selected' : ''}`}
-              key={grade.id}
-            >
-              <div>
-                <strong>{grade.name}</strong>
-                <small>
-                  {grade.designationCount}{' '}
-                  {grade.designationCount === 1 ? 'designation' : 'designations'}
-                </small>
-              </div>
-              <div className="core-grade-list__actions">
-                <Button
-                  variant="text"
-                  size="small"
-                  aria-label={`Edit grade ${grade.name}`}
-                  title="Edit grade"
-                  onClick={() => {
-                    setEditingId(grade.id);
-                    reset({ name: grade.name, description: grade.description });
-                    setFocus('name');
-                  }}
-                >
-                  <PencilIcon />
-                </Button>
-                <Button
-                  variant="text"
-                  size="small"
-                  aria-label={`Add grade near ${grade.name}`}
-                  title="Add grade"
-                  onClick={addGrade}
-                >
-                  <Icon icon={plus} aria-hidden="true" />
-                </Button>
-                <Button
-                  variant="text"
-                  size="small"
-                  className="core-grade-list__delete"
-                  aria-label={`Delete grade ${grade.name}`}
-                  title={
-                    grade.designationCount
-                      ? 'Grades with designations cannot be removed in this preview.'
-                      : `Delete ${grade.name}`
-                  }
-                  disabled={grade.designationCount > 0}
-                  onClick={() => setDeletingId(grade.id)}
-                >
-                  <Icon icon={trash2} aria-hidden="true" />
-                </Button>
-              </div>
+          {isLoading ? (
+            <p className="core-empty-message" role="status">
+              Loading grades...
+            </p>
+          ) : isError ? (
+            <div>
+              <p className="core-inline-notice" role="alert">
+                {error.message}
+              </p>
+              <Button variant="secondary" onClick={() => refetch()}>
+                Try again
+              </Button>
             </div>
-          ))}
-          {!filteredGrades.length ? (
-            <p className="core-empty-message">No grades match your search.</p>
+          ) : (
+            filteredGrades.map((grade) => (
+              <div
+                className={`core-grade-list__item${editingId === grade.id ? ' is-selected' : ''}`}
+                key={grade.id}
+              >
+                <div>
+                  <strong>{grade.name}</strong>
+                  <small>Designation count unavailable</small>
+                </div>
+                <div className="core-grade-list__actions">
+                  <Button
+                    variant="text"
+                    size="small"
+                    aria-label={`Edit grade ${grade.name}`}
+                    title="Edit grade"
+                    disabled={isBusy}
+                    onClick={() => {
+                      save.reset();
+                      setEditingId(grade.id);
+                      reset({ name: grade.name, description: grade.description });
+                      setFocus('name');
+                    }}
+                  >
+                    <PencilIcon />
+                  </Button>
+                  <Button
+                    variant="text"
+                    size="small"
+                    aria-label={`Add grade near ${grade.name}`}
+                    title="Add grade"
+                    onClick={addGrade}
+                    disabled={isBusy}
+                  >
+                    <Icon icon={plus} aria-hidden="true" />
+                  </Button>
+                  <Button
+                    variant="text"
+                    size="small"
+                    className="core-grade-list__delete"
+                    aria-label={`Delete grade ${grade.name}`}
+                    title={`Delete ${grade.name}`}
+                    disabled={isBusy}
+                    onClick={() => {
+                      remove.reset();
+                      setDeletingGrade(grade);
+                    }}
+                  >
+                    <Icon icon={trash2} aria-hidden="true" />
+                  </Button>
+                </div>
+              </div>
+            ))
+          )}
+          {!isLoading && !isError && !filteredGrades.length ? (
+            <p className="core-empty-message">
+              {grades.length ? 'No grades match your search.' : 'No grades found.'}
+            </p>
           ) : null}
         </section>
         <form
@@ -176,8 +188,8 @@ export default function GradesPage() {
         >
           <header className="core-panel__header">
             <div>
-              <h2>{editingId ? 'Edit grade' : 'Add grade'}</h2>
-              <p>Changes appear in this preview and are not saved to the server.</p>
+              <h2>{editingId === null ? 'Add grade' : 'Edit grade'}</h2>
+              <p>Enter the grade name and description.</p>
             </div>
           </header>
           <div className="core-grades__fields">
@@ -187,6 +199,7 @@ export default function GradesPage() {
               placeholder="e.g. L1 · Trainee"
               hint="Short and unique, e.g. L1 or Band A."
               required
+              disabled={isBusy}
               error={errors.name?.message}
             />
             <TextInput
@@ -195,14 +208,20 @@ export default function GradesPage() {
               placeholder="e.g. New joiners in their first year"
               hint="What sets this grade apart."
               required
+              disabled={isBusy}
               error={errors.description?.message}
             />
           </div>
+          {save.isError ? (
+            <p className="core-inline-notice" role="alert">
+              {save.error.message}
+            </p>
+          ) : null}
           <div className="core-form-footer">
-            <Button variant="secondary" size="small" onClick={clearForm}>
+            <Button variant="secondary" size="small" onClick={clearForm} disabled={isBusy}>
               Clear
             </Button>
-            <Button type="submit" size="small">
+            <Button type="submit" size="small" loading={save.isPending} disabled={isBusy}>
               Save grade
             </Button>
           </div>
@@ -211,11 +230,25 @@ export default function GradesPage() {
       <ConfirmationDialog
         open={Boolean(deletingGrade)}
         title={`Delete ${deletingGrade?.name ?? 'grade'}?`}
-        description="Are you sure? This grade will be removed from the preview only."
+        description={
+          <>
+            This will delete the grade. Are you sure?
+            {remove.isError ? (
+              <span className="core-inline-notice" role="alert">
+                {' '}
+                {remove.error.message}
+              </span>
+            ) : null}
+          </>
+        }
         confirmText="Yes, delete"
         confirmVariant="danger"
         onConfirm={confirmDelete}
-        onCancel={() => setDeletingId(null)}
+        onCancel={() => {
+          setDeletingGrade(null);
+          remove.reset();
+        }}
+        busy={remove.isPending}
       />
     </section>
   );

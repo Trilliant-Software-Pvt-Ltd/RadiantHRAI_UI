@@ -827,12 +827,16 @@ test('opens appearance settings and applies personal preferences', async ({ page
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
 
-async function openGradesPreview(page) {
+async function openGradesList(page) {
   await page.route('**/api/auth/login', (route) =>
     route.fulfill({
       status: 200,
       headers: { 'Access-Control-Allow-Origin': '*' },
-      json: { Status: 200, Token: 'test-token', User: { EmployeeID: 42, EmployeeName: 'Test' } },
+      json: {
+        Status: 200,
+        Token: 'test-token',
+        User: { EmployeeID: 42, EmployeeName: 'Test', SourceID: 'WEB' },
+      },
     }),
   );
   await page.route('**/core-settings/Organization/GetAllOrganization', (route) => {
@@ -851,6 +855,59 @@ async function openGradesPreview(page) {
           },
     );
   });
+  const grade = {
+    RDHR0000XVIIID_Encrypted: 'grade-1',
+    RDHR0000XVIIName: 'L5 · Lead',
+    RDHR0000XVIIDescription: 'Lead grade',
+    IsDeactivated: null,
+  };
+  let gradeDeleted = false;
+  await page.route('**/core-settings/Grade/GetAllGrade', (route) => {
+    const headers = {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'GET, OPTIONS',
+      'Access-Control-Allow-Headers': 'authorization,x-correlation-id',
+    };
+    return route.fulfill(
+      route.request().method() === 'OPTIONS'
+        ? { status: 204, headers }
+        : {
+            status: 200,
+            headers,
+            json: gradeDeleted ? [] : [grade],
+          },
+    );
+  });
+  await page.route('**/core-settings/Grade/CreateGrade', (route) => {
+    const headers = {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'POST, OPTIONS',
+      'Access-Control-Allow-Headers': 'authorization,x-correlation-id,content-type',
+    };
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+    const body = route.request().postDataJSON();
+    grade.RDHR0000XVIIName = body.RDHR0000XVIIName;
+    grade.RDHR0000XVIIDescription = body.RDHR0000XVIIDescription;
+    return route.fulfill({
+      status: 200,
+      headers,
+      json: { Message: 'Record created successfully', Icon: 'success' },
+    });
+  });
+  await page.route('**/core-settings/Grade/DeleteGrade/*', (route) => {
+    const headers = {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'PATCH, OPTIONS',
+      'Access-Control-Allow-Headers': 'authorization,x-correlation-id',
+    };
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+    gradeDeleted = true;
+    return route.fulfill({
+      status: 200,
+      headers,
+      json: { Message: 'Record deleted successfully', Icon: 'success' },
+    });
+  });
 
   await page.goto('/login');
   await page.getByRole('textbox', { name: /Work Email \/ User Name \/ Login ID/ }).fill('test');
@@ -861,7 +918,7 @@ async function openGradesPreview(page) {
 }
 
 test('reveals grade actions on hover and keyboard focus', async ({ page }) => {
-  await openGradesPreview(page);
+  await openGradesList(page);
   const row = page.locator('.core-grade-list__item').filter({ hasText: 'L5 · Lead' });
   const actions = row.locator('.core-grade-list__actions');
   await page.mouse.move(0, 0);
@@ -879,32 +936,59 @@ test('reveals grade actions on hover and keyboard focus', async ({ page }) => {
   await expect(actions).toHaveCSS('opacity', '1');
 });
 
-test('confirms grade deletion before showing its toast', async ({ page }) => {
-  await openGradesPreview(page);
-  await page.getByRole('textbox', { name: 'Grade name' }).fill('L1 · Trainee');
-  await page.getByRole('textbox', { name: 'Description' }).fill('New joiners');
-  await page.getByRole('button', { name: 'Save grade' }).click();
-  const row = page.locator('.core-grade-list__item').filter({ hasText: 'L1 · Trainee' });
+test('edits a grade and refreshes the API list', async ({ page }) => {
+  await openGradesList(page);
+  const row = page.locator('.core-grade-list__item').filter({ hasText: 'L5 · Lead' });
   await row.hover();
-  await row.getByRole('button', { name: 'Delete grade L1 · Trainee' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Delete L1 · Trainee?' });
+  await expect(row.getByRole('button', { name: 'Delete grade L5 · Lead' })).toBeEnabled();
+  await expect(row.getByText('Designation count unavailable')).toBeVisible();
+  await row.getByRole('button', { name: 'Edit grade L5 · Lead' }).click();
+  await expect(page.getByRole('textbox', { name: 'Grade name' })).toHaveValue('L5 · Lead');
+  await expect(page.getByRole('textbox', { name: 'Description' })).toHaveValue('Lead grade');
+  await page.getByRole('textbox', { name: 'Grade name' }).fill('L5 · Principal');
+  const request = page.waitForRequest(
+    (req) => req.url().includes('/Grade/CreateGrade') && req.method() === 'POST',
+  );
+  await page.getByRole('button', { name: 'Save grade' }).click();
+  expect((await request).postDataJSON()).toMatchObject({
+    RDHR0000XVIIID_Encrypted: 'grade-1',
+    RDHR0000XVIIName: 'L5 · Principal',
+    RDHR0000XVIIDescription: 'Lead grade',
+    CreatedByUser: 'Test',
+    SourceID: 'WEB',
+  });
+  await expect(page.getByText('Grade updated')).toBeVisible();
+  await expect(
+    page.locator('.core-grade-list__item').filter({ hasText: 'L5 · Principal' }),
+  ).toBeVisible();
+});
+
+test('confirms Grade deletion and refreshes the list', async ({ page }) => {
+  await openGradesList(page);
+  const row = page.locator('.core-grade-list__item').filter({ hasText: 'L5 · Lead' });
+  await row.hover();
+  await row.getByRole('button', { name: 'Delete grade L5 · Lead' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Delete L5 · Lead?' });
   await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused();
-  await expect(row).toBeVisible();
-  await expect(page.getByText('Grade removed from preview')).toHaveCount(0);
   await dialog.getByRole('button', { name: 'Cancel' }).click();
   await expect(row).toBeVisible();
   await row.hover();
-  await row.getByRole('button', { name: 'Delete grade L1 · Trainee' }).click();
+  await row.getByRole('button', { name: 'Delete grade L5 · Lead' }).click();
+  const request = page.waitForRequest(
+    (req) => req.url().includes('/Grade/DeleteGrade/grade-1') && req.method() === 'PATCH',
+  );
   await dialog.getByRole('button', { name: 'Yes, delete' }).click();
+  expect((await request).method()).toBe('PATCH');
+  await expect(page.getByText('Grade deleted')).toBeVisible();
   await expect(row).toHaveCount(0);
-  await expect(page.getByText('Grade removed from preview')).toBeVisible();
+  await expect(page.getByText('No grades found.')).toBeVisible();
 });
 
 test.describe('grade actions on touch devices', () => {
   test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
 
   test('remain visible without hover', async ({ page }) => {
-    await openGradesPreview(page);
+    await openGradesList(page);
     const row = page.locator('.core-grade-list__item').filter({ hasText: 'L5 · Lead' });
     await expect(row.getByRole('button', { name: 'Edit grade L5 · Lead' })).toBeVisible();
     await expect(row.getByRole('button', { name: 'Add grade near L5 · Lead' })).toBeVisible();
