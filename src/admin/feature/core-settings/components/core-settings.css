@@ -1654,6 +1654,10 @@
   margin-left: 36px;
   width: calc(100% - 36px);
 }
+.core-tree-row > .core-tree-item--cell {
+  width: auto;
+  flex: 1;
+}
 .core-tree-item--new {
   margin-top: 2px;
   border: 1px dashed #cdbdf6;
