@@ -1354,10 +1354,13 @@
   border-color: var(--border);
 }
 .core-department-subdepartments .data-table th:nth-child(1) {
-  width: 80%;
+  width: 65%;
 }
 .core-department-subdepartments .data-table th:nth-child(2) {
   width: 20%;
+}
+.core-department-subdepartments .data-table th:nth-child(3) {
+  width: 15%;
 }
 .core-department-subdepartments .data-table td:first-child {
   font-weight: var(--font-weight-semibold);
@@ -1388,6 +1391,19 @@
 .core-subdepartment-add > .button {
   justify-self: end;
   margin-right: 12px;
+}
+.core-subdepartment-edit {
+  display: grid;
+  gap: 8px;
+}
+.core-subdepartment-edit__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.core-subdepartment-edit-button svg {
+  width: 16px;
+  height: 16px;
 }
 @container (max-width: 579px) {
   .core-subdepartment-add {
@@ -2210,6 +2226,7 @@
   width: auto;
   min-width: 0;
   flex: 1;
+  cursor: default;
 }
 .core-department-row .core-list-choice:hover {
   background: transparent;

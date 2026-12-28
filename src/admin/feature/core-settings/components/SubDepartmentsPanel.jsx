@@ -5,18 +5,83 @@ import { TextInput } from '@/shared/components/forms/TextInput';
 import { Button } from '@/shared/components/ui/Button';
 import { DataTable } from '@/shared/components/tables/DataTable';
 import { useToast } from '@/shared/components/feedback/ToastContext';
-import { useCreateSubDepartment } from '@/admin/feature/core-settings/hooks/useCreateSubDepartment';
+import { PencilIcon } from '@/admin/feature/core-settings/components/PencilIcon';
+import {
+  useSaveSubDepartment,
+  useSubDepartmentDetail,
+} from '@/admin/feature/core-settings/hooks/useSubDepartment';
 import { subDepartmentSchema } from '@/admin/validations/core-settings/schemas';
 
-const columns = [
-  { key: 'name', header: 'Sub-department', accessor: 'name' },
-  { key: 'people', header: 'People', accessor: 'people' },
-];
+function SubDepartmentEditForm({ detail, save, onCancel, onSave }) {
+  const {
+    register,
+    handleSubmit,
+    setFocus,
+    formState: { errors },
+  } = useForm({
+    resolver: zodResolver(subDepartmentSchema),
+    defaultValues: { name: detail.name },
+  });
+  useEffect(() => {
+    setFocus('name');
+  }, [setFocus]);
+
+  return (
+    <form
+      className="core-subdepartment-edit"
+      onSubmit={handleSubmit((values) => onSave(values, detail))}
+      noValidate
+    >
+      <TextInput
+        {...register('name')}
+        aria-label="Edit sub-department name"
+        disabled={save.isPending}
+        error={errors.name?.message}
+      />
+      {save.isError && save.variables?.encryptedId === detail.id ? (
+        <p className="core-inline-notice" role="alert">
+          {save.error.message}
+        </p>
+      ) : null}
+      <div className="core-subdepartment-edit__actions">
+        <Button type="submit" size="small" loading={save.isPending}>
+          Save
+        </Button>
+        <Button variant="secondary" size="small" onClick={onCancel} disabled={save.isPending}>
+          Cancel
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+function SubDepartmentEditor({ departmentId, subDepartment, save, onCancel, onSave }) {
+  const detail = useSubDepartmentDetail(subDepartment.id, departmentId);
+  if (detail.isFetching) return <p role="status">Loading sub-department...</p>;
+  if (detail.isError) {
+    return (
+      <div>
+        <p className="core-inline-notice" role="alert">
+          {detail.error.message}
+        </p>
+        <Button variant="secondary" size="small" onClick={() => detail.refetch()}>
+          Retry sub-department
+        </Button>
+        <Button variant="text" size="small" onClick={onCancel}>
+          Cancel
+        </Button>
+      </div>
+    );
+  }
+  return (
+    <SubDepartmentEditForm detail={detail.data} save={save} onCancel={onCancel} onSave={onSave} />
+  );
+}
 
 export function SubDepartmentsPanel({ department, focusAdd = false, onAddFocused }) {
   const { showToast } = useToast();
-  const [rows, setRows] = useState([]);
-  const save = useCreateSubDepartment(department);
+  const save = useSaveSubDepartment(department);
+  const [editingId, setEditingId] = useState(null);
   const addInputRef = useRef(null);
   const {
     register,
@@ -35,14 +100,74 @@ export function SubDepartmentsPanel({ department, focusAdd = false, onAddFocused
   }, [focusAdd, onAddFocused]);
   const onSubmit = handleSubmit((values) => {
     if (save.isPending) return;
-    save.mutate(values, {
-      onSuccess: () => {
-        setRows((current) => [...current, { name: values.name, people: 0 }]);
-        reset();
-        showToast({ type: 'success', title: 'Sub-department created' });
+    save.mutate(
+      { values },
+      {
+        onSuccess: () => {
+          reset();
+          showToast({ type: 'success', title: 'Sub-department created' });
+        },
       },
-    });
+    );
   });
+  const onSaveEdit = (values, detail) => {
+    if (save.isPending) return;
+    save.mutate(
+      { values, encryptedId: detail.id, deactivated: detail.deactivated },
+      {
+        onSuccess: () => {
+          setEditingId(null);
+          showToast({ type: 'success', title: 'Sub-department updated' });
+        },
+      },
+    );
+  };
+  const activeEditingId = department.subDepartments.some((item) => item.id === editingId)
+    ? editingId
+    : null;
+  const columns = [
+    {
+      key: 'name',
+      header: 'Sub-department',
+      render: (row) =>
+        activeEditingId === row.id ? (
+          <SubDepartmentEditor
+            departmentId={department.numericId}
+            subDepartment={row}
+            save={save}
+            onCancel={() => {
+              setEditingId(null);
+              save.reset();
+            }}
+            onSave={onSaveEdit}
+          />
+        ) : (
+          row.name
+        ),
+    },
+    { key: 'people', header: 'People', accessor: 'people' },
+    {
+      key: 'edit',
+      header: '',
+      render: (row) =>
+        activeEditingId === row.id ? null : (
+          <Button
+            variant="text"
+            size="small"
+            className="core-subdepartment-edit-button"
+            aria-label={`Edit sub-department ${row.name}`}
+            title="Edit sub-department"
+            disabled={save.isPending || activeEditingId !== null}
+            onClick={() => {
+              save.reset();
+              setEditingId(row.id);
+            }}
+          >
+            <PencilIcon />
+          </Button>
+        ),
+    },
+  ];
 
   return (
     <section className="core-panel core-department-subdepartments">
@@ -52,15 +177,12 @@ export function SubDepartmentsPanel({ department, focusAdd = false, onAddFocused
           <p>Type a name in the last row to add one under {department.name}.</p>
         </div>
       </header>
-      <p className="core-inline-notice">
-        Only sub-departments added in this view are shown. Existing records and editing will be
-        available when the list API is connected.
-      </p>
       <DataTable
         columns={columns}
-        rows={rows}
-        caption="Sub-departments added in this view"
-        emptyMessage="No sub-departments added in this view."
+        rows={department.subDepartments}
+        rowKey="id"
+        caption="Sub-departments"
+        emptyMessage="No sub-departments found."
       />
       <form className="core-subdepartment-add" onSubmit={onSubmit} noValidate>
         <TextInput
@@ -79,7 +201,7 @@ export function SubDepartmentsPanel({ department, focusAdd = false, onAddFocused
           Add
         </Button>
       </form>
-      {save.isError ? (
+      {save.isError && !save.variables?.encryptedId ? (
         <p className="core-inline-notice" role="alert">
           {save.error.message}
         </p>

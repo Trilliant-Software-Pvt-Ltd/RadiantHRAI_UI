@@ -1,10 +1,21 @@
 import { apiClient } from '@/core/api/apiClient';
-import { mapSubDepartmentCreateRequest } from '@/admin/mappers/core-settings/subDepartmentMapper';
+import {
+  mapSubDepartmentDetail,
+  mapSubDepartmentSaveRequest,
+} from '@/admin/mappers/core-settings/subDepartmentMapper';
 
-export async function createSubDepartment(request) {
+export async function getSubDepartmentById(encryptedId, departmentId, { signal } = {}) {
+  const { data } = await apiClient.get(
+    `/core-settings/SubDepartment/GetSubDepartmentByID/${encodeURIComponent(encryptedId)}`,
+    { signal, withCredentials: false },
+  );
+  return mapSubDepartmentDetail(data, encryptedId, departmentId);
+}
+
+export async function saveSubDepartment(request) {
   const { data } = await apiClient.post(
     '/core-settings/SubDepartment/CreateSubDepartment',
-    mapSubDepartmentCreateRequest(request),
+    mapSubDepartmentSaveRequest(request),
     { withCredentials: false },
   );
   if (data?.Icon === 'error') {

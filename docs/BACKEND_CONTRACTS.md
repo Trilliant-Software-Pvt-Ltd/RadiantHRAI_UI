@@ -99,6 +99,26 @@ selected list row. The user confirmed
 regardless of designation count, with confirmation and a list refresh after success. The existing
 Designation-page grade preview remains separate and is not server-backed.
 
+## Designation Create
+
+The user confirmed `POST /api/payroll/Dropdown/GetDropdowns` with JSON
+`{ "Names": ["Department"] }` or `{ "Names": ["Grade"] }`. Successful responses contain
+`Success: true` and a `Data` object whose requested array contains numeric `Id` and string `Name`.
+The Designations page loads these options on entry for both the main form and Add panel. The Add
+form uses the selected numeric IDs for `RDHR0000XIID` and `RDHR0000XVIIID`. The main form's
+preview rows do not supply IDs, so their department and grade start unselected.
+
+The user confirmed JSON `POST /api/core-settings/Designation/CreateDesignation`, with a null
+`RDHR0000XIIID_Encrypted` for create. The form sends the session audit fields and current UTC
+date, `IsDeactivated: false`, the designation name, code, salary range, responsibilities, selected
+department and grade, and eligibility values. `RecruitmentApplicable` reflects the eligibility
+toggle; when it is off all fields inside the eligibility section are null. Blank optional
+eligibility numbers are null when it is on. Success is
+`{ "Message": "Record created successfully", "Icon": "success" }`.
+
+Designation list binding and updates are deferred until the user supplies a real list endpoint.
+The existing designation rows and grade section are previews and cannot update real designations.
+
 ## Department List
 
 The user confirmed `GET /api/core-settings/Department/GetAllDepartment`, returning an array with
@@ -106,6 +126,15 @@ The user confirmed `GET /api/core-settings/Department/GetAllDepartment`, returni
 `HeadOfDepartment` (employee ID), and nullable `IsDeactivated`. The department search list uses this
 unfiltered endpoint; no organization parameter is verified. Sub-department counts, employee
 names are not supplied by this contract.
+
+The user supplied `GET /api/core-settings/Department/GetDepartmentByID/{EncryptedId}` for the
+selected department. Its response contains `RDHR0000XIID` as a numeric string,
+`RDHR0000XIID_Encrypted`, department fields, and a `SubDepartments` array with encrypted IDs,
+names and numeric `RDHR0000XIId` parent IDs. No department is selected initially; its Edit icon
+loads details for editing, while its Add sub-department icon loads the sub-department panel.
+Clicking a department name does not select it. The detail's numeric ID is used for
+sub-department creation and update. Department details are refreshed after a confirmed department
+update or sub-department save.
 
 The user confirmed JSON `POST /api/core-settings/Department/CreateDepartment` for create and
 update. Updates include `RDHR0000XIID_Encrypted` from the list; creates omit it. Both send
@@ -122,30 +151,35 @@ The temporary entity dropdown uses `GET /api/core-settings/Entity/GetAllEntity`,
 does not include the saved entity selection. The dropdown remains visible but is optional,
 is not sent on save, and its loading or failure does not block department saves.
 
-## Sub-department Create
+The user supplied `/api/core-settings/Department/DeleteDepartment/{EncryptedId}`; the endpoint
+reports `PATCH` in its `Allow` header. The user confirmed success is
+`{ "Message": "Record deleted successfully", "Icon": "success" }`. The page confirms deletion
+before sending the selected row's encrypted ID and refreshes the list after a confirmed response.
+
+## Sub-department Create and Update
 
 The user confirmed JSON `POST /api/core-settings/SubDepartment/CreateSubDepartment`.
 Add sends `IsDeactivated: false`, current session `CreatedByUser` and `SourceID`, current UTC
 `CreatedDate`, `RDHR0000XVName`, and the selected department's numeric `RDHR0000XIId`.
 The user confirmed that `Department/GetAllDepartment` supplies `RDHR0000XIId`; it is kept
-separate from `RDHR0000XIID_Encrypted`. Missing or invalid numeric IDs block Add explicitly.
+separate from `RDHR0000XIID_Encrypted`. The selected detail response now supplies the numeric
+ID used by Add. Missing or invalid detail IDs block Add explicitly.
 Selecting a department stores only these two IDs in tenant/user/session-scoped local storage;
 Add also stores the current selection, including when the first department is selected by default.
-The current API record remains authoritative for the parent ID. Storage cannot supply a numeric
-ID absent from the response and is not used to substitute stale IDs from another selection.
+The current detail response remains authoritative for the parent ID. Storage is not used to
+substitute stale IDs from another selection.
 Success is `{ "Message": "Record created successfully", "Icon": "success" }`.
 
 Head and Status are removed from the sub-department panel. People defaults to 0 and is not
-sent to the API. Until a list endpoint is supplied, the panel shows only additions confirmed
-in the current mounted view, not a complete server list. Switching departments or leaving
-the page clears this local display without deleting backend records.
+sent to the API. The panel displays the selected department's `SubDepartments` from its detail
+response and refreshes it after a successful add or update.
 
 The user also verified `GET /api/core-settings/SubDepartment/GetSubDepartmentByID/{EncryptedId}`
 with response fields `RDHR0000XVID`, `RDHR0000XVID_Encrypted`, `IsDeactivated`, `CreatedByUser`,
 `CreatedDate`, `SourceID`, `RDHR0000XVName`, and numeric `RDHR0000XIId`.
-Updates use `RDHR0000XVID_Encrypted` in the same POST endpoint, omitted on create.
-Existing-row editing and detail binding are deferred by user agreement until the list endpoint
-provides actual sub-department encrypted IDs.
+Editing fetches these details using the selected row's encrypted ID and verifies its parent ID.
+Updates use `RDHR0000XVID_Encrypted` in the same POST endpoint, omitted on create. Updates
+preserve the fetched `IsDeactivated` value when boolean and omit it when null.
 
 ## Organization Reference
 
@@ -193,9 +227,9 @@ The Role and Access screen uses local sample data. Its changes are temporary and
 authorization; role management and assignment contracts must be verified before connecting it
 to real access.
 
-Grades and designations use sample data. Grade changes are shared between their preview screens
-while the Core Settings layout is open, but are discarded on refresh or organization change and
-are not saved to the server. Grade and designation API contracts have not been verified.
+The grade section and designation list on the Designations page use sample data. Grade changes
+there are temporary and do not update the backend. The separate Grade page uses its confirmed APIs,
+and the Add designation form uses the confirmed create API described above.
 
 ## Screen configuration
 
