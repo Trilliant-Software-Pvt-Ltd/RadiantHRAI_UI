@@ -860,6 +860,7 @@ async function openGradesList(page) {
     RDHR0000XVIIName: 'L5 · Lead',
     RDHR0000XVIIDescription: 'Lead grade',
     IsDeactivated: null,
+    DesignationCount: '2',
   };
   let gradeDeleted = false;
   await page.route('**/core-settings/Grade/GetAllGrade', (route) => {
@@ -1126,6 +1127,7 @@ test('creates a designation with live department and grade options', async ({ pa
 test('reveals grade actions on hover and keyboard focus', async ({ page }) => {
   await openGradesList(page);
   const row = page.locator('.core-grade-list__item').filter({ hasText: 'L5 · Lead' });
+  await expect(row.getByText('2 designations')).toBeVisible();
   const actions = row.locator('.core-grade-list__actions');
   await page.mouse.move(0, 0);
   await expect(actions).toHaveCSS('opacity', '0');
@@ -1147,7 +1149,7 @@ test('edits a grade and refreshes the API list', async ({ page }) => {
   const row = page.locator('.core-grade-list__item').filter({ hasText: 'L5 · Lead' });
   await row.hover();
   await expect(row.getByRole('button', { name: 'Delete grade L5 · Lead' })).toBeEnabled();
-  await expect(row.getByText('Designation count unavailable')).toBeVisible();
+  await expect(row.getByText('2 designations')).toBeVisible();
   await row.getByRole('button', { name: 'Edit grade L5 · Lead' }).click();
   await expect(page.getByRole('textbox', { name: 'Grade name' })).toHaveValue('L5 · Lead');
   await expect(page.getByRole('textbox', { name: 'Description' })).toHaveValue('Lead grade');
@@ -1166,6 +1168,12 @@ test('edits a grade and refreshes the API list', async ({ page }) => {
   await expect(page.getByText('Grade updated')).toBeVisible();
   await expect(
     page.locator('.core-grade-list__item').filter({ hasText: 'L5 · Principal' }),
+  ).toBeVisible();
+  await expect(
+    page
+      .locator('.core-grade-list__item')
+      .filter({ hasText: 'L5 · Principal' })
+      .getByText('2 designations'),
   ).toBeVisible();
 });
 

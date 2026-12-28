@@ -129,7 +129,11 @@ export default function GradesPage() {
               >
                 <div>
                   <strong>{grade.name}</strong>
-                  <small>Designation count unavailable</small>
+                  <small>
+                    {grade.designationCount == null
+                      ? 'Designation count unavailable'
+                      : `${grade.designationCount} ${grade.designationCount === 1 ? 'designation' : 'designations'}`}
+                  </small>
                 </div>
                 <div className="core-grade-list__actions">
                   <Button

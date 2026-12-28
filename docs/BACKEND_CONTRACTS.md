@@ -86,8 +86,8 @@ The Microsoft access token is distinct from the RadiantHRAI session token.
 
 The user confirmed `GET /api/core-settings/Grade/GetAllGrade` returning an array with
 `RDHR0000XVIIID_Encrypted`, `RDHR0000XVIIName`, `RDHR0000XVIIDescription`, and nullable
-`IsDeactivated`. The Grade page lists and searches these results. The response has no designation
-counts, so the UI marks those counts unavailable rather than displaying preview values.
+`IsDeactivated`. The user supplied `DesignationCount` as a numeric string for each grade; the
+Grade page displays that count, or marks it unavailable if absent or null.
 The user confirmed JSON `POST /api/core-settings/Grade/CreateGrade` for both create and update.
 The request sends `RDHR0000XVIIID_Encrypted` as null for create or the selected list ID for
 update, `RDHR0000XVIIName`, `RDHR0000XVIIDescription`, `IsDeactivated: false`, session
