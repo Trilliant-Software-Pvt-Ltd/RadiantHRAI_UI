@@ -9,9 +9,14 @@ import { ToggleSwitch } from '@/shared/components/forms/ToggleSwitch';
 import { Button } from '@/shared/components/ui/Button';
 import { PageHeader } from '@/shared/components/ui/PageHeader';
 import { Drawer } from '@/shared/components/dialogs/Drawer';
+import { ConfirmationDialog } from '@/shared/components/dialogs/ConfirmationDialog';
 import { useToast } from '@/shared/components/feedback/ToastContext';
+import { Icon } from '@iconify/react';
+import plus from '@iconify-icons/lucide/plus';
+import trash2 from '@iconify-icons/lucide/trash-2';
 import { SetupProgress } from '@/admin/feature/core-settings/components/SetupProgress';
 import { GradesSection } from '@/admin/feature/core-settings/components/GradesSection';
+import { PencilIcon } from '@/admin/feature/core-settings/components/PencilIcon';
 import { useGradePreview } from '@/admin/feature/core-settings/hooks/useGradePreview';
 import { designationGroups } from '@/admin/feature/core-settings/data/coreSettingsData';
 import { designationSchema } from '@/admin/validations/core-settings/schemas';
@@ -334,6 +339,7 @@ function DesignationEditor({ designation, grades, isNew = false, notice, onNotic
 
 export default function DesignationsPage() {
   const { grades, saveGrade } = useGradePreview();
+  const { showToast } = useToast();
   const [selected, setSelected] = useState({
     name: 'Senior Software Engineer',
     code: 'SSE',
@@ -341,6 +347,8 @@ export default function DesignationsPage() {
   });
   const [query, setQuery] = useState('');
   const [creating, setCreating] = useState(false);
+  const [newDesignationLevel, setNewDesignationLevel] = useState('L2');
+  const [deletingDesignation, setDeletingDesignation] = useState(null);
   const [notice, setNotice] = useState('');
   const groups = designationGroups
     .map((group) => ({
@@ -348,6 +356,23 @@ export default function DesignationsPage() {
       titles: group.titles.filter((title) => title.toLowerCase().includes(query.toLowerCase())),
     }))
     .filter((group) => group.titles.length);
+  const openNewDesignation = (level = 'L2') => {
+    setNewDesignationLevel(level);
+    setCreating(true);
+    setNotice('');
+  };
+  const confirmDeleteDesignation = () => {
+    setDeletingDesignation(null);
+    showToast({
+      type: 'warning',
+      title: 'Designation not deleted',
+      description: 'Deletion is not connected in this preview. No changes were made.',
+    });
+  };
+  const getDeleteDescription = (designation) =>
+    designation.name === 'Senior Software Engineer'
+      ? 'Are you sure? 18 employees have this designation.'
+      : 'Are you sure? Employees assigned to this designation may be affected.';
 
   return (
     <section className="core-page core-page--designations">
@@ -367,14 +392,7 @@ export default function DesignationsPage() {
             >
               Import
             </Button>
-            <Button
-              onClick={() => {
-                setCreating(true);
-                setNotice('');
-              }}
-            >
-              ＋ Add designation
-            </Button>
+            <Button onClick={() => openNewDesignation()}>＋ Add designation</Button>
           </>
         }
       />
@@ -391,21 +409,75 @@ export default function DesignationsPage() {
             <div className="core-designation-group" key={group.level}>
               <p>{grades.find((grade) => grade.id === group.level)?.name}</p>
               {group.titles.map((title) => (
-                <button
-                  className={`core-designation-choice${selected.name === title ? ' is-selected' : ''}`}
-                  type="button"
+                <div
+                  className={`core-designation-row${selected.name === title ? ' is-selected' : ''}`}
                   key={title}
-                  onClick={() => {
-                    setSelected({
-                      name: title,
-                      code: title === 'Senior Software Engineer' ? 'SSE' : 'ROLE',
-                      level: group.level,
-                    });
-                    setNotice('');
-                  }}
                 >
-                  <span>{title}</span>
-                </button>
+                  <button
+                    className={`core-designation-choice${selected.name === title ? ' is-selected' : ''}`}
+                    type="button"
+                    aria-pressed={selected.name === title}
+                    onClick={() => {
+                      setSelected({
+                        name: title,
+                        code: title === 'Senior Software Engineer' ? 'SSE' : 'ROLE',
+                        level: group.level,
+                      });
+                      setNotice('');
+                    }}
+                  >
+                    <span>{title}</span>
+                  </button>
+                  <div
+                    className="core-designation-row__actions"
+                    role="group"
+                    aria-label={`${title} designation actions`}
+                  >
+                    <Button
+                      variant="text"
+                      size="small"
+                      className="core-designation-row__action"
+                      aria-label="Edit"
+                      title="Edit designation"
+                      onClick={() => {
+                        setSelected({
+                          name: title,
+                          code: title === 'Senior Software Engineer' ? 'SSE' : 'ROLE',
+                          level: group.level,
+                        });
+                        setNotice('');
+                      }}
+                    >
+                      <PencilIcon />
+                    </Button>
+                    <Button
+                      variant="text"
+                      size="small"
+                      className="core-designation-row__action"
+                      aria-label="Add"
+                      title="Add designation"
+                      onClick={() => openNewDesignation(group.level)}
+                    >
+                      <Icon icon={plus} aria-hidden="true" />
+                    </Button>
+                    <Button
+                      variant="text"
+                      size="small"
+                      className="core-designation-row__action core-designation-row__action--delete"
+                      aria-label="Delete"
+                      title="Delete designation"
+                      onClick={() =>
+                        setDeletingDesignation({
+                          name: title,
+                          code: title === 'Senior Software Engineer' ? 'SSE' : 'ROLE',
+                          level: group.level,
+                        })
+                      }
+                    >
+                      <Icon icon={trash2} aria-hidden="true" />
+                    </Button>
+                  </div>
+                </div>
               ))}
             </div>
           ))}
@@ -435,7 +507,7 @@ export default function DesignationsPage() {
       >
         {creating ? (
           <DesignationEditor
-            designation={{ name: '', code: '', level: 'L2' }}
+            designation={{ name: '', code: '', level: newDesignationLevel }}
             grades={grades}
             isNew
             notice={notice}
@@ -447,6 +519,15 @@ export default function DesignationsPage() {
           />
         ) : null}
       </Drawer>
+      <ConfirmationDialog
+        open={Boolean(deletingDesignation)}
+        title={`Delete ${deletingDesignation?.name ?? 'designation'}?`}
+        description={deletingDesignation ? getDeleteDescription(deletingDesignation) : ''}
+        confirmText="Yes, delete"
+        confirmVariant="danger"
+        onConfirm={confirmDeleteDesignation}
+        onCancel={() => setDeletingDesignation(null)}
+      />
     </section>
   );
 }
