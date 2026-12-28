@@ -63,8 +63,12 @@ function DepartmentEditor({ department, isNew, notice, onCancel, entities, savin
           <p>Department details</p>
         </div>
         {!isNew ? (
-          <StatusChip variant={department.deactivated ? 'neutral' : 'success'}>
-            {department.deactivated ? 'Deactivated' : 'Active'}
+          <StatusChip variant={department.deactivated === false ? 'success' : 'neutral'}>
+            {department.deactivated == null
+              ? 'Status unknown'
+              : department.deactivated
+                ? 'Deactivated'
+                : 'Active'}
           </StatusChip>
         ) : null}
       </header>

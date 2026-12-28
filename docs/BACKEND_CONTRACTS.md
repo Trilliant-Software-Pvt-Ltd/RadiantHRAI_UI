@@ -86,15 +86,16 @@ The Microsoft access token is distinct from the RadiantHRAI session token.
 
 The user confirmed `GET /api/core-settings/Department/GetAllDepartment`, returning an array with
 `RDHR0000XIID_Encrypted`, `RDHR0000XIName`, nullable `DepartmentCode`, `CostCenter` and
-`HeadOfDepartment` (employee ID), and `IsDeactivated`. The department search list uses this
+`HeadOfDepartment` (employee ID), and nullable `IsDeactivated`. The department search list uses this
 unfiltered endpoint; no organization parameter is verified. Sub-department counts, employee
 names are not supplied by this contract.
 
 The user confirmed JSON `POST /api/core-settings/Department/CreateDepartment` for create and
 update. Updates include `RDHR0000XIID_Encrypted` from the list; creates omit it. Both send
 `RDHR0000XIName`, `DepartmentCode`, `CostCenter`, nullable numeric `HeadOfDepartment`,
-`CreatedByUser` and `SourceID` from the current session, and `IsDeactivated` (preserved from the
-selected record for updates; false for creates). Following a user-provided successful payload,
+`CreatedByUser` and `SourceID` from the current session. `IsDeactivated` is false for creates,
+preserved when known for updates, and omitted for updates when the list returns null, as confirmed
+by the user. Following a user-provided successful payload,
 `RDHR0000IIID` is temporarily omitted. The user confirmed sending the current UTC date/time
 as `CreatedDate` for both create and update, matching the working Swagger request shape.
 Parent department remains omitted.

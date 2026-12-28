@@ -9,7 +9,7 @@ export function mapDepartments(data) {
       ids.has(record.RDHR0000XIID_Encrypted) ||
       typeof record.RDHR0000XIName !== 'string' ||
       !record.RDHR0000XIName.trim() ||
-      typeof record.IsDeactivated !== 'boolean' ||
+      (record.IsDeactivated != null && typeof record.IsDeactivated !== 'boolean') ||
       (record.RDHR0000XIId != null &&
         (!Number.isSafeInteger(record.RDHR0000XIId) || record.RDHR0000XIId <= 0)) ||
       (record.DepartmentCode != null && typeof record.DepartmentCode !== 'string') ||
@@ -29,7 +29,7 @@ export function mapDepartments(data) {
       code: record.DepartmentCode ?? '',
       costCenter: record.CostCenter ?? '',
       headId: record.HeadOfDepartment ?? null,
-      deactivated: record.IsDeactivated,
+      deactivated: record.IsDeactivated ?? null,
       entityId: record.RDHR0000IIID ?? null,
     };
   });
@@ -60,7 +60,7 @@ export function mapDepartmentSaveRequest({ encryptedId, deactivated, values, aud
   }
   return {
     ...(encryptedId != null ? { RDHR0000XIID_Encrypted: encryptedId } : {}),
-    IsDeactivated: deactivated,
+    ...(deactivated != null ? { IsDeactivated: deactivated } : {}),
     RDHR0000XIName: values.name,
     DepartmentCode: values.code,
     CostCenter: values.costCenter,
