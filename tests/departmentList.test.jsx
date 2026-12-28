@@ -119,6 +119,54 @@ describe('department API list', () => {
     expect(screen.getByText('No departments match your search.')).toBeVisible();
   });
 
+  it('uses row actions to select a department and focus its sub-department form', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(apiClient, 'get').mockImplementation((url) =>
+      Promise.resolve({ data: url.includes('GetAllEntity') ? [] : departments }),
+    );
+    renderPage();
+    await screen.findByRole('button', { name: /Engineering API/ });
+
+    await user.click(
+      within(screen.getByRole('group', { name: 'Operations API actions' })).getByRole('button', {
+        name: 'Edit department',
+      }),
+    );
+    expect(screen.getByLabelText(/Department name/)).toHaveValue('Operations API');
+
+    await user.click(
+      within(screen.getByRole('group', { name: 'Engineering API actions' })).getByRole('button', {
+        name: 'Add sub-department',
+      }),
+    );
+    expect(screen.getByRole('textbox', { name: 'New sub-department name' })).toHaveFocus();
+  });
+
+  it('shows delete confirmation without removing or posting the department', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(apiClient, 'get').mockImplementation((url) =>
+      Promise.resolve({ data: url.includes('GetAllEntity') ? [] : departments }),
+    );
+    const post = vi.spyOn(apiClient, 'post');
+    renderPage();
+    await screen.findByRole('button', { name: /Engineering API/ });
+
+    await user.click(
+      within(screen.getByRole('group', { name: 'Engineering API actions' })).getByRole('button', {
+        name: 'Delete department',
+      }),
+    );
+    const dialog = screen.getByRole('dialog', { name: 'Delete Engineering API?' });
+    expect(
+      within(dialog).getByText('Are you sure? Linked sub-departments and people may be affected.'),
+    ).toBeVisible();
+    await user.click(within(dialog).getByRole('button', { name: 'Yes, delete' }));
+
+    expect(await screen.findByText('Department not deleted')).toBeVisible();
+    expect(screen.getByRole('button', { name: /Engineering API/ })).toBeInTheDocument();
+    expect(post).not.toHaveBeenCalled();
+  });
+
   describe('department saves', () => {
     function mockLists() {
       return vi.spyOn(apiClient, 'get').mockImplementation((url) =>

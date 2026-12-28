@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { TextInput } from '@/shared/components/forms/TextInput';
@@ -13,10 +13,11 @@ const columns = [
   { key: 'people', header: 'People', accessor: 'people' },
 ];
 
-export function SubDepartmentsPanel({ department }) {
+export function SubDepartmentsPanel({ department, focusAdd = false, onAddFocused }) {
   const { showToast } = useToast();
   const [rows, setRows] = useState([]);
   const save = useCreateSubDepartment(department);
+  const addInputRef = useRef(null);
   const {
     register,
     handleSubmit,
@@ -26,6 +27,12 @@ export function SubDepartmentsPanel({ department }) {
     resolver: zodResolver(subDepartmentSchema),
     defaultValues: { name: '' },
   });
+  const addInputRegistration = register('name');
+  useEffect(() => {
+    if (!focusAdd) return;
+    addInputRef.current?.focus();
+    onAddFocused?.();
+  }, [focusAdd, onAddFocused]);
   const onSubmit = handleSubmit((values) => {
     if (save.isPending) return;
     save.mutate(values, {
@@ -57,7 +64,11 @@ export function SubDepartmentsPanel({ department }) {
       />
       <form className="core-subdepartment-add" onSubmit={onSubmit} noValidate>
         <TextInput
-          {...register('name')}
+          {...addInputRegistration}
+          ref={(element) => {
+            addInputRegistration.ref(element);
+            addInputRef.current = element;
+          }}
           aria-label="New sub-department name"
           placeholder="New sub-department name"
           disabled={save.isPending}
