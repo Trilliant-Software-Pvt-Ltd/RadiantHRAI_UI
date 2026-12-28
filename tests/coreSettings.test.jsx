@@ -1810,6 +1810,52 @@ describe('Core Settings screens', () => {
     expect(screen.getByRole('dialog', { name: 'Add state' })).toBeInTheDocument();
   });
 
+  it('shows designation row actions and keeps deletion presentation-only', async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <DesignationsPage />
+      </MemoryRouter>,
+    );
+
+    const techLeadActions = within(
+      screen.getByRole('group', { name: 'Tech Lead designation actions' }),
+    );
+    await user.click(techLeadActions.getByRole('button', { name: 'Edit' }));
+    expect(screen.getByRole('button', { name: 'Tech Lead' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+
+    const actions = within(
+      screen.getByRole('group', { name: 'Senior Software Engineer designation actions' }),
+    );
+    await user.click(actions.getByRole('button', { name: 'Edit' }));
+    expect(screen.getByRole('button', { name: 'Senior Software Engineer' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await user.click(actions.getByRole('button', { name: 'Add' }));
+    const drawer = screen.getByRole('dialog', { name: 'Add designation' });
+    expect(within(drawer).getByRole('combobox', { name: 'Level (grade)' })).toHaveTextContent(
+      'L4 · Senior',
+    );
+    await user.click(within(drawer).getByRole('button', { name: 'Cancel' }));
+
+    await user.click(actions.getByRole('button', { name: 'Delete' }));
+    const confirmation = screen.getByRole('dialog', {
+      name: 'Delete Senior Software Engineer?',
+    });
+    expect(
+      within(confirmation).getByText('Are you sure? 18 employees have this designation.'),
+    ).toBeVisible();
+    await user.click(within(confirmation).getByRole('button', { name: 'Yes, delete' }));
+
+    expect(await screen.findByText('Designation not deleted')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Senior Software Engineer' })).toBeInTheDocument();
+    expect(screen.getByText('Senior Software Engineer · used by 18 employees')).toBeVisible();
+  });
+
   it('formats currency range inputs with Indian digit separators', () => {
     render(
       <MemoryRouter>

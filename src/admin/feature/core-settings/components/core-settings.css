@@ -2468,6 +2468,53 @@
 .core-designation-choice.is-selected {
   font-weight: 600;
 }
+.core-designation-row {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 2px;
+  padding: 0 4px;
+  border-radius: 5px;
+}
+.core-designation-row:hover,
+.core-designation-row:focus-within,
+.core-designation-row.is-selected {
+  background: var(--primary-soft);
+}
+.core-designation-row .core-designation-choice {
+  width: auto;
+  min-width: 0;
+  flex: 1;
+}
+.core-designation-row .core-designation-choice:hover {
+  background: transparent;
+}
+.core-designation-row__actions {
+  display: flex;
+  flex-shrink: 0;
+}
+@media (hover: hover) {
+  .core-designation-row__actions {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .core-designation-row:hover .core-designation-row__actions,
+  .core-designation-row:focus-within .core-designation-row__actions {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+.core-designation-row__actions .core-designation-row__action {
+  padding: 4px;
+}
+.core-designation-row__actions .core-designation-row__action--delete:not(:disabled) {
+  color: var(--danger);
+}
+.core-designation-row__actions svg {
+  display: block;
+  width: 15px;
+  height: 15px;
+}
 .core-salary-band {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
