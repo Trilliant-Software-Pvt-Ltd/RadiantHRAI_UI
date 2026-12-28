@@ -2,8 +2,9 @@
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, describe, expect, it } from 'vitest';
-import RoleAndAccess from '@/admin/feature/authorization/roleAndAccess';
-import AuthorizationMappingPage from '@/admin/feature/authorization/AuthorizationMappingPage';
+import RoleAndAccessPage from '@/admin/feature/authorization/RoleAndAccessPage';
+import EntityMappingPage from '@/admin/feature/authorization/EntityMappingPage';
+import EmployeeMappingPage from '@/admin/feature/authorization/EmployeeMappingPage';
 import { ToastProvider } from '@/shared/components/feedback/ToastProvider';
 
 function render(ui) {
@@ -13,7 +14,7 @@ function render(ui) {
 function renderPreview() {
   return render(
     <MemoryRouter>
-      <RoleAndAccess />
+      <RoleAndAccessPage />
     </MemoryRouter>,
   );
 }
@@ -47,19 +48,24 @@ describe('role and access preview', () => {
     render(
       <MemoryRouter initialEntries={['/authorization/entity-mapping']}>
         <Routes>
-          <Route
-            path="/authorization/entity-mapping"
-            element={<AuthorizationMappingPage mappingType="entity" />}
-          />
-          <Route
-            path="/authorization/employee-mapping"
-            element={<AuthorizationMappingPage mappingType="employee" />}
-          />
+          <Route path="/authorization/entity-mapping" element={<EntityMappingPage />} />
+          <Route path="/authorization/employee-mapping" element={<EmployeeMappingPage />} />
         </Routes>
       </MemoryRouter>,
     );
 
     expect(screen.getByRole('heading', { name: 'Entity Mapping' })).toBeVisible();
+    expect(screen.getByRole('table', { name: 'Entity mappings' })).toBeVisible();
+    expect(
+      within(screen.getByRole('table', { name: 'Entity mappings' })).getByText(
+        'Radiant Technologies Pvt. Ltd.',
+      ),
+    ).toBeVisible();
+    expect(
+      within(screen.getByRole('table', { name: 'Entity mappings' })).getAllByRole('row')[1],
+    ).toHaveTextContent('Radiant Technologies Pvt. Ltd.');
+    expect(screen.getByText('Showing 1 to 10 of 12 entries')).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Entity Details' })).toBeVisible();
     expect(screen.getByRole('progressbar', { name: 'Authorization sections' })).toHaveAttribute(
       'aria-valuenow',
       '2',
@@ -70,6 +76,47 @@ describe('role and access preview', () => {
       'aria-valuenow',
       '3',
     );
+    expect(screen.getByText('No employee mappings')).toBeVisible();
+  });
+
+  it('filters the entity mapping preview and resets the filters', async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={['/authorization/entity-mapping']}>
+        <EntityMappingPage />
+      </MemoryRouter>,
+    );
+
+    await user.click(screen.getByRole('combobox', { name: 'Status' }));
+    await user.click(screen.getByRole('option', { name: 'Inactive' }));
+    await user.click(screen.getByRole('button', { name: 'Search' }));
+    const table = screen.getByRole('table', { name: 'Entity mappings' });
+    expect(within(table).getByText('Finance')).toBeVisible();
+    expect(within(table).queryByText('Engineering')).not.toBeInTheDocument();
+    expect(screen.getByText('Showing 1 to 2 of 2 entries')).toBeVisible();
+
+    await user.click(screen.getByRole('button', { name: 'Reset' }));
+    expect(screen.getByText('Showing 1 to 10 of 12 entries')).toBeVisible();
+    expect(
+      within(screen.getByRole('table', { name: 'Entity mappings' })).getByText('Engineering'),
+    ).toBeVisible();
+  });
+
+  it('updates entity details when selecting a row and supports pagination', async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={['/authorization/entity-mapping']}>
+        <EntityMappingPage />
+      </MemoryRouter>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'View Pune Head Office' }));
+    expect(screen.getByText('Primary office location in Pune')).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Next page' }));
+    expect(screen.getByText('Showing 11 to 12 of 12 entries')).toBeVisible();
+    expect(
+      within(screen.getByRole('table', { name: 'Entity mappings' })).getByText('Compliance Review'),
+    ).toBeVisible();
   });
 
   it('filters roles by status using the shared select', async () => {

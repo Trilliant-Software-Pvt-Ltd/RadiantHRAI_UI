@@ -1,4 +1,77 @@
+import { resolve } from 'node:path';
 import { expect, test } from '@playwright/test';
+
+test('entity mapping dropdown stays above content and below sticky navigation', async ({
+  page,
+}) => {
+  await page.setContent(`
+    <style>body { margin: 0; } main { min-height: 1800px; }</style>
+    <header class="core-topbar">Application header</header>
+    <nav class="core-subnav" aria-label="Authorization">Entity Mapping</nav>
+    <main>
+      <div style="height: 120px"></div>
+      <form class="entity-mapping__filters">
+        <div class="entity-mapping__filter">
+          <div class="field">
+            <label class="field__label" for="user-filter">User</label>
+            <div class="advanced-select">
+              <button id="user-filter" class="field__control advanced-select__trigger" type="button">All Users</button>
+              <div class="advanced-select__panel">
+                <div class="advanced-select__search-box">
+                  <input class="advanced-select__search" aria-label="Search User" placeholder="Search..." />
+                </div>
+                <div class="advanced-select__options">
+                  <div class="advanced-select__option">All Users</div>
+                  <div class="advanced-select__option">Under 100 Users</div>
+                  <div class="advanced-select__option">100+ Users</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </form>
+      <section class="ui-card" style="height: 500px">Entity mappings</section>
+    </main>
+  `);
+  for (const path of [
+    ['src', 'shared', 'styles', 'tokens.css'],
+    ['src', 'shared', 'styles', 'components.css'],
+    ['src', 'shared', 'components', 'forms', 'select.css'],
+    ['src', 'admin', 'feature', 'core-settings', 'components', 'core-settings.css'],
+    ['src', 'admin', 'feature', 'authorization', 'role-access.css'],
+  ]) {
+    await page.addStyleTag({ path: resolve(...path) });
+  }
+
+  const search = page.getByRole('textbox', { name: 'Search User' });
+  const searchBox = await search.boundingBox();
+  const option = page.locator('.advanced-select__option').last();
+  expect(
+    await option.evaluate((element) => {
+      const box = element.getBoundingClientRect();
+      return element.contains(
+        document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2),
+      );
+    }),
+  ).toBe(true);
+
+  for (const [y, navigation] of [
+    [30, '.core-topbar'],
+    [80, '.core-subnav'],
+  ]) {
+    await page.evaluate((offset) => window.scrollTo(0, offset), searchBox.y - y);
+    expect(
+      await search.evaluate((element, selector) => {
+        const box = element.getBoundingClientRect();
+        return Boolean(
+          document
+            .elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)
+            ?.closest(selector),
+        );
+      }, navigation),
+    ).toBe(true);
+  }
+});
 
 test('searchable department select works inside the drawer', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });

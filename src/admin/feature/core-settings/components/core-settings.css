@@ -56,6 +56,9 @@
   font-size: 14px;
   font-weight: 700;
 }
+.core-organization-mark--image {
+  background: transparent;
+}
 
 .core-navigation {
   width: 100%;

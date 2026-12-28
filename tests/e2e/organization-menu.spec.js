@@ -54,11 +54,11 @@ test('organization menu contains large logos and long names within each row', as
     <div style="position: relative; height: 58px">
       <div class="core-org-menu" role="menu" aria-label="Organizations">
         <button role="menuitem">
-          <span class="core-organization-mark"><img src="${image}" alt="First logo"></span>
+          <span class="core-organization-mark core-organization-mark--image"><img src="${image}" alt="First logo"></span>
           <span><strong>FirstOrganizationWithAVeryLongUnbrokenNameThatMustStayInsideTheMenu</strong><small>Current organization</small></span>
         </button>
         <button role="menuitem">
-          <span class="core-organization-mark"><img src="${image}" alt="Second logo"></span>
+          <span class="core-organization-mark">SC</span>
           <span><strong>Second organization</strong></span>
         </button>
       </div>
@@ -72,6 +72,11 @@ test('organization menu contains large logos and long names within each row', as
   const rows = menu.getByRole('menuitem');
   const logo = page.getByRole('img', { name: 'First logo' });
   await expect(logo).toHaveJSProperty('naturalWidth', 600);
+  await expect(logo.locator('..')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(rows.nth(1).locator('.core-organization-mark')).toHaveCSS(
+    'background-color',
+    'rgb(21, 167, 123)',
+  );
   const [logoBox, firstRowBox, secondRowBox] = await Promise.all([
     logo.boundingBox(),
     rows.nth(0).boundingBox(),
