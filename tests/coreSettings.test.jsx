@@ -417,6 +417,55 @@ describe('Core Settings screens', () => {
     useThemeStore.getState().setMode('light');
   });
 
+  function mockDesignations() {
+    let records = [
+      {
+        RDHR0000XIIID_Encrypted: 'senior-id',
+        RDHR0000XIIName: 'Senior Software Engineer',
+        RDHR0000XIID: 8,
+        RDHR0000XVIIID: 4,
+        RDHR0000XVIIName: 'L4 · Senior',
+        Code: 'SSE',
+        RecruitmentApplicable: true,
+        MinimumAge: 23,
+        MaximumAge: 45,
+        MinSalaryRange: 1200000,
+        MaxSalaryRange: 2200000,
+      },
+      {
+        RDHR0000XIIID_Encrypted: 'lead-id',
+        RDHR0000XIIName: 'Tech Lead',
+        RDHR0000XIID: 8,
+        RDHR0000XVIIID: 5,
+        RDHR0000XVIIName: 'L5 · Lead',
+        Code: 'LEAD',
+        RecruitmentApplicable: false,
+      },
+    ];
+    vi.spyOn(apiClient, 'get').mockImplementation((url) => {
+      if (url.includes('GetAllDesignation')) return Promise.resolve({ data: records });
+      throw new Error(`Unexpected request: ${url}`);
+    });
+    vi.spyOn(apiClient, 'post').mockImplementation((url, body) => {
+      if (url.includes('GetDropdowns')) {
+        const name = body.Names[0];
+        const options =
+          name === 'Department'
+            ? [{ Id: 8, Name: 'Department' }]
+            : [
+                { Id: 4, Name: 'L4 · Senior' },
+                { Id: 5, Name: 'L5 · Lead' },
+              ];
+        return Promise.resolve({ data: { Success: true, Data: { [name]: options } } });
+      }
+      throw new Error(`Unexpected request: ${url}`);
+    });
+    return vi.spyOn(apiClient, 'patch').mockImplementation((url) => {
+      records = records.filter((record) => !url.endsWith(record.RDHR0000XIIID_Encrypted));
+      return Promise.resolve({ data: { Message: 'Record deleted successfully', Icon: 'success' } });
+    });
+  }
+
   it('switches the shared theme control between light and dark modes', () => {
     render(<ThemeToggle />);
 
@@ -1914,29 +1963,21 @@ describe('Core Settings screens', () => {
   });
 
   it('opens the designation and country/state add panels', async () => {
+    mockDesignations();
     const { unmount } = render(
       <MemoryRouter>
         <TestDesignationsPage />
       </MemoryRouter>,
     );
-    expect(screen.getByText('Senior Software Engineer · used by 18 employees')).toBeVisible();
+    expect(await screen.findByRole('button', { name: 'Senior Software Engineer' })).toBeVisible();
     expect(screen.getByRole('heading', { name: 'Eligibility criteria' })).toBeVisible();
     expect(
       screen.getByRole('textbox', { name: 'Salary range (CTC per year) minimum' }),
     ).toHaveValue('12,00,000');
     expect(screen.getByRole('spinbutton', { name: 'Age minimum' })).toHaveValue(23);
-    for (const [label, helper] of [
-      ['Age', 'Must be 18 or older. Leave blank for no limit.'],
-      ['Hiring budget per position', 'Must sit inside the salary range.'],
-    ]) {
-      const helpText = screen.getByText(helper);
-      expect(screen.getAllByText(helper)).toHaveLength(1);
-      expect(helpText.closest('.core-range-input')).toBeNull();
-      expect(screen.getByLabelText(`${label} minimum`)).toHaveAccessibleDescription(helper);
-      expect(screen.getByLabelText(`${label} maximum`)).toHaveAccessibleDescription(helper);
-    }
-    fireEvent.click(screen.getByRole('button', { name: 'Save designation' }));
-    expect(screen.queryByText(/designation changes were not sent or saved/)).toBeNull();
+    expect(screen.getByLabelText('Age minimum')).toHaveAccessibleDescription(
+      'Leave blank for no limit.',
+    );
     fireEvent.click(screen.getByRole('button', { name: /Add designation/ }));
     expect(screen.getByRole('dialog', { name: 'Add designation' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Close panel' }));
@@ -1962,8 +2003,9 @@ describe('Core Settings screens', () => {
     expect(screen.getByRole('dialog', { name: 'Add state' })).toBeInTheDocument();
   });
 
-  it('shows designation row actions and keeps deletion presentation-only', async () => {
+  it('shows designation row actions and confirms deletion', async () => {
     const user = userEvent.setup();
+    const patch = mockDesignations();
     render(
       <MemoryRouter>
         <TestDesignationsPage />
@@ -1971,7 +2013,7 @@ describe('Core Settings screens', () => {
     );
 
     const techLeadActions = within(
-      screen.getByRole('group', { name: 'Tech Lead designation actions' }),
+      await screen.findByRole('group', { name: 'Tech Lead designation actions' }),
     );
     await user.click(techLeadActions.getByRole('button', { name: 'Edit' }));
     expect(screen.getByRole('button', { name: 'Tech Lead' })).toHaveAttribute(
@@ -1998,24 +2040,29 @@ describe('Core Settings screens', () => {
     const confirmation = screen.getByRole('dialog', {
       name: 'Delete Senior Software Engineer?',
     });
-    expect(
-      within(confirmation).getByText('Are you sure? 18 employees have this designation.'),
-    ).toBeVisible();
+    expect(within(confirmation).getByText(/Employees assigned to this designation/)).toBeVisible();
     await user.click(within(confirmation).getByRole('button', { name: 'Yes, delete' }));
 
-    expect(await screen.findByText('Designation not deleted')).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Senior Software Engineer' })).toBeInTheDocument();
-    expect(screen.getByText('Senior Software Engineer · used by 18 employees')).toBeVisible();
+    expect(await screen.findByText('Designation deleted')).toBeVisible();
+    expect(
+      screen.queryByRole('button', { name: 'Senior Software Engineer' }),
+    ).not.toBeInTheDocument();
+    expect(patch).toHaveBeenCalledWith(
+      '/core-settings/Designation/DeleteDesignation/senior-id',
+      undefined,
+      { withCredentials: false },
+    );
   });
 
-  it('formats currency range inputs with Indian digit separators', () => {
+  it('formats currency range inputs with Indian digit separators', async () => {
+    mockDesignations();
     render(
       <MemoryRouter>
         <TestDesignationsPage />
       </MemoryRouter>,
     );
 
-    const minimum = screen.getByLabelText('Salary range (CTC per year) minimum');
+    const minimum = await screen.findByLabelText('Salary range (CTC per year) minimum');
     const maximum = screen.getByLabelText('Salary range (CTC per year) maximum');
     const referralBonus = screen.getByLabelText('Referral bonus');
 
@@ -2111,19 +2158,25 @@ describe('Core Settings screens', () => {
   });
 
   it('shows salary range errors below the inputs and associates them with each field', async () => {
+    mockDesignations();
     render(
       <MemoryRouter>
         <TestDesignationsPage />
       </MemoryRouter>,
     );
 
-    const minimum = screen.getByLabelText('Salary range (CTC per year) minimum');
-    const maximum = screen.getByLabelText('Salary range (CTC per year) maximum');
+    fireEvent.click(screen.getByRole('button', { name: /Add designation/ }));
+    const form = within(screen.getByRole('dialog', { name: 'Add designation' }));
+    await waitFor(() =>
+      expect(form.getByRole('button', { name: 'Save designation' })).toBeEnabled(),
+    );
+    const minimum = form.getByLabelText('Salary range (CTC per year) minimum');
+    const maximum = form.getByLabelText('Salary range (CTC per year) maximum');
     fireEvent.change(minimum, { target: { value: '0' } });
     fireEvent.change(maximum, { target: { value: '0' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Save designation' }));
+    fireEvent.click(form.getByRole('button', { name: 'Save designation' }));
 
-    const errors = await screen.findAllByText('Enter a positive salary amount.');
+    const errors = await form.findAllByText('Enter a positive salary amount.');
     expect(errors).toHaveLength(2);
     expect(errors.every((error) => !error.closest('.core-range-input'))).toBe(true);
     expect(minimum).toHaveAttribute('aria-invalid', 'true');

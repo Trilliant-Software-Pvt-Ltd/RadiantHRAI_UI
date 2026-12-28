@@ -34,6 +34,8 @@ import { useOrganizationStructure } from '@/admin/feature/core-settings/hooks/us
 import { useCreateEntity } from '@/admin/feature/core-settings/hooks/useCreateEntity';
 import { useUnitRecord } from '@/admin/feature/core-settings/hooks/useUnitRecord';
 import { useSaveChildUnit } from '@/admin/feature/core-settings/hooks/useSaveChildUnit';
+import { useDeleteUnit } from '@/admin/feature/core-settings/hooks/useDeleteUnit';
+import { useUnitEditRequest } from '@/admin/feature/core-settings/hooks/useUnitEditRequest';
 import { StructureChildForm } from '@/admin/feature/core-settings/components/StructureChildForm';
 import { PencilIcon } from '@/admin/feature/core-settings/components/PencilIcon';
 
@@ -176,10 +178,13 @@ export default function EntitiesPage() {
   const { selectedOrganization: headerOrganization } = useOutletContext() ?? {};
   const { create: createEntity, beginSave, endSave } = useCreateEntity();
   const { save: saveChildUnit } = useSaveChildUnit();
+  const { remove: deleteUnit } = useDeleteUnit();
   const [isSavingEntity, setIsSavingEntity] = useState(false);
   const [savingOrganization, setSavingOrganization] = useState(null);
+  const [editingTreeId, setEditingTreeId] = useState(null);
 
   const organizationEncryptedId = headerOrganization?.encryptedId ?? null;
+  const editRequest = useUnitEditRequest(organizationEncryptedId);
   const currentOrganizationScope = useRef(organizationEncryptedId);
   useEffect(() => {
     currentOrganizationScope.current = organizationEncryptedId;
@@ -207,6 +212,7 @@ export default function EntitiesPage() {
   const [search, setSearch] = useState('');
   const [activeDraft, setActiveDraft] = useState(null);
   const [deletingUnit, setDeletingUnit] = useState(null);
+  const [deleteError, setDeleteError] = useState('');
   const [pendingAction, setPendingAction] = useState(null);
   const [notice, setNotice] = useState('');
   const [savedUnitSelection, setSavedUnitSelection] = useState(null);
@@ -222,6 +228,9 @@ export default function EntitiesPage() {
     setStructureSnapshot({ data: apiOrganizationUnits, encryptedId: organizationEncryptedId });
     if (structureSnapshot.encryptedId !== organizationEncryptedId) {
       setExpandedCardId(null);
+      setDeletingUnit(null);
+      setDeleteError('');
+      setEditingTreeId(null);
       setPendingAction(null);
       setNotice('');
       if (activeDraft?.nodeId || (activeDraft && activeDraft.kind !== 'entity'))
@@ -380,23 +389,24 @@ export default function EntitiesPage() {
       : [...draftParentPath, draftNode]
     : selectedPath;
 
-  const openDraft = (kind, parent, node, organization = selectedOrganization) => {
+  const openDraft = (kind, parent, node, organization = selectedOrganization, preparedRecord) => {
     if (node) {
       if (
-        unitDetails.loading ||
-        unitDetails.error ||
-        hasUnverifiedAssets ||
-        !unitDetails.record ||
-        expandedNode?.id !== node.id ||
-        unitDetails.record.recordId !== node.recordId
+        !preparedRecord &&
+        (unitDetails.loading ||
+          unitDetails.error ||
+          hasUnverifiedAssets ||
+          !unitDetails.record ||
+          expandedNode?.id !== node.id ||
+          unitDetails.record.recordId !== node.recordId)
       ) {
         setNotice(`Load this ${kindByForm[kind].toLowerCase()} successfully before editing.`);
         return;
       }
       try {
-        node = { ...node, ...unitDetails.getRecordForEdit() };
+        node = { ...node, ...(preparedRecord ?? unitDetails.getRecordForEdit()) };
       } catch (error) {
-        setNotice(error.message);
+        setNotice(error?.message || 'Unable to load unit details for editing.');
         return;
       }
     }
@@ -439,6 +449,23 @@ export default function EntitiesPage() {
       setExpandedCardId(action.id);
     } else if (action.type === 'close') {
       setExpandedCardId(null);
+    } else if (action.type === 'treeEdit') {
+      const path = findPath(units, action.id);
+      const node = path[path.length - 1];
+      setActiveDraft(null);
+      setPendingAction(null);
+      if (node) startTreeEdit(node, path[path.length - 2], action.organizationId);
+      else setNotice('The selected unit is no longer available.');
+      return;
+    } else if (action.type === 'delete') {
+      const node = findPath(units, action.id).slice(-1)[0];
+      setActiveDraft(null);
+      setPendingAction(null);
+      if (node) {
+        setDeleteError('');
+        setDeletingUnit({ node, organizationId: action.organizationId });
+      } else setNotice('The selected unit is no longer available.');
+      return;
     } else if (action.type === 'newDraft') {
       const parentPath = action.parentId ? findPath(units, action.parentId) : [];
       const targetPath = action.nodeId ? findPath(units, action.nodeId) : [];
@@ -453,6 +480,8 @@ export default function EntitiesPage() {
 
   const requestSelection = (id, organizationId) => {
     if (isSavingEntity) return;
+    editRequest.cancel();
+    setEditingTreeId(null);
     if (activeDraft && isDirty) {
       setPendingAction({ type: 'select', id, organizationId });
       return;
@@ -466,6 +495,8 @@ export default function EntitiesPage() {
 
   const requestOpenDraft = (kind, parent, node) => {
     if (isSavingEntity) return;
+    editRequest.cancel();
+    setEditingTreeId(null);
     if (activeDraft && isDirty) {
       setPendingAction({
         type: 'newDraft',
@@ -476,6 +507,62 @@ export default function EntitiesPage() {
       return;
     }
     openDraft(kind, parent, node);
+  };
+
+  const startTreeEdit = async (node, parent, organizationId) => {
+    const path = findPath(units, node.id);
+    const organization = organizations.find((item) => item.id === organizationId);
+    const requestId = editRequest.begin();
+    const scope = {
+      entityId: path.find((item) => item.kind === 'Entity')?.recordId,
+      subEntityId: path.find((item) => item.kind === 'Sub-entity')?.recordId,
+    };
+    setEditingTreeId(node.id);
+    setActiveDraft(null);
+    setPendingAction(null);
+    setSelectedOrganizationId(organizationId);
+    setSelectedId(node.id);
+    setExpandedCardId(node.id);
+    setNotice('');
+    try {
+      const record = await unitDetails.loadRecordForEdit(organizationId, node, scope);
+      if (!editRequest.isCurrent(requestId, organizationEncryptedId)) return;
+      if (node.kind === 'Entity' && (record.logo != null || record.stamp != null)) {
+        setNotice(
+          'Editing entities with an existing logo or stamp requires a verified asset-retention contract.',
+        );
+        return;
+      }
+      const prepared = unitDetails.prepareRecordForEdit(organizationId, node, record, scope);
+      openDraft(formByKind[node.kind], parent, node, organization, prepared);
+    } catch (error) {
+      if (editRequest.isCurrent(requestId, organizationEncryptedId)) {
+        setNotice(error?.message || 'Unable to load unit details for editing.');
+      }
+    } finally {
+      if (editRequest.isCurrent(requestId, organizationEncryptedId)) setEditingTreeId(null);
+    }
+  };
+
+  const requestTreeEdit = (node, parent, organizationId) => {
+    if (isSavingEntity) return;
+    if (activeDraft && isDirty) {
+      setPendingAction({ type: 'treeEdit', id: node.id, organizationId });
+      return;
+    }
+    startTreeEdit(node, parent, organizationId);
+  };
+
+  const requestDeleteUnit = (node, organizationId) => {
+    if (isSavingEntity) return;
+    editRequest.cancel();
+    setEditingTreeId(null);
+    if (activeDraft && isDirty) {
+      setPendingAction({ type: 'delete', id: node.id, organizationId });
+      return;
+    }
+    setDeleteError('');
+    setDeletingUnit({ node, organizationId });
   };
 
   const toggleExpandedNode = (id) => {
@@ -489,6 +576,8 @@ export default function EntitiesPage() {
 
   const toggleCard = (node) => {
     if (isSavingEntity) return;
+    editRequest.cancel();
+    setEditingTreeId(null);
     if (activeDraft && isDirty && activeDraft.nodeId !== node.id) {
       setPendingAction({ type: 'expand', id: node.id });
       return;
@@ -765,6 +854,8 @@ export default function EntitiesPage() {
 
   const requestAddEntity = () => {
     if (isSavingEntity) return;
+    editRequest.cancel();
+    setEditingTreeId(null);
     const company = selectedOrganization;
     if (!canCreateEntity) {
       setNotice(
@@ -785,15 +876,46 @@ export default function EntitiesPage() {
     setSelectedOrganizationId(company.id);
     openDraft('entity', null, null, company);
   };
-  const confirmDeleteUnit = () => {
-    if (!deletingUnit) return;
-    const label = deletingUnit.kind;
-    setDeletingUnit(null);
-    showToast({
-      type: 'warning',
-      title: `${label} not deleted`,
-      description: `${label} deletion is not available yet. No changes were made.`,
-    });
+  const confirmDeleteUnit = async () => {
+    if (!deletingUnit || isSavingEntity || !beginSave()) return;
+    const { node, organizationId } = deletingUnit;
+    const scope = organizationEncryptedId;
+    setIsSavingEntity(true);
+    setDeleteError('');
+    let confirmed = false;
+    try {
+      await deleteUnit({ kind: node.kind, encryptedId: node.encryptedId, organizationId });
+      confirmed = true;
+      setDeletingUnit(null);
+      showToast({ type: 'success', title: `${node.kind} deleted` });
+      if (currentOrganizationScope.current !== scope) return;
+      const deletedPath = findPath(units, selectedId);
+      if (deletedPath.some((item) => item.id === node.id)) {
+        setExpandedCardId(null);
+      }
+      if (activeDraft && findPath([node], activeDraft.nodeId ?? activeDraft.parentId).length) {
+        setActiveDraft(null);
+      }
+      const refreshed = await refreshOrganizationStructure();
+      if (currentOrganizationScope.current !== scope) return;
+      if (!refreshed) {
+        setSelectedId(null);
+        setNotice(
+          `${node.kind} deleted, but the structure could not be refreshed. Reload before continuing.`,
+        );
+      }
+    } catch (error) {
+      if (confirmed && currentOrganizationScope.current === scope) {
+        setNotice(
+          `${node.kind} deleted, but the structure could not be refreshed. Reload before continuing.`,
+        );
+      } else if (!confirmed && currentOrganizationScope.current === scope) {
+        setDeleteError(error?.message || `${node.kind} deletion failed.`);
+      }
+    } finally {
+      endSave();
+      setIsSavingEntity(false);
+    }
   };
   const requestAddSubEntity = (entity) => requestOpenDraft('subEntity', entity, null);
   const requestAddCell = (subEntity) => requestOpenDraft('cell', subEntity, null);
@@ -806,17 +928,8 @@ export default function EntitiesPage() {
         className="core-tree-action core-tree-action--edit"
         aria-label={`Edit ${node.name}`}
         title={`Edit ${node.kind.toLowerCase()}`}
-        disabled={
-          isSavingEntity ||
-          activeDraft?.nodeId === node.id ||
-          selectedOrganizationId !== organizationId ||
-          expandedNode?.id !== node.id ||
-          unitDetails.loading ||
-          Boolean(unitDetails.error) ||
-          !unitDetails.record ||
-          unitDetails.record.recordId !== node.recordId
-        }
-        onClick={() => requestOpenDraft(formByKind[node.kind], parent, node)}
+        disabled={isSavingEntity || activeDraft?.nodeId === node.id || editingTreeId === node.id}
+        onClick={() => requestTreeEdit(node, parent, organizationId)}
       >
         <PencilIcon />
       </Button>
@@ -857,7 +970,7 @@ export default function EntitiesPage() {
         aria-label={`Delete ${node.name}`}
         title={`Delete ${node.kind.toLowerCase()}`}
         disabled={isSavingEntity}
-        onClick={() => setDeletingUnit(node)}
+        onClick={() => requestDeleteUnit(node, organizationId)}
       >
         <Icon icon={trash2} aria-hidden="true" />
       </Button>
@@ -1016,17 +1129,9 @@ export default function EntitiesPage() {
               aria-label={`Edit ${entity.name}`}
               title="Edit entity"
               disabled={
-                isSavingEntity ||
-                activeDraft?.nodeId === entity.id ||
-                selectedOrganizationId !== organizationId ||
-                expandedNode?.id !== entity.id ||
-                unitDetails.loading ||
-                Boolean(unitDetails.error) ||
-                !unitDetails.record ||
-                unitDetails.record.recordId !== entity.recordId ||
-                hasUnverifiedAssets
+                isSavingEntity || activeDraft?.nodeId === entity.id || editingTreeId === entity.id
               }
-              onClick={() => requestOpenDraft('entity', null, entity)}
+              onClick={() => requestTreeEdit(entity, null, organizationId)}
             >
               <PencilIcon />
             </Button>
@@ -1052,7 +1157,7 @@ export default function EntitiesPage() {
               aria-label={`Delete ${entity.name}`}
               title="Delete entity"
               disabled={isSavingEntity}
-              onClick={() => setDeletingUnit(entity)}
+              onClick={() => requestDeleteUnit(entity, organizationId)}
             >
               <Icon icon={trash2} aria-hidden="true" />
             </Button>
@@ -1703,12 +1808,30 @@ export default function EntitiesPage() {
       </div>
       <ConfirmationDialog
         open={Boolean(deletingUnit)}
-        title={`Delete ${deletingUnit?.name ?? 'entity'}?`}
-        description={deletingUnit ? getDeleteDescription(deletingUnit) : ''}
+        title={`Delete ${deletingUnit?.node.name ?? 'entity'}?`}
+        description={
+          deletingUnit ? (
+            <>
+              {getDeleteDescription(deletingUnit.node)}
+              {deleteError ? (
+                <span className="core-inline-notice" role="alert">
+                  {' '}
+                  {deleteError}
+                </span>
+              ) : null}
+            </>
+          ) : (
+            ''
+          )
+        }
         confirmText="Yes, delete"
         confirmVariant="danger"
         onConfirm={confirmDeleteUnit}
-        onCancel={() => setDeletingUnit(null)}
+        onCancel={() => {
+          setDeletingUnit(null);
+          setDeleteError('');
+        }}
+        busy={isSavingEntity}
       />
     </section>
   );

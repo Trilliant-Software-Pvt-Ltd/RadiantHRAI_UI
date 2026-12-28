@@ -10,6 +10,28 @@ import { useAuthStore } from '@/core/auth/authStore';
 import { clearSessionProfile, storeSessionProfile } from '@/core/auth/sessionProfile';
 import { ToastProvider } from '@/shared/components/feedback/ToastProvider';
 
+const designation = {
+  RDHR0000XIIID_Encrypted: 'designation/1',
+  RDHR0000XIIName: 'Senior Engineer',
+  RDHR0000XIID: 8,
+  RDHR0000XVIIID: 5,
+  RDHR0000XVIIName: 'L4-Senior',
+  Code: 'SSE',
+  IsDeactivated: null,
+  RecruitmentApplicable: false,
+  MinimumAge: 21,
+  MaximumAge: 45,
+  MinimumExperience: 5,
+  MaximumExperience: 7,
+  MinimumBudget: 1400000,
+  MaximumBudget: 2000000,
+  ReferralBonus: 50000,
+  ReferralLimit: 35,
+  MinSalaryRange: 1200000,
+  MaxSalaryRange: 2200000,
+  KeyResponsibilities: 'Build systems',
+};
+
 function renderPage() {
   render(
     <QueryClientProvider client={createQueryClient()}>
@@ -23,6 +45,7 @@ function renderPage() {
 }
 
 function setupPost(saveResponse = { Message: 'Record created successfully', Icon: 'success' }) {
+  vi.spyOn(apiClient, 'get').mockResolvedValue({ data: [designation] });
   return vi.spyOn(apiClient, 'post').mockImplementation((url, body) => {
     if (url === '/payroll/Dropdown/GetDropdowns') {
       const name = body.Names[0];
@@ -86,7 +109,7 @@ describe('Designation create', () => {
     const user = userEvent.setup();
     const post = setupPost();
     renderPage();
-    const department = screen.getByRole('combobox', { name: 'Department' });
+    const department = await screen.findByRole('combobox', { name: 'Department' });
     const grade = screen.getByRole('combobox', { name: 'Level (grade)' });
     await waitFor(() => {
       expect(department).toBeEnabled();
@@ -103,8 +126,8 @@ describe('Designation create', () => {
       { Names: ['Grade'] },
       expect.objectContaining({ withCredentials: false, signal: expect.any(AbortSignal) }),
     );
-    expect(department).toHaveTextContent('Select...');
-    expect(grade).toHaveTextContent('Select...');
+    expect(department).toHaveTextContent('Department option');
+    expect(grade).toHaveTextContent('Grade option');
     await user.click(department);
     await user.click(screen.getByRole('option', { name: 'Department option' }));
     await user.click(grade);
@@ -342,12 +365,217 @@ describe('Designation create', () => {
     expect(post.mock.calls.some(([url]) => url.includes('CreateDesignation'))).toBe(false);
   });
 
-  it('does not send sample row edits to the real API', async () => {
+  it('groups the API list by grade ID, including unassigned and duplicate names', async () => {
+    const user = userEvent.setup();
+    setupPost();
+    apiClient.get.mockResolvedValue({
+      data: [
+        { ...designation, RDHR0000XVIIName: undefined },
+        { ...designation, RDHR0000XIIID_Encrypted: 'designation-2', RDHR0000XIIName: 'Other' },
+        {
+          ...designation,
+          RDHR0000XIIID_Encrypted: 'designation-3',
+          RDHR0000XVIIID: 2,
+          RDHR0000XVIIName: 'L2-Junior',
+        },
+        {
+          ...designation,
+          RDHR0000XIIID_Encrypted: 'designation-4',
+          RDHR0000XVIIID: null,
+          RDHR0000XVIIName: undefined,
+          RDHR0000XIIName: 'Ungraded',
+        },
+      ],
+    });
+    renderPage();
+    expect(await screen.findByText('L4-Senior')).toBeVisible();
+    const group = screen.getByText('L4-Senior').closest('.core-designation-group');
+    expect(within(group).getByRole('button', { name: 'Senior Engineer' })).toBeVisible();
+    expect(within(group).getByRole('button', { name: 'Other' })).toBeVisible();
+    expect(
+      within(screen.getByText('L2-Junior').closest('.core-designation-group')).getByRole('button', {
+        name: 'Senior Engineer',
+      }),
+    ).toBeVisible();
+    expect(
+      within(screen.getByText('Unassigned').closest('.core-designation-group')).getByRole(
+        'button',
+        { name: 'Ungraded' },
+      ),
+    ).toBeVisible();
+    await user.type(screen.getByRole('searchbox', { name: 'Search designations' }), 'ungraded');
+    expect(screen.getByText('Unassigned')).toBeVisible();
+    expect(screen.queryByText('L4-Senior')).not.toBeInTheDocument();
+    expect(apiClient.get).toHaveBeenCalledWith(
+      '/core-settings/Designation/GetAllDesignation',
+      expect.objectContaining({ withCredentials: false, signal: expect.any(AbortSignal) }),
+    );
+  });
+
+  it('edits the selected API record and preserves disabled eligibility values', async () => {
     const user = userEvent.setup();
     const post = setupPost();
     renderPage();
+    const name = await screen.findByRole('textbox', { name: /Designation name/ });
+    expect(name).toHaveValue('Senior Engineer');
+    expect(
+      screen.getByRole('textbox', { name: 'Salary range (CTC per year) minimum' }),
+    ).toHaveValue('12,00,000');
+    expect(screen.getByRole('combobox', { name: 'Department' })).toHaveTextContent(
+      'Department option',
+    );
+    expect(screen.getByRole('combobox', { name: 'Level (grade)' })).toHaveTextContent(
+      'Grade option',
+    );
+    await user.clear(name);
+    await user.type(name, 'Lead Engineer');
     await user.click(screen.getByRole('button', { name: 'Save designation' }));
-    expect(await screen.findByText('Designation not saved')).toBeVisible();
-    expect(post.mock.calls.some(([url]) => url.includes('CreateDesignation'))).toBe(false);
+    expect(await screen.findByText('Designation updated')).toBeVisible();
+    expect(post).toHaveBeenCalledWith(
+      '/core-settings/Designation/CreateDesignation',
+      expect.objectContaining({
+        RDHR0000XIIID_Encrypted: 'designation/1',
+        RDHR0000XIIName: 'Lead Engineer',
+        RDHR0000XIID: 8,
+        RDHR0000XVIIID: 5,
+        IsDeactivated: null,
+        RecruitmentApplicable: false,
+        MinimumAge: 21,
+        MaximumAge: 45,
+        MinSalaryRange: 1200000,
+        KeyResponsibilities: 'Build systems',
+      }),
+      { withCredentials: false },
+    );
+    expect(apiClient.get).toHaveBeenCalledTimes(2);
+  });
+
+  it('edits the chosen record when two designations share a name', async () => {
+    const user = userEvent.setup();
+    const post = setupPost();
+    apiClient.get.mockResolvedValue({
+      data: [
+        designation,
+        {
+          ...designation,
+          RDHR0000XIIID_Encrypted: 'second-id',
+          RDHR0000XVIIID: 2,
+          RDHR0000XVIIName: 'L2-Junior',
+          Code: 'SECOND',
+        },
+      ],
+    });
+    renderPage();
+    const group = (await screen.findByText('L2-Junior')).closest('.core-designation-group');
+    await user.click(within(group).getByRole('button', { name: 'Edit' }));
+    expect(screen.getByRole('textbox', { name: /Designation code/ })).toHaveValue('SECOND');
+    await user.click(screen.getByRole('button', { name: 'Save designation' }));
+    expect(await screen.findByText('Designation updated')).toBeVisible();
+    expect(post).toHaveBeenCalledWith(
+      '/core-settings/Designation/CreateDesignation',
+      expect.objectContaining({ RDHR0000XIIID_Encrypted: 'second-id', RDHR0000XVIIID: 2 }),
+      { withCredentials: false },
+    );
+  });
+
+  it('allows editing a record with null optional fields without inventing IDs', async () => {
+    const user = userEvent.setup();
+    const post = setupPost();
+    apiClient.get.mockResolvedValue({
+      data: [
+        {
+          ...designation,
+          RDHR0000XIID: null,
+          RDHR0000XVIIID: null,
+          Code: null,
+          MinSalaryRange: null,
+          MaxSalaryRange: null,
+          KeyResponsibilities: null,
+        },
+      ],
+    });
+    renderPage();
+    const name = await screen.findByRole('textbox', { name: /Designation name/ });
+    await user.clear(name);
+    await user.type(name, 'Updated');
+    await user.click(screen.getByRole('button', { name: 'Save designation' }));
+    expect(await screen.findByText('Designation updated')).toBeVisible();
+    expect(post).toHaveBeenCalledWith(
+      '/core-settings/Designation/CreateDesignation',
+      expect.objectContaining({
+        RDHR0000XIID: null,
+        RDHR0000XVIIID: null,
+        Code: null,
+        MinSalaryRange: null,
+        MaxSalaryRange: null,
+        KeyResponsibilities: null,
+      }),
+      { withCredentials: false },
+    );
+  });
+
+  it('deletes the selected designation using its encrypted ID and refreshes the list', async () => {
+    const user = userEvent.setup();
+    setupPost();
+    const patch = vi.spyOn(apiClient, 'patch').mockImplementation(() => {
+      apiClient.get.mockResolvedValue({ data: [] });
+      return Promise.resolve({ data: { Message: 'Record deleted successfully', Icon: 'success' } });
+    });
+    renderPage();
+    const actions = await screen.findByRole('group', {
+      name: 'Senior Engineer designation actions',
+    });
+    await user.click(within(actions).getByRole('button', { name: 'Delete' }));
+    const dialog = screen.getByRole('dialog', { name: 'Delete Senior Engineer?' });
+    expect(patch).not.toHaveBeenCalled();
+    await user.click(within(dialog).getByRole('button', { name: 'Yes, delete' }));
+    expect(await screen.findByText('Designation deleted')).toBeVisible();
+    expect(await screen.findByText('No designations found.')).toBeVisible();
+    expect(patch).toHaveBeenCalledExactlyOnceWith(
+      '/core-settings/Designation/DeleteDesignation/designation%2F1',
+      undefined,
+      { withCredentials: false },
+    );
+  });
+
+  it('shows a delete rejection without removing the designation', async () => {
+    const user = userEvent.setup();
+    setupPost();
+    vi.spyOn(apiClient, 'patch').mockResolvedValue({
+      data: { Message: 'Cannot delete', Icon: 'error' },
+    });
+    renderPage();
+    const actions = await screen.findByRole('group', {
+      name: 'Senior Engineer designation actions',
+    });
+    await user.click(within(actions).getByRole('button', { name: 'Delete' }));
+    const dialog = screen.getByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Yes, delete' }));
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('Cannot delete');
+    expect(actions).toBeVisible();
+  });
+
+  it('does not send a delete request after cancelling confirmation', async () => {
+    const user = userEvent.setup();
+    setupPost();
+    const patch = vi.spyOn(apiClient, 'patch');
+    renderPage();
+    const actions = await screen.findByRole('group', {
+      name: 'Senior Engineer designation actions',
+    });
+    await user.click(within(actions).getByRole('button', { name: 'Delete' }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }));
+    expect(patch).not.toHaveBeenCalled();
+    expect(actions).toBeVisible();
+  });
+
+  it('shows malformed list errors and allows retry', async () => {
+    const user = userEvent.setup();
+    setupPost();
+    apiClient.get.mockResolvedValueOnce({ data: {} });
+    renderPage();
+    expect(await screen.findByText('Invalid designation list response.')).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByRole('button', { name: 'Senior Engineer' })).toBeVisible();
   });
 });
