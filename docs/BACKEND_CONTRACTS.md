@@ -145,6 +145,9 @@ confirmed that non-null logo and stamp values in the read response are base64-en
 The user requested sending all supported profile form fields on both create and update, including
 an empty `EstablishedDate` when blank. Existing logo and stamp files are omitted unless replaced;
 the form's Legal name has no supported request field.
+Organization profile navigation opens the selected organization's edit view. Switching the
+organization while on the profile immediately discards unsaved profile changes and loads the newly
+selected encrypted ID; the Add organization flow retains its separate creation entry.
 
 Evidence found in the existing UI reference:
 

@@ -1036,7 +1036,7 @@ export default function EntitiesPage() {
       <SetupProgress
         step={2}
         icon={<StructureIcon kind="Entity" />}
-        previous={{ label: 'Organization profile', to: '/core-settings/company-profile' }}
+        previous={{ label: 'Organization profile', to: '/core-settings/company-profile?edit=1' }}
         next={{ label: 'Departments', to: '/core-settings/departments' }}
       />
       <header className="core-page-heading">

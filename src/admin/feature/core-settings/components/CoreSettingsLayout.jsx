@@ -481,6 +481,18 @@ chevronIcon={<span className="core-chevron" />}
               onClick={() => {
                 selectOrganization(organization);
                 setOrganizationMenuOpen(false);
+                if (
+                  location.pathname === '/core-settings/company-profile' &&
+                  organization.RDHR0000IID !== selectedOrganization?.RDHR0000IID
+                ) {
+                  const search = new URLSearchParams(location.search);
+                  search.set('edit', '1');
+                  navigate({
+                    pathname: location.pathname,
+                    search: `?${search.toString()}`,
+                    hash: location.hash,
+                  });
+                }
               }}
             >
               {/* Organization Logo */}
@@ -581,7 +593,11 @@ chevronIcon={<span className="core-chevron" />}
               ) : (
                 <Link
                   key={item.label}
-                  to={item.to}
+                  to={
+                    item.match === 'company-profile'
+                      ? `${item.to}?edit=1`
+                      : item.to
+                  }
                   className={active ? 'is-active' : undefined}
                   aria-current={active ? 'page' : undefined}
                 >

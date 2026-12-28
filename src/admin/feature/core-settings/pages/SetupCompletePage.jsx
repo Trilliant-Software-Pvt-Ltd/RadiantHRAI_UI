@@ -23,7 +23,7 @@ const completedSteps = [
   {
     title: 'Company profile',
     detail: 'Northwind Logistics · GSTIN verified',
-    route: '/core-settings/company-profile',
+    route: '/core-settings/company-profile?edit=1',
   },
   {
     title: 'Entities and sub-entities',
