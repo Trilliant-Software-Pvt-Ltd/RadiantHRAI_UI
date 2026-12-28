@@ -50,6 +50,56 @@ afterEach(() => {
 });
 
 describe('Grade list binding', () => {
+  it('shows designation counts and preserves zero and missing counts', async () => {
+    const records = [
+      { ...grades[0], DesignationCount: '2' },
+      { ...grades[1], DesignationCount: '0' },
+      {
+        ...grades[0],
+        RDHR0000XVIIID_Encrypted: 'third',
+        RDHR0000XVIIName: 'Lead',
+        DesignationCount: '1',
+      },
+      {
+        ...grades[1],
+        RDHR0000XVIIID_Encrypted: 'fourth',
+        RDHR0000XVIIName: 'Trainee',
+        DesignationCount: null,
+      },
+    ];
+    vi.spyOn(apiClient, 'get').mockResolvedValue({ data: records });
+    renderPage();
+    const list = screen.getByRole('region', { name: 'Grades' });
+    const senior = await within(list).findByText('Senior');
+    expect(
+      within(senior.closest('.core-grade-list__item')).getByText('2 designations'),
+    ).toBeVisible();
+    expect(
+      within(within(list).getByText('Junior').closest('.core-grade-list__item')).getByText(
+        '0 designations',
+      ),
+    ).toBeVisible();
+    expect(
+      within(within(list).getByText('Lead').closest('.core-grade-list__item')).getByText(
+        '1 designation',
+      ),
+    ).toBeVisible();
+    expect(
+      within(within(list).getByText('Trainee').closest('.core-grade-list__item')).getByText(
+        'Designation count unavailable',
+      ),
+    ).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Delete grade Senior' })).toBeEnabled();
+  });
+
+  it('reports an invalid designation count as a list response error', async () => {
+    vi.spyOn(apiClient, 'get').mockResolvedValue({
+      data: [{ ...grades[0], DesignationCount: '-1' }],
+    });
+    renderPage();
+    expect(await screen.findByRole('alert')).toHaveTextContent('Invalid grade list response.');
+  });
+
   it('displays and searches the API grades with delete available', async () => {
     const user = userEvent.setup();
     const get = vi.spyOn(apiClient, 'get').mockResolvedValue({ data: grades });

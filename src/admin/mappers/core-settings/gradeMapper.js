@@ -2,6 +2,7 @@ export function mapGrades(data) {
   if (!Array.isArray(data)) throw new Error('Invalid grade list response.');
   const ids = new Set();
   return data.map((record) => {
+    const rawCount = record?.DesignationCount;
     if (
       !record ||
       typeof record.RDHR0000XVIIID_Encrypted !== 'string' ||
@@ -9,7 +10,11 @@ export function mapGrades(data) {
       ids.has(record.RDHR0000XVIIID_Encrypted) ||
       typeof record.RDHR0000XVIIName !== 'string' ||
       !record.RDHR0000XVIIName.trim() ||
-      typeof record.RDHR0000XVIIDescription !== 'string'
+      typeof record.RDHR0000XVIIDescription !== 'string' ||
+      (rawCount != null &&
+        (typeof rawCount !== 'string' ||
+          !/^\d+$/.test(rawCount) ||
+          !Number.isSafeInteger(Number(rawCount))))
     ) {
       throw new Error('Invalid grade list response.');
     }
@@ -19,6 +24,7 @@ export function mapGrades(data) {
       id: record.RDHR0000XVIIID_Encrypted,
       name: record.RDHR0000XVIIName,
       description: record.RDHR0000XVIIDescription,
+      designationCount: rawCount == null ? null : Number(rawCount),
     };
   });
 }
