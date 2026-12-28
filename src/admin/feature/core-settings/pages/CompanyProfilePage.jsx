@@ -215,19 +215,28 @@ function CompanyProfileForm({ editProfile, selectedOrganization }) {
   });
 
   const profileValues = useWatch({ control });
-  const completedSections = isLockedProfile
-    ? [
-        ['organizationName', 'shortName', 'legalName', 'industry'].every(
-          (field) => profileValues[field],
-        ),
-        Boolean(profileValues.phone && profileValues.email),
-        ['addressLine1', 'postalCode', 'city', 'state', 'country'].every(
-          (field) => profileValues[field],
-        ),
-        Boolean(profileValues.gstNumber && profileValues.pan),
-        Boolean(profileValues.logo || profileValues.stamp),
-      ]
-    : [];
+  const hasValue = (field) =>
+    typeof profileValues[field] === 'string' && profileValues[field].trim().length > 0;
+  const completedSections = [
+    ['organizationName', 'shortName', 'industry', ...(isLockedProfile ? ['legalName'] : [])].every(
+      hasValue,
+    ),
+    isLockedProfile
+      ? ['phone', 'email'].every(hasValue)
+      : ['phone', 'email', 'website'].some(hasValue),
+    ['addressLine1', 'postalCode', 'city', 'state', 'country'].every(hasValue),
+    isLockedProfile
+      ? ['gstNumber', 'pan'].every(hasValue)
+      : ['gstNumber', 'pan', 'cin', 'tan'].some(hasValue),
+    Boolean(
+      profileValues.logo ||
+      profileValues.stamp ||
+      savedBranding.logo ||
+      savedBranding.stamp ||
+      editProfile?.logoPreview ||
+      editProfile?.stampPreview,
+    ),
+  ];
   const errorFields = (isLockedProfile || isEditing) && isSubmitted ? Object.keys(errors) : [];
   const dirtyCount = Object.keys(dirtyFields).length;
   const firstError = errorFields[0];
@@ -392,17 +401,9 @@ function CompanyProfileForm({ editProfile, selectedOrganization }) {
             >
               <span
                 aria-hidden="true"
-                className={
-                  (isLockedProfile ? completedSections[index] : index < 4)
-                    ? 'is-complete'
-                    : undefined
-                }
+                className={completedSections[index] ? 'is-complete' : undefined}
               >
-                {(isLockedProfile ? completedSections[index] : index < 4)
-                  ? '✓'
-                  : isLockedProfile
-                    ? ''
-                    : index + 1}
+                {completedSections[index] ? '✓' : isLockedProfile ? '' : index + 1}
               </span>
               {section}
             </a>

@@ -45,3 +45,42 @@ for (const viewport of [
     expect(await menu.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
   });
 }
+
+test('organization menu contains large logos and long names within each row', async ({ page }) => {
+  const image = `data:image/svg+xml,${encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="300"><rect width="600" height="300" fill="red"/></svg>',
+  )}`;
+  await page.setContent(`
+    <div style="position: relative; height: 58px">
+      <div class="core-org-menu" role="menu" aria-label="Organizations">
+        <button role="menuitem">
+          <span class="core-organization-mark"><img src="${image}" alt="First logo"></span>
+          <span><strong>FirstOrganizationWithAVeryLongUnbrokenNameThatMustStayInsideTheMenu</strong><small>Current organization</small></span>
+        </button>
+        <button role="menuitem">
+          <span class="core-organization-mark"><img src="${image}" alt="Second logo"></span>
+          <span><strong>Second organization</strong></span>
+        </button>
+      </div>
+    </div>
+  `);
+  await page.addStyleTag({
+    path: resolve('src', 'admin', 'feature', 'core-settings', 'components', 'core-settings.css'),
+  });
+
+  const menu = page.getByRole('menu', { name: 'Organizations' });
+  const rows = menu.getByRole('menuitem');
+  const logo = page.getByRole('img', { name: 'First logo' });
+  await expect(logo).toHaveJSProperty('naturalWidth', 600);
+  const [logoBox, firstRowBox, secondRowBox] = await Promise.all([
+    logo.boundingBox(),
+    rows.nth(0).boundingBox(),
+    rows.nth(1).boundingBox(),
+  ]);
+  expect(logoBox.width).toBe(18);
+  expect(logoBox.height).toBe(18);
+  expect(logoBox.y).toBeGreaterThanOrEqual(firstRowBox.y);
+  expect(logoBox.y + logoBox.height).toBeLessThanOrEqual(firstRowBox.y + firstRowBox.height);
+  expect(firstRowBox.y + firstRowBox.height).toBeLessThanOrEqual(secondRowBox.y);
+  expect(await menu.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+});
