@@ -1,8 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   getAllDepartments,
+  getDepartmentById,
   getDepartmentEntities,
   saveDepartment,
+  deleteDepartment,
 } from '@/admin/services/core-settings/departmentApi';
 import { tenantQueryKey } from '@/core/tenant/queryKeys';
 import { getSessionAuditFields } from '@/core/auth/sessionProfile';
@@ -29,10 +31,36 @@ export function storeSelectedDepartment(department) {
   }
 }
 
+export function clearStoredDepartment(encryptedId) {
+  try {
+    const key = JSON.stringify(tenantQueryKey('selected-department'));
+    const stored = window.localStorage.getItem(key);
+    if (stored && JSON.parse(stored)?.RDHR0000XIID_Encrypted === encryptedId) {
+      window.localStorage.removeItem(key);
+    }
+  } catch {
+    logApplicationError({
+      code: 'DEPARTMENT_SELECTION_STORAGE_FAILED',
+      operation: 'clearStoredDepartment',
+    });
+    throw new Error('The saved department selection could not be cleared.');
+  }
+}
+
 export function useDepartmentList() {
   return useQuery({
     queryKey: tenantQueryKey('departments'),
     queryFn: ({ signal }) => getAllDepartments({ signal }),
+    retry: false,
+  });
+}
+
+export function useDepartmentDetail(encryptedId) {
+  return useQuery({
+    queryKey: tenantQueryKey('department-detail', [encryptedId]),
+    queryFn: ({ signal }) => getDepartmentById(encryptedId, { signal }),
+    enabled: Boolean(encryptedId),
+    staleTime: 0,
     retry: false,
   });
 }
@@ -48,6 +76,7 @@ export function useDepartmentEntities() {
 export function useSaveDepartment() {
   const client = useQueryClient();
   const queryKey = tenantQueryKey('departments');
+  const detailKey = tenantQueryKey('department-detail');
   return useMutation({
     mutationKey: tenantQueryKey('save-department'),
     mutationFn: (request) =>
@@ -56,6 +85,36 @@ export function useSaveDepartment() {
         audit: getSessionAuditFields(useAuthStore.getState().user),
       }),
     retry: false,
-    onSuccess: () => client.invalidateQueries({ queryKey }),
+    onSuccess: (_, request) =>
+      Promise.all([
+        client.invalidateQueries({ queryKey }),
+        ...(request.encryptedId
+          ? [client.invalidateQueries({ queryKey: [...detailKey, request.encryptedId] })]
+          : []),
+      ]),
+  });
+}
+
+export function useDeleteDepartment() {
+  const client = useQueryClient();
+  const queryKey = tenantQueryKey('departments');
+  const detailKey = tenantQueryKey('department-detail');
+  const dropdownKey = tenantQueryKey('designation-dropdown', ['Department']);
+  return useMutation({
+    mutationKey: tenantQueryKey('delete-department'),
+    mutationFn: deleteDepartment,
+    retry: false,
+    onSuccess: (_, encryptedId) =>
+      Promise.all([
+        client.invalidateQueries({ queryKey }),
+        client.invalidateQueries({
+          queryKey: [...detailKey, encryptedId],
+          exact: true,
+          refetchType: 'none',
+        }),
+        client.invalidateQueries({
+          queryKey: dropdownKey,
+        }),
+      ]),
   });
 }

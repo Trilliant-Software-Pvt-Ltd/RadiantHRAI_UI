@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Icon } from '@iconify/react';
@@ -19,9 +19,12 @@ import { SetupProgress } from '@/admin/feature/core-settings/components/SetupPro
 import { PencilIcon } from '@/admin/feature/core-settings/components/PencilIcon';
 import {
   useDepartmentList,
+  useDepartmentDetail,
   useDepartmentEntities,
   useSaveDepartment,
+  useDeleteDepartment,
   storeSelectedDepartment,
+  clearStoredDepartment,
 } from '@/admin/feature/core-settings/hooks/useDepartmentList';
 import { departmentSaveSchema } from '@/admin/validations/core-settings/schemas';
 
@@ -33,7 +36,7 @@ function DepartmentEditor({ department, isNew, notice, onCancel, entities, savin
     control,
     handleSubmit,
     reset,
-    formState: { errors },
+    formState: { errors, isDirty },
   } = useForm({
     resolver: zodResolver(departmentSaveSchema),
     defaultValues: {
@@ -44,6 +47,25 @@ function DepartmentEditor({ department, isNew, notice, onCancel, entities, savin
       costCenter: department.costCenter ?? '',
     },
   });
+  useEffect(() => {
+    if (isNew || isDirty) return;
+    reset({
+      name: department.name,
+      code: department.code,
+      headId: department.headId == null ? '' : String(department.headId),
+      entityId: department.entityId == null ? '' : String(department.entityId),
+      costCenter: department.costCenter ?? '',
+    });
+  }, [
+    isNew,
+    isDirty,
+    reset,
+    department.name,
+    department.code,
+    department.headId,
+    department.entityId,
+    department.costCenter,
+  ]);
   const onSubmit = handleSubmit((values) => {
     if (saving) return;
     onSave(
@@ -176,8 +198,11 @@ export default function DepartmentsPage() {
   const { data, isLoading, isError, error, refetch } = useDepartmentList();
   const entities = useDepartmentEntities();
   const save = useSaveDepartment();
+  const remove = useDeleteDepartment();
+  const isBusy = save.isPending || remove.isPending;
   const departments = isError ? emptyDepartments : (data ?? emptyDepartments);
   const [selectedId, setSelectedId] = useState(null);
+  const [editingDepartmentId, setEditingDepartmentId] = useState(null);
   const [creating, setCreating] = useState(false);
   const [query, setQuery] = useState('');
   const [notice, setNotice] = useState('');
@@ -185,7 +210,8 @@ export default function DepartmentsPage() {
   const [focusSubDepartmentId, setFocusSubDepartmentId] = useState(null);
   const [deletingDepartment, setDeletingDepartment] = useState(null);
   const clearSubDepartmentFocus = useCallback(() => setFocusSubDepartmentId(null), []);
-  const selected = departments.find((department) => department.id === selectedId) ?? departments[0];
+  const selected = departments.find((department) => department.id === selectedId);
+  const detail = useDepartmentDetail(selected?.id);
   const unassignedCount = departments.filter((department) => department.headId == null).length;
   const filtered = useMemo(
     () =>
@@ -195,8 +221,12 @@ export default function DepartmentsPage() {
     [departments, query],
   );
   function selectDepartment(department, focusSubDepartment = false) {
+    if (department.id === selected?.id) detail.refetch();
     setCreating(false);
     setSelectedId(department.id);
+    setEditingDepartmentId((current) =>
+      focusSubDepartment ? (department.id === selected?.id ? current : null) : department.id,
+    );
     setNotice('');
     setFocusSubDepartmentId(focusSubDepartment ? department.id : null);
     try {
@@ -210,16 +240,29 @@ export default function DepartmentsPage() {
     }
   }
   function confirmDeleteDepartment() {
-    if (!deletingDepartment) return;
-    setDeletingDepartment(null);
-    showToast({
-      type: 'warning',
-      title: 'Department not deleted',
-      description: 'Department deletion is not connected. No changes were made.',
+    if (!deletingDepartment || isBusy) return;
+    const { id } = deletingDepartment;
+    remove.mutate(id, {
+      onSuccess: () => {
+        setSelectedId((current) => (current === id ? null : current));
+        setEditingDepartmentId((current) => (current === id ? null : current));
+        setFocusSubDepartmentId((current) => (current === id ? null : current));
+        setDeletingDepartment(null);
+        showToast({ type: 'success', title: 'Department deleted' });
+        try {
+          clearStoredDepartment(id);
+        } catch (storageError) {
+          showToast({
+            type: 'error',
+            title: 'Department selection not cleared',
+            description: storageError.message,
+          });
+        }
+      },
     });
   }
   function onSave(request, onSuccess) {
-    if (save.isPending) return;
+    if (isBusy) return;
     const { encryptedId } = request;
     save.mutate(request, {
       onSuccess: () => {
@@ -265,7 +308,7 @@ export default function DepartmentsPage() {
               Import
             </Button>
             <Button
-              disabled={save.isPending}
+              disabled={isBusy}
               onClick={() => {
                 setCreating(true);
                 setNotice('');
@@ -305,13 +348,7 @@ export default function DepartmentsPage() {
                 className={`core-department-row${selected?.id === department.id ? ' is-selected' : ''}`}
                 key={department.id}
               >
-                <button
-                  disabled={save.isPending}
-                  className="core-list-choice"
-                  type="button"
-                  aria-pressed={selected?.id === department.id}
-                  onClick={() => selectDepartment(department)}
-                >
+                <div className="core-list-choice">
                   <span>
                     <strong>{department.name}</strong>
                     <small>
@@ -322,7 +359,7 @@ export default function DepartmentsPage() {
                   {department.headId == null ? (
                     <StatusChip variant="warning">No head</StatusChip>
                   ) : null}
-                </button>
+                </div>
                 <div
                   className="core-department-row__actions"
                   role="group"
@@ -334,7 +371,7 @@ export default function DepartmentsPage() {
                     className="core-department-row__action"
                     aria-label="Edit department"
                     title="Edit department"
-                    disabled={save.isPending}
+                    disabled={isBusy}
                     onClick={() => selectDepartment(department)}
                   >
                     <PencilIcon />
@@ -345,7 +382,7 @@ export default function DepartmentsPage() {
                     className="core-department-row__action"
                     aria-label="Add sub-department"
                     title="Add sub-department"
-                    disabled={save.isPending}
+                    disabled={isBusy}
                     onClick={() => selectDepartment(department, true)}
                   >
                     <Icon icon={plus} aria-hidden="true" />
@@ -356,8 +393,11 @@ export default function DepartmentsPage() {
                     className="core-department-row__action core-department-row__action--delete"
                     aria-label="Delete department"
                     title="Delete department"
-                    disabled={save.isPending}
-                    onClick={() => setDeletingDepartment(department)}
+                    disabled={isBusy}
+                    onClick={() => {
+                      remove.reset();
+                      setDeletingDepartment(department);
+                    }}
                   >
                     <Icon icon={trash2} aria-hidden="true" />
                   </Button>
@@ -391,20 +431,42 @@ export default function DepartmentsPage() {
               }
             />
           ) : null}
-          {selected ? (
+          {!selected && !isLoading && !isError && departments.length ? (
+            <p className="core-empty-message">
+              Select a department&apos;s edit icon to view details.
+            </p>
+          ) : null}
+          {selected && detail.isLoading ? (
+            <p className="core-empty-message" role="status">
+              Loading department details...
+            </p>
+          ) : null}
+          {selected && detail.isError ? (
+            <div>
+              <p className="core-inline-notice" role="alert">
+                {detail.error.message}
+              </p>
+              <Button variant="secondary" onClick={() => detail.refetch()}>
+                Retry department details
+              </Button>
+            </div>
+          ) : null}
+          {selected && detail.data ? (
             <>
-              <DepartmentEditor
-                key={selected.id}
-                department={selected}
-                isNew={false}
-                notice={creating ? '' : notice}
-                entities={entities}
-                saving={save.isPending}
-                onSave={onSave}
-              />
+              {editingDepartmentId === selected.id ? (
+                <DepartmentEditor
+                  key={selected.id}
+                  department={{ ...detail.data, entityId: selected.entityId }}
+                  isNew={false}
+                  notice={creating ? '' : notice}
+                  entities={entities}
+                  saving={isBusy}
+                  onSave={onSave}
+                />
+              ) : null}
               <SubDepartmentsPanel
                 key={`${selected.id}-subdepartments`}
-                department={selected}
+                department={detail.data}
                 focusAdd={focusSubDepartmentId === selected.id}
                 onAddFocused={clearSubDepartmentFocus}
               />
@@ -428,7 +490,7 @@ export default function DepartmentsPage() {
             isNew
             notice={notice}
             entities={entities}
-            saving={save.isPending}
+            saving={isBusy}
             onSave={onSave}
             onCancel={() => {
               setCreating(false);
@@ -440,11 +502,25 @@ export default function DepartmentsPage() {
       <ConfirmationDialog
         open={Boolean(deletingDepartment)}
         title={`Delete ${deletingDepartment?.name ?? 'department'}?`}
-        description="Are you sure? Linked sub-departments and people may be affected."
+        description={
+          <>
+            Are you sure? Linked sub-departments and people may be affected.
+            {remove.isError ? (
+              <span className="core-inline-notice" role="alert">
+                {' '}
+                {remove.error.message}
+              </span>
+            ) : null}
+          </>
+        }
         confirmText="Yes, delete"
         confirmVariant="danger"
         onConfirm={confirmDeleteDepartment}
-        onCancel={() => setDeletingDepartment(null)}
+        onCancel={() => {
+          setDeletingDepartment(null);
+          remove.reset();
+        }}
+        busy={remove.isPending}
       />
     </section>
   );

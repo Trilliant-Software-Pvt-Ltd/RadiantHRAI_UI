@@ -76,47 +76,47 @@ export function GradesSection({ grades, onSave }) {
     },
   ];
 
-  return (
-    <section className="core-panel core-grades">
-      <header className="core-panel__header">
-        <div>
-          <h2>Grades</h2>
-          <p>Levels that designations are grouped under. Changes are temporary preview only.</p>
-        </div>
-        <StatusChip>{grades.length} grades</StatusChip>
-      </header>
-      <div className="core-grades__content">
-        <DataTable columns={columns} rows={grades} rowKey="id" caption="Preview grades" />
-        <form className="core-grades__form" onSubmit={saveGrade} noValidate>
-          <h3>{editingId ? 'Edit grade' : 'Add grade'}</h3>
-          <div className="core-grades__fields">
-            <TextInput
-              {...register('name')}
-              label="Grade name"
-              placeholder="e.g. L1 · Trainee"
-              hint="Short and unique, e.g. L1 or Band A."
-              required
-              error={errors.name?.message}
-            />
-            <TextInput
-              {...register('description')}
-              label="Description"
-              placeholder="e.g. New joiners in their first year"
-              hint="What sets this grade apart."
-              required
-              error={errors.description?.message}
-            />
-          </div>
-          <div className="core-form-footer">
-            <Button variant="secondary" size="small" onClick={clearForm}>
-              Clear
-            </Button>
-            <Button type="submit" size="small">
-              Save grade
-            </Button>
-          </div>
-        </form>
-      </div>
-    </section>
-  );
+  // return (
+  //   <section className="core-panel core-grades">
+  //     <header className="core-panel__header">
+  //       <div>
+  //         <h2>Grades</h2>
+  //         <p>Levels that designations are grouped under. Changes are temporary preview only.</p>
+  //       </div>
+  //       <StatusChip>{grades.length} grades</StatusChip>
+  //     </header>
+  //     <div className="core-grades__content">
+  //       <DataTable columns={columns} rows={grades} rowKey="id" caption="Preview grades" />
+  //       <form className="core-grades__form" onSubmit={saveGrade} noValidate>
+  //         <h3>{editingId ? 'Edit grade' : 'Add grade'}</h3>
+  //         <div className="core-grades__fields">
+  //           <TextInput
+  //             {...register('name')}
+  //             label="Grade name"
+  //             placeholder="e.g. L1 · Trainee"
+  //             hint="Short and unique, e.g. L1 or Band A."
+  //             required
+  //             error={errors.name?.message}
+  //           />
+  //           <TextInput
+  //             {...register('description')}
+  //             label="Description"
+  //             placeholder="e.g. New joiners in their first year"
+  //             hint="What sets this grade apart."
+  //             required
+  //             error={errors.description?.message}
+  //           />
+  //         </div>
+  //         <div className="core-form-footer">
+  //           <Button variant="secondary" size="small" onClick={clearForm}>
+  //             Clear
+  //           </Button>
+  //           <Button type="submit" size="small">
+  //             Save grade
+  //           </Button>
+  //         </div>
+  //       </form>
+  //     </div>
+  //   </section>
+  // );
 }

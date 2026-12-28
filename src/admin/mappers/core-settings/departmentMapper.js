@@ -35,6 +35,53 @@ export function mapDepartments(data) {
   });
 }
 
+export function mapDepartmentDetail(record, encryptedId) {
+  const rawId = record?.RDHR0000XIID;
+  const numericId = typeof rawId === 'string' && /^\d+$/.test(rawId) ? Number(rawId) : rawId;
+  if (
+    !record ||
+    record.RDHR0000XIID_Encrypted !== encryptedId ||
+    !Number.isSafeInteger(numericId) ||
+    numericId <= 0 ||
+    typeof record.RDHR0000XIName !== 'string' ||
+    !record.RDHR0000XIName.trim() ||
+    (record.IsDeactivated != null && typeof record.IsDeactivated !== 'boolean') ||
+    (record.DepartmentCode != null && typeof record.DepartmentCode !== 'string') ||
+    (record.CostCenter != null && typeof record.CostCenter !== 'string') ||
+    (record.HeadOfDepartment != null &&
+      (typeof record.HeadOfDepartment !== 'number' || !Number.isFinite(record.HeadOfDepartment))) ||
+    !Array.isArray(record.SubDepartments)
+  ) {
+    throw new Error('Invalid department details response.');
+  }
+  const ids = new Set();
+  const subDepartments = record.SubDepartments.map((subDepartment) => {
+    const id = subDepartment?.RDHR0000XVID_Encrypted;
+    if (
+      typeof id !== 'string' ||
+      !id.trim() ||
+      ids.has(id) ||
+      typeof subDepartment.RDHR0000XVName !== 'string' ||
+      !subDepartment.RDHR0000XVName.trim() ||
+      subDepartment.RDHR0000XIId !== numericId
+    ) {
+      throw new Error('Invalid department details response.');
+    }
+    ids.add(id);
+    return { id, name: subDepartment.RDHR0000XVName, people: 0 };
+  });
+  return {
+    id: encryptedId,
+    numericId,
+    name: record.RDHR0000XIName,
+    code: record.DepartmentCode ?? '',
+    costCenter: record.CostCenter ?? '',
+    headId: record.HeadOfDepartment ?? null,
+    deactivated: record.IsDeactivated ?? null,
+    subDepartments,
+  };
+}
+
 export function mapDepartmentEntities(data) {
   if (!Array.isArray(data)) throw new Error('Invalid entity dropdown response.');
   const ids = new Set();

@@ -917,6 +917,212 @@ async function openGradesList(page) {
   await page.getByRole('link', { name: 'Grades', exact: true }).click();
 }
 
+test('loads department details, edits sub-departments and deletes a department', async ({
+  page,
+}) => {
+  const headers = {
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Methods': 'GET, POST, PATCH, OPTIONS',
+    'Access-Control-Allow-Headers': 'authorization,x-correlation-id,content-type',
+  };
+  const records = [
+    { RDHR0000XIID_Encrypted: 'dept-1', RDHR0000XIName: 'Engineering', IsDeactivated: false },
+    { RDHR0000XIID_Encrypted: 'dept-2', RDHR0000XIName: 'Operations', IsDeactivated: false },
+  ];
+  const subDepartments = [
+    {
+      RDHR0000XVID_Encrypted: 'sub-1',
+      RDHR0000XVName: 'Support',
+      RDHR0000XIId: 12,
+      IsDeactivated: true,
+    },
+  ];
+  await page.route('**/core-settings/Department/GetAllDepartment', (route) =>
+    route.fulfill(
+      route.request().method() === 'OPTIONS'
+        ? { status: 204, headers }
+        : { status: 200, headers, json: records },
+    ),
+  );
+  let deletedId;
+  await page.route('**/core-settings/Department/DeleteDepartment/*', (route) => {
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+    expect(route.request().method()).toBe('PATCH');
+    deletedId = route.request().url().split('/').pop();
+    const index = records.findIndex((item) => item.RDHR0000XIID_Encrypted === deletedId);
+    if (index >= 0) records.splice(index, 1);
+    return route.fulfill({
+      status: 200,
+      headers,
+      json: { Message: 'Record deleted successfully', Icon: 'success' },
+    });
+  });
+  await page.route('**/core-settings/Entity/GetAllEntity', (route) =>
+    route.fulfill(
+      route.request().method() === 'OPTIONS'
+        ? { status: 204, headers }
+        : { status: 200, headers, json: [] },
+    ),
+  );
+  await page.route('**/core-settings/Department/GetDepartmentByID/*', (route) => {
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+    const id = route.request().url().split('/').pop();
+    const record = records.find((item) => item.RDHR0000XIID_Encrypted === id);
+    return route.fulfill({
+      status: 200,
+      headers,
+      json: {
+        ...record,
+        RDHR0000XIID: id === 'dept-1' ? '9' : '12',
+        SubDepartments: id === 'dept-1' ? [] : subDepartments,
+      },
+    });
+  });
+  await page.route('**/core-settings/SubDepartment/GetSubDepartmentByID/*', (route) => {
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+    const id = route.request().url().split('/').pop();
+    return route.fulfill({
+      status: 200,
+      headers,
+      json: subDepartments.find((item) => item.RDHR0000XVID_Encrypted === id),
+    });
+  });
+  let saved;
+  await page.route('**/core-settings/SubDepartment/CreateSubDepartment', (route) => {
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+    saved = route.request().postDataJSON();
+    if (saved.RDHR0000XVID_Encrypted) {
+      const sub = subDepartments.find(
+        (item) => item.RDHR0000XVID_Encrypted === saved.RDHR0000XVID_Encrypted,
+      );
+      sub.RDHR0000XVName = saved.RDHR0000XVName;
+    } else {
+      subDepartments.push({
+        RDHR0000XVID_Encrypted: 'sub-2',
+        RDHR0000XVName: saved.RDHR0000XVName,
+        RDHR0000XIId: saved.RDHR0000XIId,
+      });
+    }
+    return route.fulfill({
+      status: 200,
+      headers,
+      json: { Message: 'Record created successfully', Icon: 'success' },
+    });
+  });
+  await openGradesList(page);
+  await page.getByRole('link', { name: /^Departments/ }).click();
+  await expect(page.getByRole('textbox', { name: 'Department name', exact: true })).toHaveCount(0);
+  await page.getByText('Engineering', { exact: true }).click();
+  await expect(page.getByRole('textbox', { name: 'Department name', exact: true })).toHaveCount(0);
+  await page
+    .getByRole('group', { name: 'Engineering actions' })
+    .getByRole('button', { name: 'Edit department' })
+    .click();
+  await expect(page.getByRole('textbox', { name: 'Department name', exact: true })).toHaveValue(
+    'Engineering',
+  );
+  await page.locator('.core-catalog-list').getByText('Operations', { exact: true }).hover();
+  await page
+    .getByRole('group', { name: 'Operations actions' })
+    .getByRole('button', { name: 'Edit department' })
+    .click();
+  await expect(page.getByRole('textbox', { name: 'Department name', exact: true })).toHaveValue(
+    'Operations',
+  );
+  await expect(page.getByRole('cell', { name: 'Support', exact: true })).toBeVisible();
+  await page.getByRole('textbox', { name: 'New sub-department name' }).fill('Facilities');
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(page.getByText('Sub-department created')).toBeVisible();
+  await expect(page.getByRole('cell', { name: 'Facilities', exact: true })).toBeVisible();
+  expect(saved).toMatchObject({ RDHR0000XVName: 'Facilities', RDHR0000XIId: 12 });
+  await page.getByRole('button', { name: 'Edit sub-department Support' }).click();
+  await expect(page.getByRole('textbox', { name: 'Edit sub-department name' })).toHaveValue(
+    'Support',
+  );
+  await page.getByRole('textbox', { name: 'Edit sub-department name' }).fill('Customer support');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByText('Sub-department updated')).toBeVisible();
+  await expect(page.getByRole('cell', { name: 'Customer support', exact: true })).toBeVisible();
+  expect(saved).toMatchObject({
+    RDHR0000XVID_Encrypted: 'sub-1',
+    RDHR0000XVName: 'Customer support',
+    RDHR0000XIId: 12,
+    IsDeactivated: true,
+  });
+  const table = page.getByRole('table', { name: 'Sub-departments' });
+  await expect(table.getByRole('columnheader', { name: 'Head' })).toHaveCount(0);
+  await expect(table.getByRole('columnheader', { name: 'Status' })).toHaveCount(0);
+  await page.locator('.core-catalog-list').getByText('Operations', { exact: true }).hover();
+  await page
+    .getByRole('group', { name: 'Operations actions' })
+    .getByRole('button', { name: 'Delete department' })
+    .click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Yes, delete' }).click();
+  await expect(page.getByText('Department deleted')).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Operations actions' })).toHaveCount(0);
+  await expect(page.getByRole('textbox', { name: 'Department name', exact: true })).toHaveCount(0);
+  expect(deletedId).toBe('dept-2');
+});
+
+test('creates a designation with live department and grade options', async ({ page }) => {
+  const headers = {
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    'Access-Control-Allow-Headers': 'authorization,x-correlation-id,content-type',
+  };
+  await page.route('**/payroll/Dropdown/GetDropdowns', (route) => {
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+    const name = route.request().postDataJSON().Names[0];
+    return route.fulfill({
+      status: 200,
+      headers,
+      json: {
+        Success: true,
+        Data: { [name]: [{ Id: name === 'Department' ? 8 : 5, Name: `${name} option` }] },
+      },
+    });
+  });
+  let saved;
+  await page.route('**/core-settings/Designation/CreateDesignation', (route) => {
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+    saved = route.request().postDataJSON();
+    return route.fulfill({
+      status: 200,
+      headers,
+      json: { Message: 'Record created successfully', Icon: 'success' },
+    });
+  });
+  await openGradesList(page);
+  await page.getByRole('link', { name: 'Designations', exact: true }).click();
+  await page.getByRole('combobox', { name: 'Department', exact: true }).click();
+  await page.getByRole('option', { name: 'Department option' }).click();
+  await page.getByRole('combobox', { name: 'Level (grade)', exact: true }).click();
+  await page.getByRole('option', { name: 'Grade option' }).click();
+  await page.getByRole('button', { name: '＋ Add designation' }).click();
+  const drawer = page.getByRole('dialog', { name: 'Add designation' });
+  await drawer.getByLabel('Designation name').fill('Engineer');
+  await drawer.getByLabel('Designation code').fill('ENG');
+  await drawer.getByRole('combobox', { name: /^Department/ }).click();
+  await drawer.getByRole('option', { name: 'Department option' }).click();
+  await drawer.getByRole('combobox', { name: /^Level \(grade\)/ }).click();
+  await drawer.getByRole('option', { name: 'Grade option' }).click();
+  await drawer.getByLabel('Salary range (CTC per year) minimum').fill('100000');
+  await drawer.getByLabel('Salary range (CTC per year) maximum').fill('200000');
+  await drawer.getByRole('switch', { name: 'Enable eligibility criteria' }).locator('..').click();
+  await drawer.getByRole('button', { name: 'Save designation' }).click();
+  await expect(page.getByText('Designation created')).toBeVisible();
+  expect(saved).toMatchObject({
+    RDHR0000XIIID_Encrypted: null,
+    RDHR0000XIIName: 'Engineer',
+    RDHR0000XIID: 8,
+    RDHR0000XVIIID: 5,
+    MinSalaryRange: 100000,
+    MaxSalaryRange: 200000,
+    RecruitmentApplicable: false,
+    MinimumAge: null,
+  });
+});
+
 test('reveals grade actions on hover and keyboard focus', async ({ page }) => {
   await openGradesList(page);
   const row = page.locator('.core-grade-list__item').filter({ hasText: 'L5 · Lead' });

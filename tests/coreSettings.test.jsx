@@ -11,6 +11,7 @@ import userEvent from '@testing-library/user-event';
 import { Link, MemoryRouter, Outlet, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { QueryClientProvider } from '@tanstack/react-query';
+import { useState } from 'react';
 import { createQueryClient } from '@/core/api/queryClient';
 import { apiClient } from '@/core/api/apiClient';
 import CountriesStatesPage from '@/admin/feature/core-settings/pages/CountriesAndState';
@@ -42,6 +43,15 @@ const savedStampBase64 =
 
 function render(ui) {
   return rtlRender(ui, { wrapper: ToastProvider });
+}
+
+function TestDesignationsPage() {
+  const [client] = useState(createQueryClient);
+  return (
+    <QueryClientProvider client={client}>
+      <DesignationsPage />
+    </QueryClientProvider>
+  );
 }
 
 async function selectIndustry(user, option) {
@@ -1502,7 +1512,7 @@ describe('Core Settings screens', () => {
     cleanup();
     render(
       <MemoryRouter>
-        <DesignationsPage />
+        <TestDesignationsPage />
       </MemoryRouter>,
     );
     expect(screen.getByRole('region', { name: 'Sample setup progress' })).toHaveTextContent(
@@ -1901,7 +1911,7 @@ describe('Core Settings screens', () => {
   it('opens the designation and country/state add panels', async () => {
     const { unmount } = render(
       <MemoryRouter>
-        <DesignationsPage />
+        <TestDesignationsPage />
       </MemoryRouter>,
     );
     expect(screen.getByText('Senior Software Engineer · used by 18 employees')).toBeVisible();
@@ -1951,7 +1961,7 @@ describe('Core Settings screens', () => {
     const user = userEvent.setup();
     render(
       <MemoryRouter>
-        <DesignationsPage />
+        <TestDesignationsPage />
       </MemoryRouter>,
     );
 
@@ -1974,8 +1984,8 @@ describe('Core Settings screens', () => {
     );
     await user.click(actions.getByRole('button', { name: 'Add' }));
     const drawer = screen.getByRole('dialog', { name: 'Add designation' });
-    expect(within(drawer).getByRole('combobox', { name: 'Level (grade)' })).toHaveTextContent(
-      'L4 · Senior',
+    expect(within(drawer).getByRole('combobox', { name: /^Level \(grade\)/ })).toHaveTextContent(
+      'Select...',
     );
     await user.click(within(drawer).getByRole('button', { name: 'Cancel' }));
 
@@ -1996,7 +2006,7 @@ describe('Core Settings screens', () => {
   it('formats currency range inputs with Indian digit separators', () => {
     render(
       <MemoryRouter>
-        <DesignationsPage />
+        <TestDesignationsPage />
       </MemoryRouter>,
     );
 
@@ -2013,11 +2023,20 @@ describe('Core Settings screens', () => {
     expect(referralBonus).toHaveValue('7,50,000');
   });
 
-  it('adds temporary grades to both designation selectors and resets them on remount', async () => {
+  it('keeps preview grades separate from dropdown options and resets them on remount', async () => {
     const user = userEvent.setup();
+    vi.spyOn(apiClient, 'post').mockImplementation((url, body) => {
+      const name = body.Names[0];
+      return Promise.resolve({
+        data: {
+          Success: true,
+          Data: { [name]: [{ Id: 1, Name: name === 'Grade' ? 'Backend grade' : 'Department' }] },
+        },
+      });
+    });
     const { unmount } = render(
       <MemoryRouter>
-        <DesignationsPage />
+        <TestDesignationsPage />
       </MemoryRouter>,
     );
     const grades = screen.getByRole('table', { name: 'Preview grades' });
@@ -2032,18 +2051,24 @@ describe('Core Settings screens', () => {
     expect(
       screen.getByText('Changes are temporary and are not saved to the server.'),
     ).toBeVisible();
-    await user.click(screen.getByRole('combobox', { name: 'Level (grade)' }));
-    expect(screen.getByRole('option', { name: 'L1 · Trainee' })).toBeVisible();
-    await user.click(screen.getByRole('option', { name: 'L1 · Trainee' }));
+    const mainGradeSelect = screen.getByRole('combobox', { name: 'Level (grade)' });
+    await waitFor(() => expect(mainGradeSelect).toBeEnabled());
+    await user.click(mainGradeSelect);
+    expect(screen.getByRole('option', { name: 'Backend grade' })).toBeVisible();
+    expect(screen.queryByRole('option', { name: 'L1 · Trainee' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('option', { name: 'Backend grade' }));
     await user.click(screen.getByRole('button', { name: /Add designation/ }));
     const drawer = screen.getByRole('dialog', { name: 'Add designation' });
-    await user.click(within(drawer).getByRole('combobox', { name: 'Level (grade)' }));
-    expect(within(drawer).getByRole('option', { name: 'L1 · Trainee' })).toBeVisible();
+    const gradeSelect = within(drawer).getByRole('combobox', { name: /^Level \(grade\)/ });
+    await waitFor(() => expect(gradeSelect).toBeEnabled());
+    await user.click(gradeSelect);
+    expect(within(drawer).getByRole('option', { name: 'Backend grade' })).toBeVisible();
+    expect(within(drawer).queryByRole('option', { name: 'L1 · Trainee' })).not.toBeInTheDocument();
     unmount();
 
     render(
       <MemoryRouter>
-        <DesignationsPage />
+        <TestDesignationsPage />
       </MemoryRouter>,
     );
     expect(screen.queryByText('L1 · Trainee')).not.toBeInTheDocument();
@@ -2053,7 +2078,7 @@ describe('Core Settings screens', () => {
     const user = userEvent.setup();
     render(
       <MemoryRouter>
-        <DesignationsPage />
+        <TestDesignationsPage />
       </MemoryRouter>,
     );
     await user.type(screen.getByRole('searchbox', { name: 'Search designations' }), 'Senior');
@@ -2074,12 +2099,6 @@ describe('Core Settings screens', () => {
     );
     await user.clear(screen.getByRole('searchbox', { name: 'Search designations' }));
     expect(screen.getAllByText('L5 · Principal')).toHaveLength(2);
-    await user.click(screen.getByRole('combobox', { name: 'Level (grade)' }));
-    expect(screen.getByRole('option', { name: 'L5 · Principal' })).toBeVisible();
-    await user.click(screen.getByRole('option', { name: 'L5 · Principal' }));
-    expect(screen.getByRole('combobox', { name: 'Level (grade)' })).toHaveTextContent(
-      'L5 · Principal',
-    );
     await user.click(screen.getByRole('button', { name: 'Edit grade L5 · Principal' }));
     await user.click(screen.getByRole('button', { name: 'Clear' }));
     expect(name).toHaveValue('');
@@ -2089,7 +2108,7 @@ describe('Core Settings screens', () => {
   it('shows salary range errors below the inputs and associates them with each field', async () => {
     render(
       <MemoryRouter>
-        <DesignationsPage />
+        <TestDesignationsPage />
       </MemoryRouter>,
     );
 
