@@ -31,6 +31,8 @@ const companies = [
   { id: 2, name: 'Empty Company', children: [] },
 ];
 
+const unitRecordState = vi.hoisted(() => ({ available: false }));
+
 vi.mock('@/admin/feature/core-settings/hooks/useOrganizationStructure', () => ({
   useOrganizationStructure: () => ({
     organizationUnits: companies,
@@ -42,9 +44,10 @@ vi.mock('@/admin/feature/core-settings/hooks/useOrganizationStructure', () => ({
 
 vi.mock('@/admin/feature/core-settings/hooks/useUnitRecord', () => ({
   useUnitRecord: (_organizationId, node) => ({
-    record: null,
+    record: node && unitRecordState.available ? node : null,
     loading: false,
-    error: node ? 'Details unavailable' : null,
+    error: node && !unitRecordState.available ? 'Details unavailable' : null,
+    getRecordForEdit: () => ({ ...node, active: true }),
     refresh: vi.fn(),
   }),
 }));
@@ -68,7 +71,10 @@ function renderPage() {
   return within(screen.getByRole('searchbox', { name: 'Search units' }).closest('aside'));
 }
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  unitRecordState.available = false;
+});
 
 describe('organization entity overview', () => {
   it('lists only the selected organization entities and opens their existing detail view', async () => {
@@ -93,6 +99,11 @@ describe('organization entity overview', () => {
     );
     expect(tree.getByRole('button', { name: 'Add sub-entity to First Entity' })).toBeVisible();
     expect(tree.getByRole('button', { name: 'Edit First Entity' })).toBeDisabled();
+    expect(
+      within(tree.getByRole('group', { name: 'First Entity actions' }))
+        .getAllByRole('button')
+        .map((button) => button.getAttribute('aria-label')),
+    ).toEqual(['Edit First Entity', 'Add sub-entity to First Entity', 'Delete First Entity']);
     await user.click(tree.getByRole('button', { name: 'Delete First Entity' }));
     const deleteDialog = screen.getByRole('dialog', { name: 'Delete First Entity?' });
     expect(
@@ -123,5 +134,76 @@ describe('organization entity overview', () => {
     expect(screen.getByText(/Save or discard your changes/)).toBeVisible();
     await user.click(screen.getByRole('button', { name: 'Discard changes' }));
     expect(screen.getByRole('region', { name: 'Entities in First Company' })).toBeVisible();
+  });
+
+  it('shows ordered child actions and reports unavailable operations without deleting', async () => {
+    const user = userEvent.setup();
+    const tree = renderPage();
+    const subActions = tree.getByRole('group', { name: 'First Sub-entity actions' });
+    expect(
+      within(subActions)
+        .getAllByRole('button')
+        .map((button) => button.getAttribute('aria-label')),
+    ).toEqual(['Edit First Sub-entity', 'Add cell to First Sub-entity', 'Delete First Sub-entity']);
+    expect(
+      within(subActions).getByRole('button', { name: 'Edit First Sub-entity' }),
+    ).toBeDisabled();
+    await user.click(within(subActions).getByRole('button', { name: 'Delete First Sub-entity' }));
+    let dialog = screen.getByRole('dialog', { name: 'Delete First Sub-entity?' });
+    expect(
+      within(dialog).getByText('Are you sure? 1 cell is linked to this sub-entity.'),
+    ).toBeVisible();
+    await user.click(within(dialog).getByRole('button', { name: 'Yes, delete' }));
+    expect(await screen.findByText('Sub-entity not deleted')).toBeVisible();
+    expect(tree.getByRole('button', { name: 'First Sub-entity' })).toBeVisible();
+
+    await user.click(tree.getByRole('button', { name: 'Expand First Sub-entity' }));
+    const cellActions = tree.getByRole('group', { name: 'First Cell actions' });
+    expect(
+      within(cellActions)
+        .getAllByRole('button')
+        .map((button) => button.getAttribute('aria-label')),
+    ).toEqual(['Edit First Cell', 'Add to First Cell', 'Delete First Cell']);
+    await user.click(within(cellActions).getByRole('button', { name: 'Add to First Cell' }));
+    expect(screen.getByText('Add is not available for cells')).toBeVisible();
+    await user.click(within(cellActions).getByRole('button', { name: 'Delete First Cell' }));
+    dialog = screen.getByRole('dialog', { name: 'Delete First Cell?' });
+    await user.click(within(dialog).getByRole('button', { name: 'Yes, delete' }));
+    expect(await screen.findByText('Cell not deleted')).toBeVisible();
+    expect(tree.getByRole('button', { name: 'First Cell' })).toBeVisible();
+  });
+
+  it('opens the existing cell creation flow from a sub-entity', async () => {
+    const user = userEvent.setup();
+    const tree = renderPage();
+    await user.click(tree.getByRole('button', { name: 'Add cell to First Sub-entity' }));
+    expect(screen.getByRole('heading', { name: 'Add cell' })).toBeVisible();
+  });
+
+  it.each([
+    ['First Entity', 'Entity'],
+    ['First Sub-entity', 'Sub-entity'],
+    ['First Cell', 'Cell'],
+  ])('keeps tree actions available while editing %s', async (name, kind) => {
+    unitRecordState.available = true;
+    const user = userEvent.setup();
+    const tree = renderPage();
+    await user.click(tree.getByRole('button', { name: 'Expand First Sub-entity' }));
+    const edit = tree.getByRole('button', { name: `Edit ${name}` });
+    expect(edit).toBeDisabled();
+    await user.click(tree.getByRole('button', { name }));
+    expect(edit).toBeEnabled();
+    await user.click(edit);
+    expect(screen.getByRole('heading', { name: `Edit ${kind.toLowerCase()}` })).toBeVisible();
+    for (const unit of ['First Entity', 'First Sub-entity', 'First Cell']) {
+      expect(tree.getByRole('group', { name: `${unit} actions` })).toBeVisible();
+    }
+    expect(tree.getByRole('button', { name: `Edit ${name}` })).toBeDisabled();
+
+    const nameField = screen.getByLabelText(new RegExp(`^${kind} name`));
+    await user.type(nameField, ' updated');
+    await user.click(tree.getByRole('button', { name: 'Add sub-entity to First Entity' }));
+    expect(screen.getByText(/Save or discard your changes/)).toBeVisible();
+    expect(nameField).toHaveValue(`${name} updated`);
   });
 });

@@ -119,6 +119,15 @@ function getEntityDeleteDescription(entity) {
   } linked to this entity.`;
 }
 
+function getDeleteDescription(unit) {
+  if (unit.kind === 'Entity') return getEntityDeleteDescription(unit);
+  if (unit.kind === 'Sub-entity') {
+    const cellCount = countKind(unit.children ?? [], 'Cell');
+    return `Are you sure? ${cellCount} ${cellCount === 1 ? 'cell is' : 'cells are'} linked to this sub-entity.`;
+  }
+  return 'Are you sure you want to delete this cell?';
+}
+
 function getDefaults(kind, node, parent) {
   if (kind === 'entity') {
     return {
@@ -197,7 +206,7 @@ export default function EntitiesPage() {
   const [expandedCardId, setExpandedCardId] = useState(null);
   const [search, setSearch] = useState('');
   const [activeDraft, setActiveDraft] = useState(null);
-  const [deletingEntity, setDeletingEntity] = useState(null);
+  const [deletingUnit, setDeletingUnit] = useState(null);
   const [pendingAction, setPendingAction] = useState(null);
   const [notice, setNotice] = useState('');
   const [savedUnitSelection, setSavedUnitSelection] = useState(null);
@@ -776,17 +785,84 @@ export default function EntitiesPage() {
     setSelectedOrganizationId(company.id);
     openDraft('entity', null, null, company);
   };
-  const confirmDeleteEntity = () => {
-    if (!deletingEntity) return;
-    setDeletingEntity(null);
+  const confirmDeleteUnit = () => {
+    if (!deletingUnit) return;
+    const label = deletingUnit.kind;
+    setDeletingUnit(null);
     showToast({
       type: 'warning',
-      title: 'Entity not deleted',
-      description: 'Entity deletion is not available yet. No changes were made.',
+      title: `${label} not deleted`,
+      description: `${label} deletion is not available yet. No changes were made.`,
     });
   };
   const requestAddSubEntity = (entity) => requestOpenDraft('subEntity', entity, null);
   const requestAddCell = (subEntity) => requestOpenDraft('cell', subEntity, null);
+
+  const renderChildActions = (node, parent, organizationId) => (
+    <div className="core-tree-row__actions" role="group" aria-label={`${node.name} actions`}>
+      <Button
+        variant="text"
+        size="small"
+        className="core-tree-action core-tree-action--edit"
+        aria-label={`Edit ${node.name}`}
+        title={`Edit ${node.kind.toLowerCase()}`}
+        disabled={
+          isSavingEntity ||
+          activeDraft?.nodeId === node.id ||
+          selectedOrganizationId !== organizationId ||
+          expandedNode?.id !== node.id ||
+          unitDetails.loading ||
+          Boolean(unitDetails.error) ||
+          !unitDetails.record ||
+          unitDetails.record.recordId !== node.recordId
+        }
+        onClick={() => requestOpenDraft(formByKind[node.kind], parent, node)}
+      >
+        <PencilIcon />
+      </Button>
+      <Button
+        variant="text"
+        size="small"
+        className="core-tree-action core-tree-action--add"
+        aria-label={node.kind === 'Sub-entity' ? `Add cell to ${node.name}` : `Add to ${node.name}`}
+        title={
+          node.kind === 'Sub-entity'
+            ? selectedOrganizationId === organizationId
+              ? 'Add cell'
+              : 'Select this organization to add a cell'
+            : 'Add to cell'
+        }
+        disabled={
+          isSavingEntity ||
+          (node.kind === 'Sub-entity' && selectedOrganizationId !== organizationId)
+        }
+        onClick={() => {
+          if (node.kind === 'Sub-entity') {
+            requestAddCell(node);
+          } else {
+            showToast({
+              type: 'warning',
+              title: 'Add is not available for cells',
+              description: 'Use the sub-entity action to add a cell.',
+            });
+          }
+        }}
+      >
+        <Icon icon={plus} aria-hidden="true" />
+      </Button>
+      <Button
+        variant="text"
+        size="small"
+        className="core-tree-action core-tree-action--delete"
+        aria-label={`Delete ${node.name}`}
+        title={`Delete ${node.kind.toLowerCase()}`}
+        disabled={isSavingEntity}
+        onClick={() => setDeletingUnit(node)}
+      >
+        <Icon icon={trash2} aria-hidden="true" />
+      </Button>
+    </div>
+  );
 
   const renderDraftRow = (kind, id) => (
     <button
@@ -808,7 +884,7 @@ export default function EntitiesPage() {
     </button>
   );
 
-  const renderSubEntity = (subEntity, organizationId, parentMatches) => {
+  const renderSubEntity = (subEntity, entity, organizationId, parentMatches) => {
     const key = expansionKey(subEntity.kind, subEntity.id);
     const isExpanded = expandedNodeIds.has(key) || Boolean(searchTerm);
     const matches =
@@ -849,6 +925,7 @@ export default function EntitiesPage() {
             <span>{subEntity.name}</span>
             {subEntity.children?.length ? <small>{subEntity.children.length}</small> : null}
           </button>
+          {renderChildActions(subEntity, entity, organizationId)}
         </div>
         <AnimatePresence initial={false}>
           {isExpanded ? (
@@ -859,19 +936,21 @@ export default function EntitiesPage() {
               style={{ overflow: 'hidden' }}
             >
               {visibleCells.map((cell) => (
-                <button
-                  className={`core-tree-item core-tree-item--cell${selectedId === cell.id ? ' is-selected' : ''}`}
-                  key={cell.id}
-                  type="button"
-                  aria-label={cell.name}
-                  aria-pressed={selectedId === cell.id}
-                  onClick={() => requestSelection(cell.id, organizationId)}
-                >
-                  <span className="core-tree-item__icon" aria-hidden="true">
-                    <StructureIcon kind="Cell" />
-                  </span>
-                  <span>{cell.name}</span>
-                </button>
+                <div className="core-tree-row" key={cell.id}>
+                  <button
+                    className={`core-tree-item core-tree-item--cell${selectedId === cell.id ? ' is-selected' : ''}`}
+                    type="button"
+                    aria-label={cell.name}
+                    aria-pressed={selectedId === cell.id}
+                    onClick={() => requestSelection(cell.id, organizationId)}
+                  >
+                    <span className="core-tree-item__icon" aria-hidden="true">
+                      <StructureIcon kind="Cell" />
+                    </span>
+                    <span>{cell.name}</span>
+                  </button>
+                  {renderChildActions(cell, subEntity, organizationId)}
+                </div>
               ))}
               {activeDraft?.kind === 'cell' &&
               !activeDraft.nodeId &&
@@ -925,50 +1004,59 @@ export default function EntitiesPage() {
             <span>{entity.name}</span>
             {entity.children?.length ? <small>{entity.children.length}</small> : null}
           </button>
-          {!activeDraft ? (
-            <div
-              className="core-tree-row__actions"
-              role="group"
-              aria-label={`${entity.name} actions`}
+          <div
+            className="core-tree-row__actions"
+            role="group"
+            aria-label={`${entity.name} actions`}
+          >
+            <Button
+              variant="text"
+              size="small"
+              className="core-tree-action core-tree-action--edit"
+              aria-label={`Edit ${entity.name}`}
+              title="Edit entity"
+              disabled={
+                isSavingEntity ||
+                activeDraft?.nodeId === entity.id ||
+                selectedOrganizationId !== organizationId ||
+                expandedNode?.id !== entity.id ||
+                unitDetails.loading ||
+                Boolean(unitDetails.error) ||
+                !unitDetails.record ||
+                unitDetails.record.recordId !== entity.recordId ||
+                hasUnverifiedAssets
+              }
+              onClick={() => requestOpenDraft('entity', null, entity)}
             >
-              <Button
-                variant="text"
-                size="small"
-                className="core-tree-action core-tree-action--add"
-                aria-label={`Add sub-entity to ${entity.name}`}
-                title="Add sub-entity"
-                onClick={() => requestAddSubEntity(entity)}
-              >
-                <Icon icon={plus} aria-hidden="true" />
-              </Button>
-              <Button
-                variant="text"
-                size="small"
-                className="core-tree-action core-tree-action--edit"
-                aria-label={`Edit ${entity.name}`}
-                title="Edit entity"
-                disabled={
-                  unitDetails.loading ||
-                  Boolean(unitDetails.error) ||
-                  !unitDetails.record ||
-                  hasUnverifiedAssets
-                }
-                onClick={() => requestOpenDraft('entity', null, entity)}
-              >
-                <PencilIcon />
-              </Button>
-              <Button
-                variant="text"
-                size="small"
-                className="core-tree-action core-tree-action--delete"
-                aria-label={`Delete ${entity.name}`}
-                title="Delete entity"
-                onClick={() => setDeletingEntity(entity)}
-              >
-                <Icon icon={trash2} aria-hidden="true" />
-              </Button>
-            </div>
-          ) : null}
+              <PencilIcon />
+            </Button>
+            <Button
+              variant="text"
+              size="small"
+              className="core-tree-action core-tree-action--add"
+              aria-label={`Add sub-entity to ${entity.name}`}
+              title={
+                selectedOrganizationId === organizationId
+                  ? 'Add sub-entity'
+                  : 'Select this organization to add a sub-entity'
+              }
+              disabled={isSavingEntity || selectedOrganizationId !== organizationId}
+              onClick={() => requestAddSubEntity(entity)}
+            >
+              <Icon icon={plus} aria-hidden="true" />
+            </Button>
+            <Button
+              variant="text"
+              size="small"
+              className="core-tree-action core-tree-action--delete"
+              aria-label={`Delete ${entity.name}`}
+              title="Delete entity"
+              disabled={isSavingEntity}
+              onClick={() => setDeletingUnit(entity)}
+            >
+              <Icon icon={trash2} aria-hidden="true" />
+            </Button>
+          </div>
         </div>
         <AnimatePresence initial={false}>
           {isExpanded ? (
@@ -978,7 +1066,9 @@ export default function EntitiesPage() {
               duration={durations.collapse}
               style={{ overflow: 'hidden' }}
             >
-              {visibleChildren.map((child) => renderSubEntity(child, organizationId, matches))}
+              {visibleChildren.map((child) =>
+                renderSubEntity(child, entity, organizationId, matches),
+              )}
               {activeDraft?.kind === 'subEntity' &&
               !activeDraft.nodeId &&
               activeDraft.parentId === entity.id
@@ -1612,13 +1702,13 @@ export default function EntitiesPage() {
         </div>
       </div>
       <ConfirmationDialog
-        open={Boolean(deletingEntity)}
-        title={`Delete ${deletingEntity?.name ?? 'entity'}?`}
-        description={deletingEntity ? getEntityDeleteDescription(deletingEntity) : ''}
+        open={Boolean(deletingUnit)}
+        title={`Delete ${deletingUnit?.name ?? 'entity'}?`}
+        description={deletingUnit ? getDeleteDescription(deletingUnit) : ''}
         confirmText="Yes, delete"
         confirmVariant="danger"
-        onConfirm={confirmDeleteEntity}
-        onCancel={() => setDeletingEntity(null)}
+        onConfirm={confirmDeleteUnit}
+        onCancel={() => setDeletingUnit(null)}
       />
     </section>
   );
