@@ -299,7 +299,19 @@ export default function SetupOverviewPage({ organizationName, organizationEncryp
                 <span className={`core-step__number core-step__number--${step.id}`}>
                   <SetupIcon name={step.id} />
 
-                  {step.status === 'done' ? <span className="core-step__check">✓</span> : null}
+                  {step.status === 'done' ? (
+                    <span className="core-step__check" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none">
+                        <path
+                          d="m5 13 4 4L19 7"
+                          stroke="currentColor"
+                          strokeWidth="3"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </svg>
+                    </span>
+                  ) : null}
                 </span>
 
                 <div className="core-step__content">

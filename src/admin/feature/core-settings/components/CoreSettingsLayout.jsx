@@ -497,7 +497,7 @@ chevronIcon={<span className="core-chevron" />}
             >
               {/* Organization Logo */}
               <OrganizationLogo
-  organization={selectedOrganization}
+  organization={organization}
 />
 
               {/* Organization Details */}

@@ -276,6 +276,15 @@ describe('GST company lookup', () => {
     fireEvent.click(await screen.findByRole('link', { name: 'Open profile' }));
 
     expect(screen.getByRole('heading', { name: 'Company profile' })).toBeVisible();
+    const sectionNavigation = screen.getByRole('navigation', {
+      name: 'Organization profile sections',
+    });
+    const sectionIndicator = (name) =>
+      within(sectionNavigation).getByRole('link', { name }).querySelector('span');
+    expect(sectionIndicator('Organization details')).toHaveClass('is-complete');
+    expect(sectionIndicator('Contact and social')).not.toHaveClass('is-complete');
+    expect(sectionIndicator('Registration')).toHaveClass('is-complete');
+    expect(sectionIndicator('Branding')).not.toHaveClass('is-complete');
     expect(screen.getByLabelText(/Organization name/)).toHaveValue('Trading Example');
     expect(screen.getByLabelText(/Legal name/)).toHaveValue('Legal Example Ltd');
     expect(screen.getByLabelText(/GST number/)).toHaveValue('27ABCDE1234F1Z5');
@@ -317,8 +326,10 @@ describe('GST company lookup', () => {
       new File(['logo'], 'example.png', { type: 'image/png' }),
     );
     expect(screen.getByText('example.png')).toBeVisible();
+    expect(sectionIndicator('Branding')).toHaveClass('is-complete');
     await user.click(screen.getByRole('button', { name: 'Remove Logo' }));
     expect(screen.queryByText('example.png')).not.toBeInTheDocument();
+    expect(sectionIndicator('Branding')).not.toHaveClass('is-complete');
     await user.upload(
       screen.getByLabelText('Upload Company stamp'),
       new File(['stamp'], 'stamp.png', { type: 'image/png' }),
@@ -326,7 +337,9 @@ describe('GST company lookup', () => {
     expect(screen.getByText('stamp.png')).toBeVisible();
     await user.click(screen.getByRole('button', { name: 'Remove Company stamp' }));
     await user.type(screen.getByLabelText(/Phone number/), '9876501234');
+    expect(sectionIndicator('Contact and social')).not.toHaveClass('is-complete');
     await user.type(screen.getByLabelText(/^Email/), 'hr@northwindlogistics');
+    expect(sectionIndicator('Contact and social')).toHaveClass('is-complete');
     expect(screen.getByText('2 unsaved changes')).toBeVisible();
     await user.click(screen.getAllByRole('button', { name: 'Save changes' })[0]);
     expect(await screen.findByText('Fix 1 field to save')).toBeVisible();
@@ -418,6 +431,109 @@ describe('Core Settings screens', () => {
       </QueryClientProvider>,
     );
   }
+
+  it('shows each organization logo in the organization menu', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(apiClient, 'get').mockResolvedValue({
+      data: [
+        {
+          RDHR0000IID: 1,
+          RDHR0000IName: 'First Company',
+          RDHR0000ILogo: savedLogoBase64,
+        },
+        {
+          RDHR0000IID: 2,
+          RDHR0000IName: 'Second Company',
+          RDHR0000ILogo: savedStampBase64,
+        },
+        { RDHR0000IID: 3, RDHR0000IName: 'Third Company' },
+      ],
+    });
+    render(
+      <QueryClientProvider client={createQueryClient()}>
+        <MemoryRouter initialEntries={['/core-settings/setup']}>
+          <Routes>
+            <Route element={<CoreSettingsLayout />}>
+              <Route path="/core-settings/setup" element={<div>Setup</div>} />
+            </Route>
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Current organization: First Company' }),
+    );
+    const menu = screen.getByRole('menu', { name: 'Organizations' });
+    expect(within(menu).getByRole('img', { name: 'First Company logo' })).toHaveAttribute(
+      'src',
+      `data:image/png;base64,${savedLogoBase64}`,
+    );
+    expect(within(menu).getByRole('img', { name: 'Second Company logo' })).toHaveAttribute(
+      'src',
+      `data:image/png;base64,${savedStampBase64}`,
+    );
+    expect(within(menu).getByRole('menuitem', { name: /Third Company/ })).toHaveTextContent('TC');
+    await user.click(within(menu).getByRole('menuitem', { name: /Second Company/ }));
+    expect(
+      screen.getByRole('button', { name: 'Current organization: Second Company' }),
+    ).toBeVisible();
+  });
+
+  it('updates profile section ticks from loaded and edited values', async () => {
+    vi.spyOn(apiClient, 'get').mockResolvedValue({
+      data: {
+        RDHR0000IID: 1,
+        RDHR0000IID_Encrypted: 'first',
+        RDHR0000IName: 'First Company',
+        ShortName: 'FC',
+        IndustryType: 'Manufacturing',
+        AddressLine1: 'Main Road',
+        PostalCode: '411001',
+        State: 'Maharashtra',
+        Country: 'India',
+        RDHR0000ILogo: savedLogoBase64,
+      },
+    });
+    render(
+      <QueryClientProvider client={createQueryClient()}>
+        <MemoryRouter initialEntries={['/core-settings/company-profile?edit=1']}>
+          <Routes>
+            <Route
+              element={
+                <Outlet context={{ selectedOrganization: { id: 1, encryptedId: 'first' } }} />
+              }
+            >
+              <Route path="/core-settings/company-profile" element={<CompanyProfilePage />} />
+            </Route>
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    await screen.findByLabelText(/Organization name/);
+    const navigation = screen.getByRole('navigation', { name: 'Organization profile sections' });
+    const indicator = (name) =>
+      within(navigation).getByRole('link', { name }).querySelector('span');
+    expect(indicator('Organization details')).toHaveClass('is-complete');
+    expect(indicator('Address')).not.toHaveClass('is-complete');
+    expect(indicator('Contact and social')).not.toHaveClass('is-complete');
+    expect(indicator('Registration')).not.toHaveClass('is-complete');
+    expect(indicator('Branding')).toHaveClass('is-complete');
+
+    fireEvent.change(screen.getByLabelText(/City/), { target: { value: 'Pune' } });
+    expect(indicator('Address')).toHaveClass('is-complete');
+    fireEvent.change(screen.getByLabelText(/City/), { target: { value: '  ' } });
+    expect(indicator('Address')).not.toHaveClass('is-complete');
+    fireEvent.change(screen.getByLabelText(/Short name/), { target: { value: '' } });
+    expect(indicator('Organization details')).not.toHaveClass('is-complete');
+    fireEvent.change(screen.getByLabelText(/^Email/), { target: { value: 'office@example.test' } });
+    expect(indicator('Contact and social')).toHaveClass('is-complete');
+    fireEvent.change(screen.getByLabelText(/^Email/), { target: { value: '' } });
+    expect(indicator('Contact and social')).not.toHaveClass('is-complete');
+    fireEvent.change(screen.getByLabelText(/^CIN/), { target: { value: 'EX123' } });
+    expect(indicator('Registration')).toHaveClass('is-complete');
+  });
 
   it('loads the selected profile and updates all supported form fields', async () => {
     const user = userEvent.setup();
@@ -1444,6 +1560,17 @@ describe('Core Settings screens', () => {
     const sectionNavigation = screen.getByRole('navigation', {
       name: 'Organization profile sections',
     });
+    const indicator = (name) =>
+      within(sectionNavigation).getByRole('link', { name }).querySelector('span');
+    for (const section of [
+      'Organization details',
+      'Contact and social',
+      'Address',
+      'Registration',
+      'Branding',
+    ]) {
+      expect(indicator(section)).not.toHaveClass('is-complete');
+    }
     const branding = within(sectionNavigation).getByRole('link', { name: 'Branding' });
     expect(branding).toHaveAttribute('aria-current', 'location');
     expect(screen.getByLabelText('Phone number')).toBeInTheDocument();
@@ -1471,12 +1598,22 @@ describe('Core Settings screens', () => {
       fireEvent.change(screen.getByLabelText(label), { target: { value } });
     }
     await selectIndustry(user, 'Manufacturing');
+    for (const section of [
+      'Organization details',
+      'Contact and social',
+      'Address',
+      'Registration',
+    ]) {
+      expect(indicator(section)).toHaveClass('is-complete');
+    }
     const logo = new File(['logo'], 'logo.png', { type: 'image/png' });
     const stamp = new File(['stamp'], 'stamp.jpg', { type: 'image/jpeg' });
     await user.upload(screen.getByLabelText('Upload Logo'), logo);
     expect(screen.getByText('logo.png')).toBeVisible();
+    expect(indicator('Branding')).toHaveClass('is-complete');
     await user.click(screen.getByRole('button', { name: 'Remove Logo' }));
     expect(screen.getByRole('group', { name: 'Logo file drop area' })).toBeVisible();
+    expect(indicator('Branding')).not.toHaveClass('is-complete');
     await user.upload(screen.getByLabelText('Upload Logo'), logo);
     fireEvent.drop(screen.getByRole('group', { name: 'Company stamp file drop area' }), {
       dataTransfer: { files: [stamp] },

@@ -658,7 +658,11 @@
   border-radius: 50%;
   background: var(--success);
   color: white;
-  font-size: 9px;
+}
+.core-step__check svg {
+  display: block;
+  width: 10px;
+  height: 10px;
 }
 .core-step__content {
   min-width: 0;
@@ -3788,10 +3792,21 @@
 .core-org-menu button:hover {
   background: var(--surface-2);
 }
+.core-org-menu .core-organization-mark {
+  overflow: hidden;
+  flex: 0 0 18px;
+}
+.core-org-menu .core-organization-mark img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
 .core-org-menu button > span:nth-child(2) {
   display: grid;
+  min-width: 0;
   flex: 1;
   gap: 2px;
+  overflow-wrap: anywhere;
 }
 .core-org-menu button strong {
   font-size: var(--text-label-size);
