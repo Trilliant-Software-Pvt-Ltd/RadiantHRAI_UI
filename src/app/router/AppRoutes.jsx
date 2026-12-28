@@ -11,10 +11,9 @@ const EmployeeLayout = lazy(() => import('@/workspaces/employee/EmployeeLayout')
 const CoreSettingsLayout = lazy(
   () => import('@/admin/feature/core-settings/components/CoreSettingsLayout'),
 );
-const RoleAndAccess = lazy(() => import('@/admin/feature/authorization/roleAndAccess'));
-const AuthorizationMappingPage = lazy(
-  () => import('@/admin/feature/authorization/AuthorizationMappingPage'),
-);
+const RoleAndAccessPage = lazy(() => import('@/admin/feature/authorization/RoleAndAccessPage'));
+const EntityMappingPage = lazy(() => import('@/admin/feature/authorization/EntityMappingPage'));
+const EmployeeMappingPage = lazy(() => import('@/admin/feature/authorization/EmployeeMappingPage'));
 const SetupOverviewRoute = lazy(() =>
   import('@/admin/feature/core-settings/pages/OrganizationSetupPages').then((module) => ({
     default: module.SetupOverviewRoute,
@@ -80,15 +79,9 @@ export function AppRoutes() {
             <Route path="/me" element={<Navigate to="/core-settings/setup" replace />} />
           </Route>
           <Route element={<CoreSettingsLayout />}>
-            <Route path="/authorization/roles" element={<RoleAndAccess />} />
-            <Route
-              path="/authorization/entity-mapping"
-              element={<AuthorizationMappingPage mappingType="entity" />}
-            />
-            <Route
-              path="/authorization/employee-mapping"
-              element={<AuthorizationMappingPage mappingType="employee" />}
-            />
+            <Route path="/authorization/roles" element={<RoleAndAccessPage />} />
+            <Route path="/authorization/entity-mapping" element={<EntityMappingPage />} />
+            <Route path="/authorization/employee-mapping" element={<EmployeeMappingPage />} />
             <Route path="/settings/appearance" element={<AppearancePage />} />
             <Route path="/menu-builder" element={<MenuBuilderPage />} />
             <Route path="/core-settings" element={<Navigate to="/core-settings/setup" replace />} />

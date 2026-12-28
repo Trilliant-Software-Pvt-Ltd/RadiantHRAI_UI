@@ -302,7 +302,7 @@ function UserAssignment({ role, onChange }) {
   );
 }
 
-export default function RoleAndAccess() {
+export default function RoleAndAccessPage() {
   const { showToast } = useToast();
   const [roles, setRoles] = useState(previewRoles);
   const [drafts, setDrafts] = useState({});

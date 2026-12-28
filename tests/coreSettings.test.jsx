@@ -479,11 +479,16 @@ describe('Core Settings screens', () => {
       'src',
       `data:image/png;base64,${savedLogoBase64}`,
     );
+    expect(within(menu).getByRole('img', { name: 'First Company logo' }).parentElement).toHaveClass(
+      'core-organization-mark--image',
+    );
     expect(within(menu).getByRole('img', { name: 'Second Company logo' })).toHaveAttribute(
       'src',
       `data:image/png;base64,${savedStampBase64}`,
     );
-    expect(within(menu).getByRole('menuitem', { name: /Third Company/ })).toHaveTextContent('TC');
+    const thirdCompany = within(menu).getByRole('menuitem', { name: /Third Company/ });
+    expect(thirdCompany).toHaveTextContent('TC');
+    expect(within(thirdCompany).getByText('TC')).not.toHaveClass('core-organization-mark--image');
     await user.click(within(menu).getByRole('menuitem', { name: /Second Company/ }));
     expect(
       screen.getByRole('button', { name: 'Current organization: Second Company' }),

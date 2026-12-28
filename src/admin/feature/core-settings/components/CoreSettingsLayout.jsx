@@ -164,7 +164,7 @@ function OrganizationLogo({ organization, className = "core-organization-mark" }
     : null;
 
   return (
-    <span className={className}>
+    <span className={`${className}${logoSrc ? ' core-organization-mark--image' : ''}`}>
       {logoSrc ? (
         <img
           src={logoSrc}
