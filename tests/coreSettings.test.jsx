@@ -702,6 +702,106 @@ describe('Core Settings screens', () => {
     );
   });
 
+  it('opens the selected profile from navigation and fetches the newly selected organization', async () => {
+    const user = userEvent.setup();
+    const get = vi.spyOn(apiClient, 'get').mockImplementation((url) => {
+      if (url.includes('GetAllOrganization')) {
+        return Promise.resolve({
+          data: [
+            { RDHR0000IID: 1, RDHR0000IName: 'First Company', RDHR0000IID_Encrypted: 'first' },
+            { RDHR0000IID: 2, RDHR0000IName: 'Second Company', RDHR0000IID_Encrypted: 'second/id' },
+          ],
+        });
+      }
+      if (url.includes('GetOrganizationStructure')) return Promise.resolve({ data: [] });
+      if (url.endsWith('GetOrganizationByID/first')) {
+        return Promise.resolve({
+          data: { RDHR0000IID: 1, RDHR0000IID_Encrypted: 'first', RDHR0000IName: 'First Company' },
+        });
+      }
+      if (url.endsWith('GetOrganizationByID/second%2Fid')) {
+        return Promise.resolve({
+          data: {
+            RDHR0000IID: 2,
+            RDHR0000IID_Encrypted: 'second/id',
+            RDHR0000IName: 'Second Company',
+          },
+        });
+      }
+      throw new Error(`Unexpected request: ${url}`);
+    });
+    render(
+      <QueryClientProvider client={createQueryClient()}>
+        <MemoryRouter initialEntries={['/core-settings/setup']}>
+          <Routes>
+            <Route element={<CoreSettingsLayout />}>
+              <Route path="/core-settings/setup" element={<SetupOverviewRoute />} />
+              <Route path="/core-settings/company-profile" element={<CompanyProfilePage />} />
+            </Route>
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    const nav = await screen.findByRole('navigation', { name: 'Core settings sections' });
+    await user.click(within(nav).getByRole('link', { name: /Organization profile/ }));
+    const name = await screen.findByLabelText(/Organization name/);
+    expect(name).toHaveValue('First Company');
+    await user.clear(name);
+    await user.type(name, 'Unsaved name');
+    await user.click(screen.getByRole('button', { name: 'Current organization: First Company' }));
+    await user.click(screen.getByRole('menuitem', { name: /Second Company/ }));
+    expect(await screen.findByLabelText(/Organization name/)).toHaveValue('Second Company');
+    expect(get).toHaveBeenCalledWith(
+      '/core-settings/Organization/GetOrganizationByID/second%2Fid',
+      expect.objectContaining({ signal: expect.any(AbortSignal) }),
+    );
+  });
+
+  it('switches from a create profile to the newly selected organization', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(apiClient, 'get').mockImplementation((url) => {
+      if (url.includes('GetAllOrganization')) {
+        return Promise.resolve({
+          data: [
+            { RDHR0000IID: 1, RDHR0000IName: 'First Company', RDHR0000IID_Encrypted: 'first' },
+            { RDHR0000IID: 2, RDHR0000IName: 'Second Company', RDHR0000IID_Encrypted: 'second' },
+          ],
+        });
+      }
+      if (url.endsWith('GetOrganizationByID/second')) {
+        return Promise.resolve({
+          data: {
+            RDHR0000IID: 2,
+            RDHR0000IID_Encrypted: 'second',
+            RDHR0000IName: 'Second Company',
+          },
+        });
+      }
+      throw new Error(`Unexpected request: ${url}`);
+    });
+    render(
+      <QueryClientProvider client={createQueryClient()}>
+        <MemoryRouter
+          initialEntries={[
+            { pathname: '/core-settings/company-profile', state: { manualEntry: true } },
+          ]}
+        >
+          <Routes>
+            <Route element={<CoreSettingsLayout />}>
+              <Route path="/core-settings/company-profile" element={<CompanyProfilePage />} />
+            </Route>
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByLabelText(/Organization name/)).toHaveValue('');
+    await user.click(
+      await screen.findByRole('button', { name: 'Current organization: First Company' }),
+    );
+    await user.click(screen.getByRole('menuitem', { name: /Second Company/ }));
+    expect(await screen.findByLabelText(/Organization name/)).toHaveValue('Second Company');
+  });
+
   it('does not show a late profile after the selected organization changes', async () => {
     const user = userEvent.setup();
     let resolveFirst;
