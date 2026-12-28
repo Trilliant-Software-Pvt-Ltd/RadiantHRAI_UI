@@ -1,6 +1,9 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { Icon } from '@iconify/react';
+import plus from '@iconify-icons/lucide/plus';
+import trash2 from '@iconify-icons/lucide/trash-2';
 import { Select } from '@/shared/components/forms/Select';
 import { SearchInput } from '@/shared/components/forms/SearchInput';
 import { TextInput } from '@/shared/components/forms/TextInput';
@@ -9,9 +12,11 @@ import { StatusChip } from '@/shared/components/ui/StatusChip';
 import { AlertBanner } from '@/shared/components/ui/AlertBanner';
 import { PageHeader } from '@/shared/components/ui/PageHeader';
 import { Drawer } from '@/shared/components/dialogs/Drawer';
+import { ConfirmationDialog } from '@/shared/components/dialogs/ConfirmationDialog';
 import { useToast } from '@/shared/components/feedback/ToastContext';
 import { SubDepartmentsPanel } from '@/admin/feature/core-settings/components/SubDepartmentsPanel';
 import { SetupProgress } from '@/admin/feature/core-settings/components/SetupProgress';
+import { PencilIcon } from '@/admin/feature/core-settings/components/PencilIcon';
 import {
   useDepartmentList,
   useDepartmentEntities,
@@ -177,6 +182,9 @@ export default function DepartmentsPage() {
   const [query, setQuery] = useState('');
   const [notice, setNotice] = useState('');
   const [showSuggestion, setShowSuggestion] = useState(true);
+  const [focusSubDepartmentId, setFocusSubDepartmentId] = useState(null);
+  const [deletingDepartment, setDeletingDepartment] = useState(null);
+  const clearSubDepartmentFocus = useCallback(() => setFocusSubDepartmentId(null), []);
   const selected = departments.find((department) => department.id === selectedId) ?? departments[0];
   const unassignedCount = departments.filter((department) => department.headId == null).length;
   const filtered = useMemo(
@@ -186,6 +194,30 @@ export default function DepartmentsPage() {
       ),
     [departments, query],
   );
+  function selectDepartment(department, focusSubDepartment = false) {
+    setCreating(false);
+    setSelectedId(department.id);
+    setNotice('');
+    setFocusSubDepartmentId(focusSubDepartment ? department.id : null);
+    try {
+      storeSelectedDepartment(department);
+    } catch (storageError) {
+      showToast({
+        type: 'error',
+        title: 'Department selection not stored',
+        description: storageError.message,
+      });
+    }
+  }
+  function confirmDeleteDepartment() {
+    if (!deletingDepartment) return;
+    setDeletingDepartment(null);
+    showToast({
+      type: 'warning',
+      title: 'Department not deleted',
+      description: 'Department deletion is not connected. No changes were made.',
+    });
+  }
   function onSave(request, onSuccess) {
     if (save.isPending) return;
     const { encryptedId } = request;
@@ -269,37 +301,68 @@ export default function DepartmentsPage() {
             </div>
           ) : (
             filtered.map((department) => (
-              <button
-                disabled={save.isPending}
-                className={`core-list-choice${selected?.id === department.id ? ' is-selected' : ''}`}
+              <div
+                className={`core-department-row${selected?.id === department.id ? ' is-selected' : ''}`}
                 key={department.id}
-                type="button"
-                onClick={() => {
-                  setCreating(false);
-                  setSelectedId(department.id);
-                  setNotice('');
-                  try {
-                    storeSelectedDepartment(department);
-                  } catch (storageError) {
-                    showToast({
-                      type: 'error',
-                      title: 'Department selection not stored',
-                      description: storageError.message,
-                    });
-                  }
-                }}
               >
-                <span>
-                  <strong>{department.name}</strong>
-                  <small>
-                    {[department.code, department.costCenter].filter(Boolean).join(' · ') ||
-                      'No code or cost center'}
-                  </small>
-                </span>
-                {department.headId == null ? (
-                  <StatusChip variant="warning">No head</StatusChip>
-                ) : null}
-              </button>
+                <button
+                  disabled={save.isPending}
+                  className="core-list-choice"
+                  type="button"
+                  aria-pressed={selected?.id === department.id}
+                  onClick={() => selectDepartment(department)}
+                >
+                  <span>
+                    <strong>{department.name}</strong>
+                    <small>
+                      {[department.code, department.costCenter].filter(Boolean).join(' · ') ||
+                        'No code or cost center'}
+                    </small>
+                  </span>
+                  {department.headId == null ? (
+                    <StatusChip variant="warning">No head</StatusChip>
+                  ) : null}
+                </button>
+                <div
+                  className="core-department-row__actions"
+                  role="group"
+                  aria-label={`${department.name} actions`}
+                >
+                  <Button
+                    variant="text"
+                    size="small"
+                    className="core-department-row__action"
+                    aria-label="Edit department"
+                    title="Edit department"
+                    disabled={save.isPending}
+                    onClick={() => selectDepartment(department)}
+                  >
+                    <PencilIcon />
+                  </Button>
+                  <Button
+                    variant="text"
+                    size="small"
+                    className="core-department-row__action"
+                    aria-label="Add sub-department"
+                    title="Add sub-department"
+                    disabled={save.isPending}
+                    onClick={() => selectDepartment(department, true)}
+                  >
+                    <Icon icon={plus} aria-hidden="true" />
+                  </Button>
+                  <Button
+                    variant="text"
+                    size="small"
+                    className="core-department-row__action core-department-row__action--delete"
+                    aria-label="Delete department"
+                    title="Delete department"
+                    disabled={save.isPending}
+                    onClick={() => setDeletingDepartment(department)}
+                  >
+                    <Icon icon={trash2} aria-hidden="true" />
+                  </Button>
+                </div>
+              </div>
             ))
           )}
           {!isLoading && !isError && !filtered.length ? (
@@ -339,7 +402,12 @@ export default function DepartmentsPage() {
                 saving={save.isPending}
                 onSave={onSave}
               />
-              <SubDepartmentsPanel key={`${selected.id}-subdepartments`} department={selected} />
+              <SubDepartmentsPanel
+                key={`${selected.id}-subdepartments`}
+                department={selected}
+                focusAdd={focusSubDepartmentId === selected.id}
+                onAddFocused={clearSubDepartmentFocus}
+              />
             </>
           ) : null}
         </div>
@@ -369,6 +437,15 @@ export default function DepartmentsPage() {
           />
         ) : null}
       </Drawer>
+      <ConfirmationDialog
+        open={Boolean(deletingDepartment)}
+        title={`Delete ${deletingDepartment?.name ?? 'department'}?`}
+        description="Are you sure? Linked sub-departments and people may be affected."
+        confirmText="Yes, delete"
+        confirmVariant="danger"
+        onConfirm={confirmDeleteDepartment}
+        onCancel={() => setDeletingDepartment(null)}
+      />
     </section>
   );
 }

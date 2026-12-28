@@ -16,6 +16,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { SearchInput } from '@/shared/components/forms/SearchInput';
 import { Button } from '@/shared/components/ui/Button';
 import { StatusChip } from '@/shared/components/ui/StatusChip';
+import { ConfirmationDialog } from '@/shared/components/dialogs/ConfirmationDialog';
 import { useToast } from '@/shared/components/feedback/ToastContext';
 import { SetupProgress } from '@/admin/feature/core-settings/components/SetupProgress';
 import { EntityForm } from '@/admin/feature/core-settings/components/EntityForm';
@@ -106,6 +107,18 @@ function findPath(nodes, nodeId, parents = []) {
   return [];
 }
 
+function getEntityDeleteDescription(entity) {
+  const subEntityCount = countKind(entity.children ?? [], 'Sub-entity');
+  const cellCount = countKind(entity.children ?? [], 'Cell');
+  const linkedCount = subEntityCount + cellCount;
+  const subEntityLabel = subEntityCount === 1 ? 'sub-entity' : 'sub-entities';
+  const cellLabel = cellCount === 1 ? 'cell' : 'cells';
+
+  return `Are you sure? ${subEntityCount} ${subEntityLabel} and ${cellCount} ${cellLabel} ${
+    linkedCount === 1 ? 'is' : 'are'
+  } linked to this entity.`;
+}
+
 function getDefaults(kind, node, parent) {
   if (kind === 'entity') {
     return {
@@ -184,6 +197,7 @@ export default function EntitiesPage() {
   const [expandedCardId, setExpandedCardId] = useState(null);
   const [search, setSearch] = useState('');
   const [activeDraft, setActiveDraft] = useState(null);
+  const [deletingEntity, setDeletingEntity] = useState(null);
   const [pendingAction, setPendingAction] = useState(null);
   const [notice, setNotice] = useState('');
   const [savedUnitSelection, setSavedUnitSelection] = useState(null);
@@ -762,6 +776,15 @@ export default function EntitiesPage() {
     setSelectedOrganizationId(company.id);
     openDraft('entity', null, null, company);
   };
+  const confirmDeleteEntity = () => {
+    if (!deletingEntity) return;
+    setDeletingEntity(null);
+    showToast({
+      type: 'warning',
+      title: 'Entity not deleted',
+      description: 'Entity deletion is not available yet. No changes were made.',
+    });
+  };
   const requestAddSubEntity = (entity) => requestOpenDraft('subEntity', entity, null);
   const requestAddCell = (subEntity) => requestOpenDraft('cell', subEntity, null);
 
@@ -938,9 +961,9 @@ export default function EntitiesPage() {
                 variant="text"
                 size="small"
                 className="core-tree-action core-tree-action--delete"
-                aria-label={`Delete ${entity.name} (unavailable)`}
-                title="Deletion is unavailable until its API contract is implemented."
-                disabled
+                aria-label={`Delete ${entity.name}`}
+                title="Delete entity"
+                onClick={() => setDeletingEntity(entity)}
               >
                 <Icon icon={trash2} aria-hidden="true" />
               </Button>
@@ -1588,6 +1611,15 @@ export default function EntitiesPage() {
           </div>
         </div>
       </div>
+      <ConfirmationDialog
+        open={Boolean(deletingEntity)}
+        title={`Delete ${deletingEntity?.name ?? 'entity'}?`}
+        description={deletingEntity ? getEntityDeleteDescription(deletingEntity) : ''}
+        confirmText="Yes, delete"
+        confirmVariant="danger"
+        onConfirm={confirmDeleteEntity}
+        onCancel={() => setDeletingEntity(null)}
+      />
     </section>
   );
 }

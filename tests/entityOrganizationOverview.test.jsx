@@ -1,5 +1,5 @@
 import { QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Outlet, Route, Routes } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -93,7 +93,17 @@ describe('organization entity overview', () => {
     );
     expect(tree.getByRole('button', { name: 'Add sub-entity to First Entity' })).toBeVisible();
     expect(tree.getByRole('button', { name: 'Edit First Entity' })).toBeDisabled();
-    expect(tree.getByRole('button', { name: 'Delete First Entity (unavailable)' })).toBeDisabled();
+    await user.click(tree.getByRole('button', { name: 'Delete First Entity' }));
+    const deleteDialog = screen.getByRole('dialog', { name: 'Delete First Entity?' });
+    expect(
+      within(deleteDialog).getByText(
+        'Are you sure? 1 sub-entity and 1 cell are linked to this entity.',
+      ),
+    ).toBeVisible();
+    await user.click(within(deleteDialog).getByRole('button', { name: 'Yes, delete' }));
+    expect(await screen.findByText('Entity not deleted')).toBeVisible();
+    expect(tree.getByRole('button', { name: 'First Entity' })).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 
     await user.click(tree.getByRole('button', { name: 'Empty Company' }));
     const emptyOverview = screen.getByRole('region', { name: 'Entities in Empty Company' });
