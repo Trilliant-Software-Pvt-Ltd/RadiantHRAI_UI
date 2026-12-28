@@ -2,6 +2,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { useOutletContext } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
+import { Icon } from '@iconify/react';
+import plus from '@iconify-icons/lucide/plus';
+import trash2 from '@iconify-icons/lucide/trash-2';
 import {
   durations,
   motionTransition,
@@ -31,6 +34,7 @@ import { useCreateEntity } from '@/admin/feature/core-settings/hooks/useCreateEn
 import { useUnitRecord } from '@/admin/feature/core-settings/hooks/useUnitRecord';
 import { useSaveChildUnit } from '@/admin/feature/core-settings/hooks/useSaveChildUnit';
 import { StructureChildForm } from '@/admin/feature/core-settings/components/StructureChildForm';
+import { PencilIcon } from '@/admin/feature/core-settings/components/PencilIcon';
 
 const kindByForm = {
   entity: 'Entity',
@@ -872,7 +876,7 @@ export default function EntitiesPage() {
 
     return (
       <div className="core-tree-group" key={entity.id}>
-        <div className="core-tree-row">
+        <div className={`core-tree-row${selectedId === entity.id ? ' is-selected' : ''}`}>
           <button
             className="core-tree-toggle"
             type="button"
@@ -898,6 +902,50 @@ export default function EntitiesPage() {
             <span>{entity.name}</span>
             {entity.children?.length ? <small>{entity.children.length}</small> : null}
           </button>
+          {!activeDraft ? (
+            <div
+              className="core-tree-row__actions"
+              role="group"
+              aria-label={`${entity.name} actions`}
+            >
+              <Button
+                variant="text"
+                size="small"
+                className="core-tree-action core-tree-action--add"
+                aria-label={`Add sub-entity to ${entity.name}`}
+                title="Add sub-entity"
+                onClick={() => requestAddSubEntity(entity)}
+              >
+                <Icon icon={plus} aria-hidden="true" />
+              </Button>
+              <Button
+                variant="text"
+                size="small"
+                className="core-tree-action core-tree-action--edit"
+                aria-label={`Edit ${entity.name}`}
+                title="Edit entity"
+                disabled={
+                  unitDetails.loading ||
+                  Boolean(unitDetails.error) ||
+                  !unitDetails.record ||
+                  hasUnverifiedAssets
+                }
+                onClick={() => requestOpenDraft('entity', null, entity)}
+              >
+                <PencilIcon />
+              </Button>
+              <Button
+                variant="text"
+                size="small"
+                className="core-tree-action core-tree-action--delete"
+                aria-label={`Delete ${entity.name} (unavailable)`}
+                title="Deletion is unavailable until its API contract is implemented."
+                disabled
+              >
+                <Icon icon={trash2} aria-hidden="true" />
+              </Button>
+            </div>
+          ) : null}
         </div>
         <AnimatePresence initial={false}>
           {isExpanded ? (

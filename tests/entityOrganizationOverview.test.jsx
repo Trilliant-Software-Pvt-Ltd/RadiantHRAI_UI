@@ -91,6 +91,9 @@ describe('organization entity overview', () => {
       'aria-pressed',
       'true',
     );
+    expect(tree.getByRole('button', { name: 'Add sub-entity to First Entity' })).toBeVisible();
+    expect(tree.getByRole('button', { name: 'Edit First Entity' })).toBeDisabled();
+    expect(tree.getByRole('button', { name: 'Delete First Entity (unavailable)' })).toBeDisabled();
 
     await user.click(tree.getByRole('button', { name: 'Empty Company' }));
     const emptyOverview = screen.getByRole('region', { name: 'Entities in Empty Company' });
