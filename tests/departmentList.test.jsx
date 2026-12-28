@@ -58,6 +58,36 @@ afterEach(() => {
 });
 
 describe('department API list', () => {
+  it('displays departments with a null status and omits that status on update', async () => {
+    const user = userEvent.setup();
+    const records = [
+      { ...departments[0], IsDeactivated: null, RDHR0000XIId: undefined },
+      { ...departments[1], IsDeactivated: null, RDHR0000XIId: undefined },
+    ];
+    vi.spyOn(apiClient, 'get').mockImplementation((url) =>
+      Promise.resolve({ data: url.includes('GetAllEntity') ? [] : records }),
+    );
+    const post = vi.spyOn(apiClient, 'post').mockResolvedValue({
+      data: { Message: 'Record created successfully', Icon: 'success' },
+    });
+    renderPage();
+    expect(await screen.findByRole('button', { name: /Engineering API/ })).toBeVisible();
+    expect(screen.getByRole('button', { name: /Operations API/ })).toBeVisible();
+    expect(screen.getByText('Status unknown')).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Save department' }));
+    expect(await screen.findByText('Department updated')).toBeVisible();
+    expect(post.mock.calls[0][1]).toEqual({
+      RDHR0000XIID_Encrypted: 'first',
+      RDHR0000XIName: 'Engineering API',
+      DepartmentCode: 'ENG',
+      CostCenter: 'CC100',
+      HeadOfDepartment: 3,
+      CreatedByUser: 'Test User',
+      CreatedDate: expect.any(String),
+      SourceID: 'WEB',
+    });
+  });
+
   it('binds results, searches and selects nullable department details', async () => {
     const get = vi.spyOn(apiClient, 'get').mockImplementation((url) =>
       Promise.resolve({
