@@ -152,8 +152,20 @@ function getDefaults(kind, node, parent) {
     name: node?.name ?? '',
     code: node?.code ?? '',
     active: node ? node.active : true,
+    headId: node?.headId == null ? '' : String(node.headId),
     parentId: parent?.id ?? '',
   };
+}
+
+function formatCreatedDate(value) {
+  if (!value) return value;
+  const match = /^(\d{4})-(\d{2})-(\d{2})(?=$|T| )/.exec(value);
+  if (!match) return value;
+  const [, year, month, day] = match;
+  const date = new Date(`${year}-${month}-${day}T00:00:00Z`);
+  if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== `${year}-${month}-${day}`)
+    return value;
+  return `${day}-${month}-${year}`;
 }
 
 function getNodeSummary(node) {
@@ -781,6 +793,12 @@ export default function EntitiesPage() {
       name: values.name,
       code: values.code || null,
       active: editing && !dirtyFields.active ? draft.node.active : values.active,
+      headId:
+        editing && !dirtyFields.headId
+          ? draft.node.headId
+          : values.headId
+            ? Number(values.headId)
+            : null,
     };
     if (!beginSave()) return;
     setSavingOrganization(organization);
@@ -1230,7 +1248,7 @@ export default function EntitiesPage() {
         ['Phone', record.phone],
         ['Email', record.email],
         ['Status', record.deactivated ? 'Deactivated' : record.active ? 'Active' : 'Inactive'],
-        ['Created', record.createdDate],
+        ['Created', formatCreatedDate(record.createdDate)],
       ];
     } else if (node.kind === 'Sub-entity') {
       const cells = (node.children ?? []).filter((item) => item.kind === 'Cell');
@@ -1244,7 +1262,7 @@ export default function EntitiesPage() {
           'Cells',
           cells.length ? `${cells.length} · ${cells.map((item) => item.name).join(', ')}` : '0',
         ],
-        ['Created', record.createdDate ?? 'Not provided'],
+        ['Created', formatCreatedDate(record.createdDate) ?? 'Not provided'],
       ];
     } else {
       details = [
@@ -1253,7 +1271,7 @@ export default function EntitiesPage() {
         ['Head ID', record.headId ?? 'Not assigned'],
         ['Status', getStatus(record)],
         ['Default', record.isDefault ? 'Yes' : 'No'],
-        ['Created', record.createdDate ?? 'Not provided'],
+        ['Created', formatCreatedDate(record.createdDate) ?? 'Not provided'],
       ];
     }
 
@@ -1733,6 +1751,7 @@ export default function EntitiesPage() {
                             <StructureChildForm
                               label={kindByForm[formKind]}
                               register={register}
+                              control={control}
                               errors={errors}
                               parentLabel={
                                 activeDraft.kind === 'cell' &&
@@ -1740,7 +1759,6 @@ export default function EntitiesPage() {
                                   ? 'Not assigned (from API)'
                                   : parentLabel
                               }
-                              headId={activeDraft.node?.headId}
                             />
                           )}
                           <footer className="core-structure-card__footer">

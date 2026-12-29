@@ -16,6 +16,11 @@ import { normalizeApiError } from '@/core/errors/apiError';
 import { useAuthStore } from '@/core/auth/authStore';
 import { clearSessionProfile, storeSessionProfile } from '@/core/auth/sessionProfile';
 
+vi.mock('@/admin/feature/common/hooks/useDropdown', async (importOriginal) => ({
+  ...(await importOriginal()),
+  useDropdown: () => ({ data: [], isLoading: false, isError: false }),
+}));
+
 const sessionUser = { employeeId: 77, name: 'Current User', sourceId: 'WEB' };
 
 beforeEach(() => {
@@ -1227,7 +1232,7 @@ describe('Sub-Entity and Cell API bindings', () => {
         type.record[type.nameField],
       );
       expect(screen.getByLabelText(new RegExp(`${type.label} code`))).toHaveValue('');
-      expect(screen.getByLabelText('Head employee ID')).toBeDisabled();
+      expect(screen.getByLabelText('Head employee ID')).toBeEnabled();
       expect(details).toHaveBeenCalledTimes(1);
       await user.clear(screen.getByLabelText(new RegExp(`${type.label} name`)));
       await user.type(
@@ -1416,7 +1421,7 @@ describe('Sub-Entity and Cell API bindings', () => {
     await selectChild(user, types[1]);
     await screen.findByRole('heading', { name: 'Fetched Cell' });
     await user.click(screen.getByRole('button', { name: 'Edit', exact: true }));
-    expect(screen.getByLabelText('Head employee ID')).toHaveValue('901');
+    expect(screen.getByLabelText('Head employee ID')).toHaveTextContent('Employee ID: 901');
     await user.click(screen.getByLabelText('Active'));
     await user.clear(screen.getByLabelText(/Cell code/));
     await user.type(screen.getByLabelText(/Cell code/), 'NEW');

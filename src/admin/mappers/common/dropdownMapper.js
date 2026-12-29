@@ -9,16 +9,24 @@ export function mapDropdown(data, name) {
   }
   const ids = new Set();
   return records.map((record) => {
+    const employeeWithoutName = name === 'AllEmployee' && record?.Name === null;
     if (
       !Number.isSafeInteger(record?.Id) ||
       record.Id <= 0 ||
       ids.has(record.Id) ||
-      typeof record.Name !== 'string' ||
-      !record.Name.trim()
+      (!employeeWithoutName && (typeof record.Name !== 'string' || !record.Name.trim()))
     ) {
       throw new Error(`Invalid ${name.toLowerCase()} options response.`);
     }
     ids.add(record.Id);
-    return { value: String(record.Id), label: record.Name };
+    return {
+      value: String(record.Id),
+      label:
+        name === 'AllEmployee'
+          ? employeeWithoutName
+            ? `Employee ID: ${record.Id}`
+            : `${record.Name} (ID: ${record.Id})`
+          : record.Name,
+    };
   });
 }

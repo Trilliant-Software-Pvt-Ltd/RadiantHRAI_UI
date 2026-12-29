@@ -147,6 +147,51 @@ const types = [
 ];
 
 describe('entity structure actions', () => {
+  it.each(types)('displays the $kind creation date as day-month-year', async (type) => {
+    const user = userEvent.setup();
+    const { get } = mockBackend();
+    const getRecord = get.getMockImplementation();
+    get.mockImplementation(async (...args) => {
+      const response = await getRecord(...args);
+      if (args[0].includes('GetEntityByID') || /Get(SubEntity|Cell)ByID/.test(args[0])) {
+        return { data: { ...response.data, CreatedDate: '2026-01-02T23:59:59-08:00' } };
+      }
+      return response;
+    });
+    renderPage();
+    const tree = await treeFor(user, type.kind);
+    await user.click(tree.getByRole('button', { name: type.name, exact: true }));
+    const date = await screen.findByText('02-01-2026');
+    expect(date.previousElementSibling).toHaveTextContent('Created');
+  });
+
+  it('keeps the existing placeholder when a child creation date is missing', async () => {
+    const user = userEvent.setup();
+    mockBackend();
+    renderPage();
+    const tree = await treeFor(user, 'Sub-entity');
+    await user.click(tree.getByRole('button', { name: 'Sub A', exact: true }));
+    const date = await screen.findByText('Not provided');
+    expect(date.previousElementSibling).toHaveTextContent('Created');
+  });
+
+  it('shows an unrecognized creation date unchanged', async () => {
+    const user = userEvent.setup();
+    const { get } = mockBackend();
+    const getRecord = get.getMockImplementation();
+    get.mockImplementation(async (...args) => {
+      const response = await getRecord(...args);
+      return args[0].includes('GetSubEntityByID')
+        ? { data: { ...response.data, CreatedDate: 'unknown date' } }
+        : response;
+    });
+    renderPage();
+    const tree = await treeFor(user, 'Sub-entity');
+    await user.click(tree.getByRole('button', { name: 'Sub A', exact: true }));
+    const date = await screen.findByText('unknown date');
+    expect(date.previousElementSibling).toHaveTextContent('Created');
+  });
+
   it.each(types)(
     'loads and opens the existing editor directly from the $kind icon',
     async (type) => {
