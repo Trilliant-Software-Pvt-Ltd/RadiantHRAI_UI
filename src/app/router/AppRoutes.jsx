@@ -55,6 +55,9 @@ const CountriesStatesPage = lazy(
 );
 const UnauthorizedPage = lazy(() => import('@/shared/components/feedback/UnauthorizedPage'));
 const NotFoundPage = lazy(() => import('@/shared/components/feedback/NotFoundPage'));
+const AttendanceSetupPage = lazy(
+  () => import('@/admin/feature/attendance/pages/AttendanceSetupPage'),
+);
 
 export function AppRoutes() {
   return (
@@ -84,6 +87,11 @@ export function AppRoutes() {
             <Route path="/authorization/employee-mapping" element={<EmployeeMappingPage />} />
             <Route path="/settings/appearance" element={<AppearancePage />} />
             <Route path="/menu-builder" element={<MenuBuilderPage />} />
+            <Route
+              path="/attendance"
+              element={<Navigate to="/attendance/configuration" replace />}
+            />
+            <Route path="/attendance/configuration" element={<AttendanceSetupPage />} />
             <Route path="/core-settings" element={<Navigate to="/core-settings/setup" replace />} />
             <Route path="/core-settings/setup" element={<SetupOverviewRoute />} />
             <Route path="/core-settings/company-profile" element={<CompanyProfilePage />} />

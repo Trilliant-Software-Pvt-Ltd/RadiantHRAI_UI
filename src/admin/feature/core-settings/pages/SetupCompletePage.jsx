@@ -164,7 +164,7 @@ export default function SetupCompletePage() {
                 <Button
                   variant="secondary"
                   size="small"
-                  onClick={() => setNotice('Attendance setup is not available in this preview.')}
+                  onClick={() => navigate('/attendance/configuration')}
                 >
                   Set up <Icon icon={chevronRight} aria-hidden="true" />
                 </Button>
