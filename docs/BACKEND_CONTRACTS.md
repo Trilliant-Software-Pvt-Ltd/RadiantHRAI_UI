@@ -107,6 +107,12 @@ The user confirmed `POST /api/payroll/Dropdown/GetDropdowns` with JSON
 The Designations page loads these options on entry for both the main form and Add panel. The Add
 form uses the selected numeric IDs for `RDHR0000XIID` and `RDHR0000XVIIID`.
 
+Admin forms can reuse `useDropdown('Department')` or `useDropdown('Grade')` from
+`src/admin/feature/common/hooks/useDropdown.js`. The hook returns a TanStack Query result whose
+`data` contains `{ value, label }` options. Use `dropdownQueryKey(name)` from the same module
+when invalidating a dropdown after its underlying data changes. Other names and response shapes
+must be verified before use.
+
 The user confirmed JSON `POST /api/core-settings/Designation/CreateDesignation`, with a null
 `RDHR0000XIIID_Encrypted` for create. The form sends the session audit fields and current UTC
 date, `IsDeactivated: false`, the designation name, code, salary range, responsibilities, selected

@@ -18,10 +18,10 @@ import { SetupProgress } from '@/admin/feature/core-settings/components/SetupPro
 import { GradesSection } from '@/admin/feature/core-settings/components/GradesSection';
 import { PencilIcon } from '@/admin/feature/core-settings/components/PencilIcon';
 import { useGradePreview } from '@/admin/feature/core-settings/hooks/useGradePreview';
+import { useDropdown } from '@/admin/feature/common/hooks/useDropdown';
 import {
   useCreateDesignation,
   useDeleteDesignation,
-  useDesignationDropdown,
   useDesignationList,
 } from '@/admin/feature/core-settings/hooks/useDesignationCreate';
 import {
@@ -474,8 +474,8 @@ export default function DesignationsPage() {
   const save = useCreateDesignation();
   const remove = useDeleteDesignation();
   const list = useDesignationList();
-  const departments = useDesignationDropdown('Department');
-  const gradeOptions = useDesignationDropdown('Grade');
+  const departments = useDropdown('Department');
+  const gradeOptions = useDropdown('Grade');
   const isBusy = save.isPending || remove.isPending;
   const designations = list.data ?? [];
   const selected = designations.find((item) => item.id === selectedId) ?? designations[0] ?? null;

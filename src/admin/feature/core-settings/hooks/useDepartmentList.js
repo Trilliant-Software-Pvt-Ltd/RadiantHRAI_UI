@@ -10,6 +10,7 @@ import { tenantQueryKey } from '@/core/tenant/queryKeys';
 import { getSessionAuditFields } from '@/core/auth/sessionProfile';
 import { useAuthStore } from '@/core/auth/authStore';
 import { logApplicationError } from '@/core/logging/logger';
+import { dropdownQueryKey } from '@/admin/feature/common/hooks/useDropdown';
 
 export function storeSelectedDepartment(department) {
   try {
@@ -99,7 +100,7 @@ export function useDeleteDepartment() {
   const client = useQueryClient();
   const queryKey = tenantQueryKey('departments');
   const detailKey = tenantQueryKey('department-detail');
-  const dropdownKey = tenantQueryKey('designation-dropdown', ['Department']);
+  const dropdownKey = dropdownQueryKey('Department');
   return useMutation({
     mutationKey: tenantQueryKey('delete-department'),
     mutationFn: deleteDepartment,
