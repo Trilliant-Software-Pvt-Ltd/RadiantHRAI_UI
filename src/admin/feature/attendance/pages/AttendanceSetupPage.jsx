@@ -28,6 +28,11 @@ import { Card } from '@/shared/components/ui/Card';
 import { StatusChip } from '@/shared/components/ui/StatusChip';
 import { Tabs } from '@/shared/components/ui/Tabs';
 import { AttendanceSectionPreview } from '@/admin/feature/attendance/components/AttendanceSectionPreview';
+import { AttendanceAddSite } from '@/admin/feature/attendance/components/AttendanceAddSite';
+import {
+  AttendancePunchMethods,
+  AttendancePunchProgress,
+} from '@/admin/feature/attendance/components/AttendancePunchMethods';
 import { attendanceSectionPreviews } from '@/admin/feature/attendance/data/sectionPreviews';
 import '../attendance.css';
 
@@ -279,14 +284,34 @@ export default function AttendanceSetupPage() {
   const navigate = useNavigate();
   const [notice, setNotice] = useState('');
   const [activeTab, setActiveTab] = useState('configuration');
+  const [configurationView, setConfigurationView] = useState('overview');
   const [selectedOrganization, setSelectedOrganization] = useState(previewOrganizations[0]);
   const [selectedEntity, setSelectedEntity] = useState(null);
+  const [previewSites, setPreviewSites] = useState([]);
   const [copyDialogOpen, setCopyDialogOpen] = useState(false);
   const allEntities = {
     name: `All entities${selectedOrganization.entityCount ? ` (${selectedOrganization.entityCount})` : ''}`,
     detail: 'Organization rules',
     icon: layers,
   };
+  const showAddSite = activeTab === 'configuration' && configurationView === 'add-site';
+  const showPunchMethods =
+    activeTab === 'configuration' &&
+    (configurationView === 'punch-methods' || configurationView === 'add-site');
+  const openPunchMethods = () => {
+    setNotice('');
+    setConfigurationView('punch-methods');
+  };
+  const showOverview = () => {
+    setNotice('');
+    setPreviewSites([]);
+    setConfigurationView('overview');
+  };
+  const showAddSitePage = () => {
+    setNotice('');
+    setConfigurationView('add-site');
+  };
+  const showShiftsNotice = () => setNotice('Shifts and rules are not available in this preview.');
 
   const tabs = [
     { id: 'configuration', label: 'Configuration', status: 'in-progress' },
@@ -301,89 +326,132 @@ export default function AttendanceSetupPage() {
         className="attendance-tabs"
         tabs={tabs}
         value={activeTab}
-        onChange={setActiveTab}
+        onChange={(tab) => {
+          if (tab !== activeTab) setPreviewSites([]);
+          setActiveTab(tab);
+        }}
         label="Attendance sections"
       />
 
       <div className="attendance-content">
-        <header className="attendance-page-header">
-          {activeTab === 'configuration' ? (
-            <>
-              <nav className="attendance-breadcrumb" aria-label="Breadcrumb">
-                <button type="button" onClick={() => navigate('/core-settings/setup')}>
-                  Core settings
-                </button>
-                <span>/</span>
-                <button type="button" onClick={() => navigate('/core-settings/complete')}>
-                  Setup complete
-                </button>
-                <span>/</span>
-                <span>Attendance setup</span>
-              </nav>
-              <h1>Set up attendance</h1>
-              <p>
-                Five steps, done once. They decide how attendance is captured, checked and handed
-                over to payroll.
-              </p>
-            </>
-          ) : (
-            <>
-              <h1>{attendanceSectionPreviews[activeTab].title}</h1>
-              <p>{attendanceSectionPreviews[activeTab].description}</p>
-            </>
-          )}
-        </header>
+        {!showPunchMethods ? (
+          <header className="attendance-page-header">
+            {activeTab === 'configuration' ? (
+              <>
+                <nav className="attendance-breadcrumb" aria-label="Breadcrumb">
+                  <button type="button" onClick={() => navigate('/core-settings/setup')}>
+                    Core settings
+                  </button>
+                  <span>/</span>
+                  <button type="button" onClick={() => navigate('/core-settings/complete')}>
+                    Setup complete
+                  </button>
+                  <span>/</span>
+                  <span>Attendance setup</span>
+                </nav>
+                <h1>Set up attendance</h1>
+                <p>
+                  Five steps, done once. They decide how attendance is captured, checked and handed
+                  over to payroll.
+                </p>
+              </>
+            ) : (
+              <>
+                <h1>{attendanceSectionPreviews[activeTab].title}</h1>
+                <p>{attendanceSectionPreviews[activeTab].description}</p>
+              </>
+            )}
+          </header>
+        ) : (
+          <AttendancePunchProgress
+            onBack={showOverview}
+            onNext={showShiftsNotice}
+            siteView={showAddSite}
+            onSiteBack={openPunchMethods}
+          />
+        )}
 
-        <div className="attendance-context-bar" aria-label="Attendance scope">
-          <span className="attendance-context-icon" aria-hidden="true">
-            <Icon icon={building2} />
-          </span>
-          <div className="attendance-context-control">
-            <span>Organization</span>
-            <PreviewScopeSelect
-              label="Organization"
-              heading="Switch organization"
-              value={selectedOrganization}
-              options={previewOrganizations}
-              onChange={(organization) => {
-                if (organization !== selectedOrganization) setSelectedEntity(null);
-                setSelectedOrganization(organization);
-              }}
-              onManage={() => navigate('/core-settings/first-login')}
-            />
+        {!showAddSite ? (
+          <div className="attendance-context-bar" aria-label="Attendance scope">
+            <span className="attendance-context-icon" aria-hidden="true">
+              <Icon icon={building2} />
+            </span>
+            <div className="attendance-context-control">
+              <span>Organization</span>
+              <PreviewScopeSelect
+                label="Organization"
+                heading="Switch organization"
+                value={selectedOrganization}
+                options={previewOrganizations}
+                onChange={(organization) => {
+                  if (organization !== selectedOrganization) setSelectedEntity(null);
+                  setSelectedOrganization(organization);
+                }}
+                onManage={() => navigate('/core-settings/first-login')}
+              />
+            </div>
+            <div className="attendance-context-control">
+              <span>Entity</span>
+              <PreviewScopeSelect
+                label="Entity"
+                heading={selectedOrganization.name}
+                value={selectedEntity ?? allEntities}
+                options={[allEntities, ...selectedOrganization.entities]}
+                onChange={(entity) => setSelectedEntity(entity === allEntities ? null : entity)}
+              />
+            </div>
+            <p>
+              {selectedEntity
+                ? `${selectedEntity.name} · ${selectedEntity.detail}.`
+                : selectedOrganization.entityCount
+                  ? `Rules apply to all ${selectedOrganization.entityCount} ${
+                      selectedOrganization.entityCount === 1 ? 'entity' : 'entities'
+                    }, unless an entity has its own.`
+                  : 'Entity details are unavailable in this preview.'}
+              {selectedOrganization !== previewOrganizations[0] ? (
+                <span className="attendance-context-preview">
+                  Preview only: switching organizations does not change setup data.
+                </span>
+              ) : null}
+              {selectedEntity ? (
+                <span className="attendance-context-preview">
+                  Preview only: switching entities does not change setup data.
+                </span>
+              ) : null}
+            </p>
           </div>
-          <div className="attendance-context-control">
-            <span>Entity</span>
-            <PreviewScopeSelect
-              label="Entity"
-              heading={selectedOrganization.name}
-              value={selectedEntity ?? allEntities}
-              options={[allEntities, ...selectedOrganization.entities]}
-              onChange={(entity) => setSelectedEntity(entity === allEntities ? null : entity)}
-            />
-          </div>
-          <p>
-            {selectedEntity
-              ? `${selectedEntity.name} · ${selectedEntity.detail}.`
-              : selectedOrganization.entityCount
-                ? `Rules apply to all ${selectedOrganization.entityCount} ${
-                    selectedOrganization.entityCount === 1 ? 'entity' : 'entities'
-                  }, unless an entity has its own.`
-                : 'Entity details are unavailable in this preview.'}
-            {selectedOrganization !== previewOrganizations[0] ? (
-              <span className="attendance-context-preview">
-                Preview only: switching organizations does not change setup data.
-              </span>
-            ) : null}
-            {selectedEntity ? (
-              <span className="attendance-context-preview">
-                Preview only: switching entities does not change setup data.
-              </span>
-            ) : null}
-          </p>
-        </div>
+        ) : null}
 
-        {activeTab === 'configuration' ? (
+        {showPunchMethods ? (
+          <>
+            <div hidden={showAddSite}>
+              <AttendancePunchMethods
+                onBack={showOverview}
+                onNotice={setNotice}
+                onAddSite={showAddSitePage}
+                organizations={previewOrganizations}
+                selectedOrganization={selectedOrganization}
+                selectedEntity={selectedEntity}
+                sitePreviewComplete={previewSites.some(
+                  (site) =>
+                    site.organization === selectedOrganization.name &&
+                    (!selectedEntity || site.entity === selectedEntity.name),
+                )}
+              />
+            </div>
+            {showAddSite ? (
+              <AttendanceAddSite
+                organizations={previewOrganizations}
+                selectedOrganization={selectedOrganization}
+                selectedEntity={selectedEntity}
+                onCancel={openPunchMethods}
+                onPreviewSubmit={({ organization, entity }) =>
+                  setPreviewSites((sites) => [...sites, { organization, entity }])
+                }
+              />
+            ) : null}
+          </>
+        ) : activeTab === 'configuration' ? (
           <>
             <section className="attendance-progress-card" aria-label="Attendance setup progress">
               <div className="attendance-progress-ring" aria-label="0 of 5 steps done">
@@ -401,11 +469,7 @@ export default function AttendanceSetupPage() {
                     size="small"
                     icon={<Icon icon={chevronRight} />}
                     iconPosition="end"
-                    onClick={() =>
-                      setNotice(
-                        'Punch methods and devices setup is ready for the next implementation.',
-                      )
-                    }
+                    onClick={openPunchMethods}
                   >
                     Start with punch methods
                   </Button>
@@ -477,9 +541,11 @@ export default function AttendanceSetupPage() {
                         variant={step.number === 1 ? 'primary' : 'secondary'}
                         size="small"
                         disabled={step.status === 'Locked'}
-                        onClick={() =>
-                          setNotice(`${step.title} setup is ready for the next implementation.`)
-                        }
+                        onClick={() => {
+                          if (step.id === 'punch-methods') openPunchMethods();
+                          else
+                            setNotice(`${step.title} setup is ready for the next implementation.`);
+                        }}
                       >
                         {step.action}
                       </Button>
@@ -580,7 +646,10 @@ export default function AttendanceSetupPage() {
         )}
 
         {notice && activeTab === 'configuration' ? (
-          <p className="attendance-inline-notice" role="status">
+          <p
+            className={`attendance-inline-notice${showPunchMethods ? ' attendance-inline-notice--punch' : ''}`}
+            role="status"
+          >
             {notice}
           </p>
         ) : null}
