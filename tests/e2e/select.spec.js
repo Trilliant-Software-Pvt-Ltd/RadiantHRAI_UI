@@ -38,7 +38,7 @@ test('entity mapping dropdown stays above content and below sticky navigation', 
     ['src', 'shared', 'styles', 'components.css'],
     ['src', 'shared', 'components', 'forms', 'select.css'],
     ['src', 'admin', 'feature', 'core-settings', 'components', 'core-settings.css'],
-    ['src', 'admin', 'feature', 'authorization', 'role-access.css'],
+    ['src', 'admin', 'feature', 'authorization', 'components', 'role-access.css'],
   ]) {
     await page.addStyleTag({ path: resolve(...path) });
   }

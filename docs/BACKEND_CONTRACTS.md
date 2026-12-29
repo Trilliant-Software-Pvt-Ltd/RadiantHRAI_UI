@@ -82,6 +82,40 @@ Evidence found in the existing UI reference:
 
 The Microsoft access token is distinct from the RadiantHRAI session token.
 
+## Roles
+
+The user supplied `GET /api/authorization/Menu/GetAllRole`, returning role IDs, names,
+descriptions, employee counts, `IsDeactivated`, and `RDHR0000LIVPermission`. Both active and
+inactive records are displayed; list status reflects `IsDeactivated`.
+
+The user confirmed `POST /api/authorization/Role/CreateRole` with `CreatedByUser` and `SourceID`
+from the session, `RDHR0000LIVName`, `RDHR0000LIVDescription`, and `RDHR0000LIVPermission` from
+the create toggle. The user plans to add the permission field to the backend request contract.
+The request does not send `IsDeactivated`. Success is
+`{ "Message": "Record created successfully", "Icon": "success" }`.
+
+The user confirmed `PATCH /api/authorization/Role/UpdateRole/{RoleID}` with numeric `RoleId` and
+`Dto` containing the same session audit, name, description, and permission fields as create.
+The user confirmed `PATCH /api/authorization/Role/DeleteRole/{RoleID}` with no body. The supplied
+update success response is `{ "Message": "Record created successfully", "Icon": "success" }`;
+delete returns `{ "Message": "Record deleted successfully", "Icon": "success" }`. The list is
+refreshed after confirmed create, update, and delete operations. Permissions and assignments
+remain local previews; those controls do not change actual access.
+
+## Role module access
+
+The user supplied `GET /api/authorization/Menu/GetAllModules/{RoleID}`. Each record contains
+numeric `ModuleId`, `name`, and `AuthScreens` as total screens/assigned screens. The user supplied
+`GET /api/authorization/Menu/GetMenuByID/{ModuleID}?RoleId={RoleID}`. Records include numeric
+`ScreenID`, `ScreenTitle`, `FormType` (`Menu` or `Form` in the example), and boolean `IsAssigned`.
+
+The user confirmed `PATCH /api/authorization/Menu/UpdateFormAccess` with
+`{ "ModuleID": 1, "Dto": { "RDHR0000LIVID": 1, "ScreenIDs": [1, 2] } }`, sending the selected
+checkbox screen IDs for the selected module and role. The supplied success response is
+`{ "Message": "Record save successfully", "Icon": "success" }`. Another supplied success response
+is `{ "Message": "Module permissions updated successfully.", "Icon": "success", "Status": 200 }`;
+the API's message is shown to the user. The user requested removing the module and group toggles.
+
 ## Grade List
 
 The user confirmed `GET /api/core-settings/Grade/GetAllGrade` returning an array with

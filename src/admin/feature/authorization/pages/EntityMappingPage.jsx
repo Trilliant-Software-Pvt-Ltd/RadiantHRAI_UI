@@ -21,8 +21,8 @@ import { StatusChip } from '@/shared/components/ui/StatusChip';
 import { Select } from '@/shared/components/forms/Select';
 import { EmptyState } from '@/shared/components/feedback/EmptyState';
 import { useToast } from '@/shared/components/feedback/ToastContext';
-import { AuthorizationPageHeader } from '@/admin/feature/authorization/AuthorizationPageHeader';
-import './role-access.css';
+import { AuthorizationPageHeader } from '@/admin/feature/authorization/components/AuthorizationPageHeader';
+import '@/admin/feature/authorization/components/role-access.css';
 
 const previewEntities = [
   {

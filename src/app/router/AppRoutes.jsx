@@ -11,9 +11,15 @@ const EmployeeLayout = lazy(() => import('@/workspaces/employee/EmployeeLayout')
 const CoreSettingsLayout = lazy(
   () => import('@/admin/feature/core-settings/components/CoreSettingsLayout'),
 );
-const RoleAndAccessPage = lazy(() => import('@/admin/feature/authorization/RoleAndAccessPage'));
-const EntityMappingPage = lazy(() => import('@/admin/feature/authorization/EntityMappingPage'));
-const EmployeeMappingPage = lazy(() => import('@/admin/feature/authorization/EmployeeMappingPage'));
+const RoleAndAccessPage = lazy(
+  () => import('@/admin/feature/authorization/pages/RoleAndAccessPage'),
+);
+const EntityMappingPage = lazy(
+  () => import('@/admin/feature/authorization/pages/EntityMappingPage'),
+);
+const EmployeeMappingPage = lazy(
+  () => import('@/admin/feature/authorization/pages/EmployeeMappingPage'),
+);
 const SetupOverviewRoute = lazy(() =>
   import('@/admin/feature/core-settings/pages/OrganizationSetupPages').then((module) => ({
     default: module.SetupOverviewRoute,

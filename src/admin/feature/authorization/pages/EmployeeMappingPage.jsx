@@ -2,8 +2,8 @@ import { Icon } from '@iconify/react';
 import usersIcon from '@iconify-icons/lucide/users';
 import { Card } from '@/shared/components/ui/Card';
 import { EmptyState } from '@/shared/components/feedback/EmptyState';
-import { AuthorizationPageHeader } from '@/admin/feature/authorization/AuthorizationPageHeader';
-import './role-access.css';
+import { AuthorizationPageHeader } from '@/admin/feature/authorization/components/AuthorizationPageHeader';
+import '@/admin/feature/authorization/components/role-access.css';
 
 export default function EmployeeMappingPage() {
   return (
