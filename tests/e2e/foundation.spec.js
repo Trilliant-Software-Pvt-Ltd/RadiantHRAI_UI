@@ -827,7 +827,10 @@ test('opens appearance settings and applies personal preferences', async ({ page
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
 
-async function openGradesList(page) {
+async function openGradesList(
+  page,
+  organization = { RDHR0000IID: 1, RDHR0000IName: 'First organization' },
+) {
   await page.route('**/api/auth/login', (route) =>
     route.fulfill({
       status: 200,
@@ -851,7 +854,7 @@ async function openGradesList(page) {
         : {
             status: 200,
             headers,
-            json: [{ RDHR0000IID: 1, RDHR0000IName: 'First organization' }],
+            json: [organization],
           },
     );
   });
@@ -917,6 +920,115 @@ async function openGradesList(page) {
   await page.getByRole('button', { name: 'Continue to workspace' }).click();
   await page.getByRole('link', { name: 'Grades', exact: true }).click();
 }
+
+test('edits an entity and deletes each structure type from tree icons', async ({ page }) => {
+  const headers = {
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Methods': 'GET, PATCH, OPTIONS',
+    'Access-Control-Allow-Headers': 'authorization,x-correlation-id',
+  };
+  const company = {
+    RDHR0000IID: 1,
+    organizationName: 'First organization',
+    entities: [
+      {
+        entityId: 101,
+        entityName: 'Entity A',
+        RDHR0000IIID_Encrypted: 'entity-1',
+        subEntities: [
+          {
+            subEntityId: 201,
+            subEntityName: 'Sub A',
+            RDHR0000IIIID_Encrypted: 'sub-1',
+            cells: [{ cellId: 301, cellName: 'Cell A', RDHR0000IVID_Encrypted: 'cell-1' }],
+          },
+        ],
+      },
+    ],
+  };
+  await page.route('**/core-settings/SetupOverview/GetOrganizationStructure/*', (route) =>
+    route.fulfill(
+      route.request().method() === 'OPTIONS'
+        ? { status: 204, headers }
+        : { status: 200, headers, json: { organizations: [company] } },
+    ),
+  );
+  await page.route('**/core-settings/Entity/GetEntityByID/*', (route) =>
+    route.fulfill(
+      route.request().method() === 'OPTIONS'
+        ? { status: 204, headers }
+        : {
+            status: 200,
+            headers,
+            json: {
+              RDHR0000IIID_Encrypted: 'entity-1',
+              RDHR0000IIID: 101,
+              RDHR0000IID: 1,
+              RDHR0000IName: 'First organization',
+              RDHR0000IIName: 'Entity detail',
+              RDHR0000IIShortName: 'ENT',
+              RDHR0000IIAddress: 'Address',
+              PhoneNo: '1234567890',
+              Email: 'entity@example.test',
+              CreatedDate: '2026-01-02T03:04:05',
+              CreatedByUser: null,
+              SourceID: null,
+              IsActive: true,
+              IsDeactivated: false,
+              LogoSameAsOrganization: true,
+              Logo: null,
+              Stamp: null,
+            },
+          },
+    ),
+  );
+  const deletions = [];
+  await page.route('**/core-settings/*/Delete*/*', (route) => {
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+    expect(route.request().method()).toBe('PATCH');
+    const url = route.request().url();
+    deletions.push(url.split('/').slice(-2).join('/'));
+    if (url.includes('/Cell/')) company.entities[0].subEntities[0].cells = [];
+    else if (url.includes('/SubEntity/')) company.entities[0].subEntities = [];
+    else company.entities = [];
+    return route.fulfill({
+      status: 200,
+      headers,
+      json: { Message: 'Record deleted successfully', Icon: 'success' },
+    });
+  });
+  await openGradesList(page, {
+    RDHR0000IID: 1,
+    RDHR0000IName: 'First organization',
+    RDHR0000IID_Encrypted: 'organization-1',
+  });
+  await page.getByRole('link', { name: /^Entities/ }).click();
+  const tree = page.locator('.core-entity-tree');
+  await tree.getByRole('button', { name: 'Entity A', exact: true }).hover();
+  await tree.getByRole('button', { name: 'Edit Entity A' }).click();
+  await expect(page.getByLabel('Entity name', { exact: false })).toHaveValue('Entity detail');
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await tree.getByRole('button', { name: 'Expand Sub A' }).click();
+  for (const [name, kind] of [
+    ['Cell A', 'Cell'],
+    ['Sub A', 'Sub-entity'],
+    ['Entity A', 'Entity'],
+  ]) {
+    await tree.getByRole('button', { name, exact: true }).hover();
+    await tree.getByRole('button', { name: `Delete ${name}` }).click();
+    await page
+      .getByRole('dialog', { name: `Delete ${name}?` })
+      .getByRole('button', { name: 'Yes, delete' })
+      .click();
+    await expect(page.getByText(`${kind} deleted`, { exact: true })).toBeVisible();
+    await expect(tree.getByRole('button', { name, exact: true })).toHaveCount(0);
+  }
+  expect(deletions).toEqual([
+    'DeleteCell/cell-1',
+    'DeleteSubEntity/sub-1',
+    'DeleteEntity/entity-1',
+  ]);
+});
 
 test('loads department details, edits sub-departments and deletes a department', async ({
   page,
@@ -1068,9 +1180,29 @@ test('loads department details, edits sub-departments and deletes a department',
 test('creates a designation with live department and grade options', async ({ page }) => {
   const headers = {
     'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
     'Access-Control-Allow-Headers': 'authorization,x-correlation-id,content-type',
   };
+  await page.route('**/core-settings/Designation/GetAllDesignation', (route) =>
+    route.fulfill(
+      route.request().method() === 'OPTIONS'
+        ? { status: 204, headers }
+        : {
+            status: 200,
+            headers,
+            json: [
+              {
+                RDHR0000XIIID_Encrypted: 'designation-1',
+                RDHR0000XIIName: 'Senior Engineer',
+                RDHR0000XIID: 8,
+                RDHR0000XVIIID: 5,
+                RDHR0000XVIIName: 'Grade option',
+                RecruitmentApplicable: false,
+              },
+            ],
+          },
+    ),
+  );
   await page.route('**/payroll/Dropdown/GetDropdowns', (route) => {
     if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
     const name = route.request().postDataJSON().Names[0];
@@ -1122,6 +1254,110 @@ test('creates a designation with live department and grade options', async ({ pa
     RecruitmentApplicable: false,
     MinimumAge: null,
   });
+});
+
+test('groups, edits and deletes designations from the API list', async ({ page }) => {
+  const headers = {
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Methods': 'GET, POST, PATCH, OPTIONS',
+    'Access-Control-Allow-Headers': 'authorization,x-correlation-id,content-type',
+  };
+  let records = [
+    {
+      RDHR0000XIIID_Encrypted: 'designation-1',
+      RDHR0000XIIName: 'Engineer',
+      RDHR0000XIID: 8,
+      RDHR0000XVIIID: 5,
+      RDHR0000XVIIName: 'L4-Senior',
+      Code: 'ENG',
+      IsDeactivated: null,
+      RecruitmentApplicable: false,
+      MinimumAge: 21,
+      MaximumAge: 45,
+      MinSalaryRange: 100000,
+      MaxSalaryRange: 200000,
+      KeyResponsibilities: 'Build software',
+    },
+    {
+      RDHR0000XIIID_Encrypted: 'designation-2',
+      RDHR0000XIIName: 'Unassigned role',
+      RDHR0000XIID: null,
+      RDHR0000XVIIID: null,
+      RecruitmentApplicable: false,
+    },
+  ];
+  await page.route('**/core-settings/Designation/GetAllDesignation', (route) =>
+    route.fulfill(
+      route.request().method() === 'OPTIONS'
+        ? { status: 204, headers }
+        : { status: 200, headers, json: records },
+    ),
+  );
+  await page.route('**/payroll/Dropdown/GetDropdowns', (route) => {
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+    const name = route.request().postDataJSON().Names[0];
+    return route.fulfill({
+      status: 200,
+      headers,
+      json: {
+        Success: true,
+        Data: { [name]: [{ Id: name === 'Department' ? 8 : 5, Name: `${name} option` }] },
+      },
+    });
+  });
+  let updated;
+  await page.route('**/core-settings/Designation/CreateDesignation', (route) => {
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+    updated = route.request().postDataJSON();
+    records[0] = { ...records[0], ...updated };
+    return route.fulfill({
+      status: 200,
+      headers,
+      json: { Message: 'Record created successfully', Icon: 'success' },
+    });
+  });
+  let deleted;
+  await page.route('**/core-settings/Designation/DeleteDesignation/*', (route) => {
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+    expect(route.request().method()).toBe('PATCH');
+    deleted = route.request().url().split('/').pop();
+    records = records.filter((record) => record.RDHR0000XIIID_Encrypted !== deleted);
+    return route.fulfill({
+      status: 200,
+      headers,
+      json: { Message: 'Record deleted successfully', Icon: 'success' },
+    });
+  });
+  await openGradesList(page);
+  await page.getByRole('link', { name: 'Designations', exact: true }).click();
+  const list = page.locator('.core-catalog-list');
+  await expect(list.getByText('L4-Senior', { exact: true })).toBeVisible();
+  await expect(list.getByText('Unassigned', { exact: true })).toBeVisible();
+  const row = page.locator('.core-designation-row').filter({ hasText: 'Engineer' });
+  await row.hover();
+  await row.getByRole('button', { name: 'Edit', exact: true }).click();
+  await expect(page.getByLabel('Designation name')).toHaveValue('Engineer');
+  await page.getByLabel('Designation name').fill('Lead engineer');
+  await page.getByRole('button', { name: 'Save designation' }).click();
+  await expect(page.getByText('Designation updated')).toBeVisible();
+  expect(updated).toMatchObject({
+    RDHR0000XIIID_Encrypted: 'designation-1',
+    RDHR0000XIIName: 'Lead engineer',
+    RDHR0000XVIIID: 5,
+    RecruitmentApplicable: false,
+    MinimumAge: 21,
+  });
+  const updatedRow = page.locator('.core-designation-row').filter({ hasText: 'Lead engineer' });
+  await updatedRow.hover();
+  await updatedRow.getByRole('button', { name: 'Delete', exact: true }).click();
+  await page
+    .getByRole('dialog', { name: 'Delete Lead engineer?' })
+    .getByRole('button', { name: 'Yes, delete' })
+    .click();
+  await expect(page.getByText('Designation deleted')).toBeVisible();
+  await expect(updatedRow).toHaveCount(0);
+  expect(deleted).toBe('designation-1');
+  await expect(page.getByRole('button', { name: 'Unassigned role' })).toBeVisible();
 });
 
 test('reveals grade actions on hover and keyboard focus', async ({ page }) => {

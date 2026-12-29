@@ -20,11 +20,14 @@ import { PencilIcon } from '@/admin/feature/core-settings/components/PencilIcon'
 import { useGradePreview } from '@/admin/feature/core-settings/hooks/useGradePreview';
 import {
   useCreateDesignation,
+  useDeleteDesignation,
   useDesignationDropdown,
+  useDesignationList,
 } from '@/admin/feature/core-settings/hooks/useDesignationCreate';
-import { designationGroups } from '@/admin/feature/core-settings/data/coreSettingsData';
-import { designationSchema } from '@/admin/validations/core-settings/schemas';
-import { designationCreateSchema } from '@/admin/validations/core-settings/designationCreateSchema';
+import {
+  designationCreateSchema,
+  designationEditSchema,
+} from '@/admin/validations/core-settings/designationCreateSchema';
 
 function formatIndianCurrency(value) {
   const digits = String(value).replace(/\D/g, '');
@@ -41,6 +44,28 @@ function handleCurrencyChange(fieldOnChange, event) {
   const formattedValue = formatIndianCurrency(event.currentTarget.value);
   event.currentTarget.value = formattedValue;
   fieldOnChange(event);
+}
+
+function getDesignationDefaults(designation, isNew) {
+  const currency = (value) => (value == null ? '' : formatIndianCurrency(value));
+  return {
+    name: designation.name ?? '',
+    code: designation.code ?? '',
+    department: designation.departmentId == null ? '' : String(designation.departmentId),
+    level: designation.gradeId == null ? '' : String(designation.gradeId),
+    minimum: currency(designation.minimum),
+    maximum: currency(designation.maximum),
+    eligibilityEnabled: isNew ? true : designation.eligibilityEnabled,
+    minimumAge: designation.minimumAge ?? '',
+    maximumAge: designation.maximumAge ?? '',
+    minimumExperience: designation.minimumExperience ?? '',
+    maximumExperience: designation.maximumExperience ?? '',
+    hiringBudgetMinimum: currency(designation.hiringBudgetMinimum),
+    hiringBudgetMaximum: currency(designation.hiringBudgetMaximum),
+    referralBonus: currency(designation.referralBonus),
+    referralLimit: designation.referralLimit ?? '',
+    responsibilities: designation.responsibilities ?? '',
+  };
 }
 
 function RangeField({
@@ -129,6 +154,7 @@ function DesignationEditor({
   onNotice,
   onCancel,
   save,
+  busy,
   departments,
   gradeOptions,
 }) {
@@ -138,59 +164,60 @@ function DesignationEditor({
     control,
     handleSubmit,
     setError,
+    reset,
     formState: { errors },
   } = useForm({
-    resolver: zodResolver(isNew ? designationCreateSchema : designationSchema),
-    defaultValues: {
-      name: designation.name,
-      code: designation.code,
-      department: '',
-      level: '',
-      minimum: isNew ? '' : '12,00,000',
-      maximum: isNew ? '' : '22,00,000',
-      eligibilityEnabled: true,
-      minimumAge: isNew ? '' : 23,
-      maximumAge: isNew ? '' : 45,
-      minimumExperience: isNew ? '' : 5,
-      maximumExperience: isNew ? '' : 9,
-      hiringBudgetMinimum: isNew ? '' : '14,00,000',
-      hiringBudgetMaximum: isNew ? '' : '20,00,000',
-      referralBonus: isNew ? '' : '50,000',
-      referralLimit: isNew ? '' : 3,
-      responsibilities: isNew
-        ? ''
-        : '• Design, build and review services for the core HR platform. • Mentor 2 to 4 engineers and run code reviews. • Own reliability for core services.',
-    },
+    resolver: zodResolver(isNew ? designationCreateSchema : designationEditSchema),
+    defaultValues: getDesignationDefaults(designation, isNew),
   });
   const eligibilityEnabled = useWatch({ control, name: 'eligibilityEnabled' });
-  const isBusy = isNew && save.isPending;
+  const isBusy = busy || save.isPending;
+  const optionsWithCurrent = (options, value, label) =>
+    value && !options?.some((option) => option.value === String(value))
+      ? [...(options ?? []), { value: String(value), label }]
+      : (options ?? []);
+  const departmentOptions = optionsWithCurrent(
+    departments.data,
+    designation.departmentId,
+    `Department ID ${designation.departmentId}`,
+  );
+  const levelOptions = optionsWithCurrent(
+    gradeOptions.data,
+    designation.gradeId,
+    designation.gradeName || `Grade ID ${designation.gradeId}`,
+  );
   const onSubmit = handleSubmit((values) => {
-    if (!isNew) {
-      showToast({
-        type: 'warning',
-        title: 'Designation not saved',
-        description: 'Updating preview designations is not available.',
-      });
-      return;
-    }
-    if (save.isPending || departments.isError || gradeOptions.isError) return;
+    if (isBusy || departments.isError || gradeOptions.isError) return;
     let validSelection = true;
     for (const [field, options] of [
-      ['department', departments.data],
-      ['level', gradeOptions.data],
+      ['department', departmentOptions],
+      ['level', levelOptions],
     ]) {
-      if (!options?.some((option) => option.value === values[field])) {
+      if (values[field] && !options?.some((option) => option.value === values[field])) {
         setError(field, { message: 'Select an available option.' });
         validSelection = false;
       }
     }
     if (!validSelection) return;
-    save.mutate(values, {
-      onSuccess: () => {
-        showToast({ type: 'success', title: 'Designation created' });
-        onCancel();
+    save.mutate(
+      { values, designation: isNew ? undefined : designation },
+      {
+        onSuccess: () => {
+          showToast({
+            type: 'success',
+            title: isNew ? 'Designation created' : 'Designation updated',
+          });
+          if (isNew) onCancel();
+          else
+            reset(
+              getDesignationDefaults(
+                { ...values, departmentId: values.department, gradeId: values.level },
+                false,
+              ),
+            );
+        },
       },
-    });
+    );
   });
   const referralBonusField = register('referralBonus');
 
@@ -200,15 +227,7 @@ function DesignationEditor({
         <header className="core-panel__header">
           <div>
             <h2>Designation details</h2>
-            <p>
-              {isNew
-                ? 'Enter the designation details.'
-                : `${designation.name} · ${
-                    designation.name === 'Senior Software Engineer'
-                      ? 'used by 18 employees'
-                      : 'sample role'
-                  }`}
-            </p>
+            <p>{isNew ? 'Enter the designation details.' : designation.name}</p>
           </div>
         </header>
         <div className="core-form-grid">
@@ -222,7 +241,7 @@ function DesignationEditor({
           <TextInput
             {...register('code')}
             label="Designation code"
-            required
+            required={isNew}
             disabled={isBusy}
             hint="Short code for reports."
             error={errors.code?.message}
@@ -235,7 +254,7 @@ function DesignationEditor({
                 {...field}
                 label="Department"
                 disabled={isBusy || departments.isLoading || departments.isError}
-                options={departments.data ?? []}
+                options={departmentOptions}
                 required={isNew}
                 error={errors.department?.message}
               />
@@ -249,7 +268,7 @@ function DesignationEditor({
                 {...field}
                 label="Level (grade)"
                 disabled={isBusy || gradeOptions.isLoading || gradeOptions.isError}
-                options={gradeOptions.data ?? []}
+                options={levelOptions}
                 required={isNew}
                 error={errors.level?.message}
               />
@@ -284,20 +303,6 @@ function DesignationEditor({
           disabled={isBusy}
           className="core-designation-salary-range"
         />
-        {!isNew ? (
-          <>
-            <div className="core-salary-band">
-              <span>L4 band: ₹8L to ₹28L</span>
-              <span>Current median: ₹16.4L</span>
-              <div>
-                <i />
-              </div>
-            </div>
-            <p className="core-field-hint core-designation-salary-hint">
-              Offers outside this range need approval from HR head.
-            </p>
-          </>
-        ) : null}
         <div className="core-editor-section core-designation-responsibilities">
           <div className="core-editor-section__heading">
             <div>
@@ -350,11 +355,7 @@ function DesignationEditor({
               maximumName="maximumAge"
               register={register}
               suffix="years"
-              helper={
-                isNew
-                  ? 'Leave blank for no limit.'
-                  : 'Must be 18 or older. Leave blank for no limit.'
-              }
+              helper="Leave blank for no limit."
               minimumError={errors.minimumAge?.message}
               maximumError={errors.maximumAge?.message}
               disabled={isBusy}
@@ -379,7 +380,7 @@ function DesignationEditor({
               type="text"
               prefix="₹"
               currency
-              helper={isNew ? 'Leave blank for no limit.' : 'Must sit inside the salary range.'}
+              helper="Leave blank for no limit."
               minimumError={errors.hiringBudgetMinimum?.message}
               maximumError={errors.hiringBudgetMaximum?.message}
               disabled={isBusy}
@@ -424,13 +425,24 @@ function DesignationEditor({
           {notice}
         </p>
       ) : null}
-      {isNew && save.isError ? (
+      {save.isError ? (
         <p className="core-inline-notice" role="alert">
           {save.error.message}
         </p>
       ) : null}
       <footer className={isNew ? 'core-drawer-footer' : 'core-form-footer'}>
-        <Button variant="secondary" onClick={isNew ? onCancel : undefined} disabled={isBusy}>
+        <Button
+          variant="secondary"
+          onClick={
+            isNew
+              ? onCancel
+              : () => {
+                  save.reset();
+                  reset(getDesignationDefaults(designation, false));
+                }
+          }
+          disabled={isBusy}
+        >
           {isNew ? 'Cancel' : 'Discard'}
         </Button>
         <Button
@@ -438,11 +450,10 @@ function DesignationEditor({
           loading={isBusy}
           disabled={
             isBusy ||
-            (isNew &&
-              (departments.isLoading ||
-                gradeOptions.isLoading ||
-                departments.isError ||
-                gradeOptions.isError))
+            departments.isLoading ||
+            gradeOptions.isLoading ||
+            departments.isError ||
+            gradeOptions.isError
           }
         >
           Save designation
@@ -455,41 +466,64 @@ function DesignationEditor({
 export default function DesignationsPage() {
   const { grades, saveGrade } = useGradePreview();
   const { showToast } = useToast();
-  const [selected, setSelected] = useState({
-    name: 'Senior Software Engineer',
-    code: 'SSE',
-    level: 'L4',
-  });
+  const [selectedId, setSelectedId] = useState(null);
   const [query, setQuery] = useState('');
   const [creating, setCreating] = useState(false);
   const [deletingDesignation, setDeletingDesignation] = useState(null);
   const [notice, setNotice] = useState('');
   const save = useCreateDesignation();
+  const remove = useDeleteDesignation();
+  const list = useDesignationList();
   const departments = useDesignationDropdown('Department');
   const gradeOptions = useDesignationDropdown('Grade');
-  const groups = designationGroups
+  const isBusy = save.isPending || remove.isPending;
+  const designations = list.data ?? [];
+  const selected = designations.find((item) => item.id === selectedId) ?? designations[0] ?? null;
+  const grouped = new Map();
+  for (const designation of designations) {
+    const id = designation.gradeId;
+    if (!grouped.has(id)) {
+      grouped.set(id, {
+        id,
+        name: id === null ? 'Unassigned' : designation.gradeName,
+        titles: [],
+      });
+    }
+    const group = grouped.get(id);
+    if (id !== null && !group.name && designation.gradeName) group.name = designation.gradeName;
+    if (designation.name.toLowerCase().includes(query.trim().toLowerCase())) {
+      group.titles.push(designation);
+    }
+  }
+  const groups = [...grouped.values()]
+    .filter((group) => group.titles.length)
     .map((group) => ({
       ...group,
-      titles: group.titles.filter((title) => title.toLowerCase().includes(query.toLowerCase())),
+      name:
+        group.name ||
+        gradeOptions.data?.find((grade) => grade.value === String(group.id))?.label ||
+        `Grade ${group.id}`,
     }))
-    .filter((group) => group.titles.length);
+    .sort((a, b) => (a.id === null ? 1 : b.id === null ? -1 : 0));
   const openNewDesignation = () => {
+    if (isBusy) return;
     save.reset();
     setCreating(true);
     setNotice('');
   };
   const confirmDeleteDesignation = () => {
-    setDeletingDesignation(null);
-    showToast({
-      type: 'warning',
-      title: 'Designation not deleted',
-      description: 'Deletion is not connected in this preview. No changes were made.',
+    if (!deletingDesignation || isBusy) return;
+    remove.mutate(deletingDesignation.id, {
+      onSuccess: () => {
+        if (selectedId === deletingDesignation.id || selected?.id === deletingDesignation.id) {
+          setSelectedId(null);
+          save.reset();
+        }
+        setDeletingDesignation(null);
+        showToast({ type: 'success', title: 'Designation deleted' });
+      },
     });
   };
-  const getDeleteDescription = (designation) =>
-    designation.name === 'Senior Software Engineer'
-      ? 'Are you sure? 18 employees have this designation.'
-      : 'Are you sure? Employees assigned to this designation may be affected.';
 
   return (
     <section className="core-page core-page--designations">
@@ -509,7 +543,9 @@ export default function DesignationsPage() {
             >
               Import
             </Button>
-            <Button onClick={() => openNewDesignation()}>＋ Add designation</Button>
+            <Button onClick={openNewDesignation} disabled={isBusy}>
+              ＋ Add designation
+            </Button>
           </>
         }
       />
@@ -522,95 +558,113 @@ export default function DesignationsPage() {
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Search designations"
           />
-          {groups.map((group) => (
-            <div className="core-designation-group" key={group.level}>
-              <p>{grades.find((grade) => grade.id === group.level)?.name}</p>
-              {group.titles.map((title) => (
-                <div
-                  className={`core-designation-row${selected.name === title ? ' is-selected' : ''}`}
-                  key={title}
-                >
-                  <button
-                    className={`core-designation-choice${selected.name === title ? ' is-selected' : ''}`}
-                    type="button"
-                    aria-pressed={selected.name === title}
-                    onClick={() => {
-                      setSelected({
-                        name: title,
-                        code: title === 'Senior Software Engineer' ? 'SSE' : 'ROLE',
-                        level: group.level,
-                      });
-                      setNotice('');
-                    }}
-                  >
-                    <span>{title}</span>
-                  </button>
+          {list.isLoading ? (
+            <p className="core-empty-message" role="status">
+              Loading designations...
+            </p>
+          ) : list.isError ? (
+            <div>
+              <p className="core-inline-notice" role="alert">
+                {list.error.message}
+              </p>
+              <Button variant="secondary" onClick={() => list.refetch()}>
+                Try again
+              </Button>
+            </div>
+          ) : (
+            groups.map((group) => (
+              <div className="core-designation-group" key={group.id ?? 'unassigned'}>
+                <p>{group.name}</p>
+                {group.titles.map((designation) => (
                   <div
-                    className="core-designation-row__actions"
-                    role="group"
-                    aria-label={`${title} designation actions`}
+                    className={`core-designation-row${selected?.id === designation.id ? ' is-selected' : ''}`}
+                    key={designation.id}
                   >
-                    <Button
-                      variant="text"
-                      size="small"
-                      className="core-designation-row__action"
-                      aria-label="Edit"
-                      title="Edit designation"
+                    <button
+                      className={`core-designation-choice${selected?.id === designation.id ? ' is-selected' : ''}`}
+                      type="button"
+                      aria-pressed={selected?.id === designation.id}
+                      disabled={isBusy}
                       onClick={() => {
-                        setSelected({
-                          name: title,
-                          code: title === 'Senior Software Engineer' ? 'SSE' : 'ROLE',
-                          level: group.level,
-                        });
+                        save.reset();
+                        setSelectedId(designation.id);
                         setNotice('');
                       }}
                     >
-                      <PencilIcon />
-                    </Button>
-                    <Button
-                      variant="text"
-                      size="small"
-                      className="core-designation-row__action"
-                      aria-label="Add"
-                      title="Add designation"
-                      onClick={openNewDesignation}
+                      <span>{designation.name}</span>
+                    </button>
+                    <div
+                      className="core-designation-row__actions"
+                      role="group"
+                      aria-label={`${designation.name} designation actions`}
                     >
-                      <Icon icon={plus} aria-hidden="true" />
-                    </Button>
-                    <Button
-                      variant="text"
-                      size="small"
-                      className="core-designation-row__action core-designation-row__action--delete"
-                      aria-label="Delete"
-                      title="Delete designation"
-                      onClick={() =>
-                        setDeletingDesignation({
-                          name: title,
-                          code: title === 'Senior Software Engineer' ? 'SSE' : 'ROLE',
-                          level: group.level,
-                        })
-                      }
-                    >
-                      <Icon icon={trash2} aria-hidden="true" />
-                    </Button>
+                      <Button
+                        variant="text"
+                        size="small"
+                        className="core-designation-row__action"
+                        aria-label="Edit"
+                        title="Edit designation"
+                        disabled={isBusy}
+                        onClick={() => {
+                          save.reset();
+                          setSelectedId(designation.id);
+                          setNotice('');
+                        }}
+                      >
+                        <PencilIcon />
+                      </Button>
+                      <Button
+                        variant="text"
+                        size="small"
+                        className="core-designation-row__action"
+                        aria-label="Add"
+                        title="Add designation"
+                        disabled={isBusy}
+                        onClick={openNewDesignation}
+                      >
+                        <Icon icon={plus} aria-hidden="true" />
+                      </Button>
+                      <Button
+                        variant="text"
+                        size="small"
+                        className="core-designation-row__action core-designation-row__action--delete"
+                        aria-label="Delete"
+                        title="Delete designation"
+                        disabled={isBusy}
+                        onClick={() => {
+                          remove.reset();
+                          setDeletingDesignation(designation);
+                        }}
+                      >
+                        <Icon icon={trash2} aria-hidden="true" />
+                      </Button>
+                    </div>
                   </div>
-                </div>
-              ))}
-            </div>
-          ))}
-          {!groups.length ? (
-            <p className="core-empty-message">No designations match your search.</p>
+                ))}
+              </div>
+            ))
+          )}
+          {!list.isLoading && !list.isError && !groups.length ? (
+            <p className="core-empty-message">
+              {designations.length
+                ? 'No designations match your search.'
+                : 'No designations found.'}
+            </p>
           ) : null}
         </section>
         <div className="core-designation-details">
-          <DesignationEditor
-            key={`${selected.name}-${selected.code}`}
-            designation={selected}
-            notice={creating ? '' : notice}
-            onNotice={setNotice}
-            departments={departments}
-            gradeOptions={gradeOptions}
-          />
+          {selected && !list.isError ? (
+            <DesignationEditor
+              key={selected.id}
+              designation={selected}
+              notice={creating ? '' : notice}
+              onNotice={setNotice}
+              departments={departments}
+              gradeOptions={gradeOptions}
+              save={save}
+              busy={remove.isPending}
+            />
+          ) : null}
           <GradesSection grades={grades} onSave={saveGrade} />
         </div>
       </div>
@@ -631,6 +685,7 @@ export default function DesignationsPage() {
             notice={notice}
             onNotice={setNotice}
             save={save}
+            busy={remove.isPending}
             departments={departments}
             gradeOptions={gradeOptions}
             onCancel={() => {
@@ -643,11 +698,29 @@ export default function DesignationsPage() {
       <ConfirmationDialog
         open={Boolean(deletingDesignation)}
         title={`Delete ${deletingDesignation?.name ?? 'designation'}?`}
-        description={deletingDesignation ? getDeleteDescription(deletingDesignation) : ''}
+        description={
+          deletingDesignation ? (
+            <>
+              Are you sure? Employees assigned to this designation may be affected.
+              {remove.isError ? (
+                <span className="core-inline-notice" role="alert">
+                  {' '}
+                  {remove.error.message}
+                </span>
+              ) : null}
+            </>
+          ) : (
+            ''
+          )
+        }
         confirmText="Yes, delete"
         confirmVariant="danger"
         onConfirm={confirmDeleteDesignation}
-        onCancel={() => setDeletingDesignation(null)}
+        onCancel={() => {
+          setDeletingDesignation(null);
+          remove.reset();
+        }}
+        busy={isBusy}
       />
     </section>
   );

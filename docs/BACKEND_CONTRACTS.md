@@ -99,14 +99,13 @@ selected list row. The user confirmed
 regardless of designation count, with confirmation and a list refresh after success. The existing
 Designation-page grade preview remains separate and is not server-backed.
 
-## Designation Create
+## Designations
 
 The user confirmed `POST /api/payroll/Dropdown/GetDropdowns` with JSON
 `{ "Names": ["Department"] }` or `{ "Names": ["Grade"] }`. Successful responses contain
 `Success: true` and a `Data` object whose requested array contains numeric `Id` and string `Name`.
 The Designations page loads these options on entry for both the main form and Add panel. The Add
-form uses the selected numeric IDs for `RDHR0000XIID` and `RDHR0000XVIIID`. The main form's
-preview rows do not supply IDs, so their department and grade start unselected.
+form uses the selected numeric IDs for `RDHR0000XIID` and `RDHR0000XVIIID`.
 
 The user confirmed JSON `POST /api/core-settings/Designation/CreateDesignation`, with a null
 `RDHR0000XIIID_Encrypted` for create. The form sends the session audit fields and current UTC
@@ -116,8 +115,18 @@ toggle; when it is off all fields inside the eligibility section are null. Blank
 eligibility numbers are null when it is on. Success is
 `{ "Message": "Record created successfully", "Icon": "success" }`.
 
-Designation list binding and updates are deferred until the user supplies a real list endpoint.
-The existing designation rows and grade section are previews and cannot update real designations.
+The user supplied `GET /api/core-settings/Designation/GetAllDesignation`, returning an array of
+designation records. The list groups records by numeric `RDHR0000XVIIID` using
+`RDHR0000XVIIName` as the grade label; null grade IDs appear under Unassigned. Records are selected
+and deleted using `RDHR0000XIIID_Encrypted`. The user confirmed that the same CreateDesignation
+endpoint updates a record when its encrypted ID is supplied. The form loads the selected list row,
+preserves its deactivation state and retains existing eligibility fields when eligibility is
+already disabled.
+
+The user supplied `PATCH /api/core-settings/Designation/DeleteDesignation/{EncryptedId}` with
+success response `{ "Message": "Record deleted successfully", "Icon": "success" }`. Delete is
+confirmed before the request and the list is refreshed after a confirmed save or deletion. GET and
+PATCH methods were verified using non-destructive OPTIONS requests.
 
 ## Department List
 
@@ -180,6 +189,14 @@ with response fields `RDHR0000XVID`, `RDHR0000XVID_Encrypted`, `IsDeactivated`, 
 Editing fetches these details using the selected row's encrypted ID and verifies its parent ID.
 Updates use `RDHR0000XVID_Encrypted` in the same POST endpoint, omitted on create. Updates
 preserve the fetched `IsDeactivated` value when boolean and omit it when null.
+
+## Entity Structure Deletion
+
+The user supplied `/api/core-settings/Entity/DeleteEntity/{EncryptedId}`,
+`/api/core-settings/SubEntity/DeleteSubEntity/{EncryptedId}`, and
+`/api/core-settings/Cell/DeleteCell/{EncryptedId}`. Each endpoint reports `PATCH` in its
+`Allow` header. The user confirmed that each returns
+`{ "Message": "Record deleted successfully", "Icon": "success" }` on success.
 
 ## Organization Reference
 

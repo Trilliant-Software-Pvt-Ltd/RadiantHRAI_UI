@@ -5,7 +5,6 @@ import { getSessionAuditFields } from '@/core/auth/sessionProfile';
 import {
   mapCreateEntityRequest,
   mapUpdateEntityRequest,
-  mapDeleteEntityRequest,
   validateCreateEntityResponse,
   mapEntityRecord,
 } from '@/admin/mappers/core-settings/entityMapper';
@@ -48,11 +47,29 @@ export async function updateEntity(entity) {
   return validateCreateEntityResponse(data);
 }
 
-// DELETE ENTITY
-export async function deleteEntity(entityId) {
-  const form = mapDeleteEntityRequest(entityId);
-  const { data } = await apiClient.post('/core-settings/Entity/DeleteEntity', form, {
+const deleteRoutes = {
+  Entity: '/core-settings/Entity/DeleteEntity',
+  'Sub-entity': '/core-settings/SubEntity/DeleteSubEntity',
+  Cell: '/core-settings/Cell/DeleteCell',
+};
+
+export async function deleteUnit({ kind, encryptedId }) {
+  const route = deleteRoutes[kind];
+  if (!route) throw new Error('Unsupported unit type for deletion.');
+  if (typeof encryptedId !== 'string' || !encryptedId.trim()) {
+    throw new Error(`The ${kind.toLowerCase()} has no valid encrypted ID.`);
+  }
+  const { data } = await apiClient.patch(`${route}/${encodeURIComponent(encryptedId)}`, undefined, {
     withCredentials: false,
   });
-  return data;
+  if (data?.Icon === 'error') {
+    throw new Error(
+      typeof data.Message === 'string' && data.Message.trim()
+        ? data.Message
+        : `${kind} deletion was rejected.`,
+    );
+  }
+  if (data?.Icon !== 'success' || typeof data.Message !== 'string' || !data.Message.trim()) {
+    throw new Error(`${kind} deletion was not confirmed. Check the unit list before retrying.`);
+  }
 }

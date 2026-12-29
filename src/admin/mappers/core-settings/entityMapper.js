@@ -118,7 +118,3 @@ export function mapUpdateEntityRequest(entity) {
   if (!entity.encryptedId) throw new Error('Load entity details before updating.');
   return mapCreateEntityRequest(entity);
 }
-
-export function mapDeleteEntityRequest() {
-  throw new Error('Entity deletion is not implemented.');
-}
