@@ -1747,6 +1747,190 @@ describe('Core Settings screens', () => {
     expect(form.has('Stamp')).toBe(false);
   });
 
+  it('adds and updates countries in the preview while keeping their details and states separate', async () => {
+    const user = userEvent.setup();
+    const { unmount } = render(
+      <MemoryRouter>
+        <CountriesStatesPage />
+      </MemoryRouter>,
+    );
+
+    await user.click(screen.getByRole('button', { name: /Another country/ }));
+    const drawer = screen.getByRole('dialog', { name: 'Add country' });
+    fireEvent.change(within(drawer).getByRole('textbox', { name: 'Country name' }), {
+      target: { value: 'Canada' },
+    });
+    fireEvent.change(within(drawer).getByRole('textbox', { name: 'Country code' }), {
+      target: { value: 'CA' },
+    });
+    fireEvent.change(within(drawer).getByLabelText('Nationality'), {
+      target: { value: 'Canadian' },
+    });
+    fireEvent.change(within(drawer).getByLabelText('Currency'), { target: { value: 'Dollar' } });
+    await user.click(within(drawer).getByRole('button', { name: 'Save country' }));
+
+    expect(await screen.findByRole('button', { name: 'Canada' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    expect(screen.getByRole('textbox', { name: 'Country' })).toHaveValue('Canada');
+    expect(screen.getByRole('textbox', { name: 'Country code' })).toHaveValue('CA');
+    expect(screen.getByRole('textbox', { name: 'Nationality' })).toHaveValue('Canadian');
+    expect(screen.getByText('No states added for this country.')).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Edit Maharashtra' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Add all 36' })).not.toBeInTheDocument();
+
+    fireEvent.change(screen.getByRole('textbox', { name: 'Country' }), {
+      target: { value: 'Canada updated' },
+    });
+    await user.click(screen.getByRole('button', { name: 'India Default' }));
+    expect(screen.getByRole('textbox', { name: 'Country' })).toHaveValue('India');
+    expect(screen.getByRole('button', { name: 'Edit Maharashtra' })).toBeVisible();
+    await user.click(screen.getByRole('button', { name: /Another country/ }));
+    const secondDrawer = screen.getByRole('dialog', { name: 'Add country' });
+    expect(within(secondDrawer).getByRole('textbox', { name: 'Country name' })).toHaveValue('');
+    expect(within(secondDrawer).getByRole('textbox', { name: 'Country code' })).toHaveValue('');
+    fireEvent.change(within(secondDrawer).getByRole('textbox', { name: 'Country name' }), {
+      target: { value: 'France' },
+    });
+    fireEvent.change(within(secondDrawer).getByRole('textbox', { name: 'Country code' }), {
+      target: { value: 'FR' },
+    });
+    await user.click(within(secondDrawer).getByRole('button', { name: 'Save country' }));
+    expect(await screen.findByRole('button', { name: 'France' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    expect(screen.getByRole('textbox', { name: 'Country code' })).toHaveValue('FR');
+    await user.click(screen.getByRole('button', { name: 'Canada' }));
+    expect(screen.getByRole('textbox', { name: 'Country' })).toHaveValue('Canada updated');
+    await user.click(screen.getByRole('checkbox', { name: 'Default country' }));
+    await user.click(screen.getByRole('button', { name: 'Update country' }));
+    expect(await screen.findByRole('button', { name: 'Canada updated Default' })).toBeVisible();
+    expect(screen.getByText('Country updated in this preview only.')).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'India Default' }));
+    await user.click(screen.getByRole('button', { name: 'Canada updated Default' }));
+    expect(screen.getByRole('textbox', { name: 'Country' })).toHaveValue('Canada updated');
+    expect(screen.getByRole('textbox', { name: 'Currency' })).toHaveValue('Dollar');
+    expect(screen.getByRole('checkbox', { name: 'Default country' })).toBeChecked();
+
+    unmount();
+    render(
+      <MemoryRouter>
+        <CountriesStatesPage />
+      </MemoryRouter>,
+    );
+    expect(
+      screen.queryByRole('button', { name: 'Canada updated Default' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('confirms deletion of a default country and selects a remaining country', async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <CountriesStatesPage />
+      </MemoryRouter>,
+    );
+
+    await user.click(screen.getByRole('button', { name: /Another country/ }));
+    const drawer = screen.getByRole('dialog', { name: 'Add country' });
+    fireEvent.change(within(drawer).getByRole('textbox', { name: 'Country name' }), {
+      target: { value: 'Canada' },
+    });
+    fireEvent.change(within(drawer).getByRole('textbox', { name: 'Country code' }), {
+      target: { value: 'CA' },
+    });
+    await user.click(within(drawer).getByRole('button', { name: 'Save country' }));
+    await user.click(await screen.findByRole('button', { name: 'India Default' }));
+    await user.click(screen.getByRole('button', { name: 'Delete country' }));
+
+    let dialog = screen.getByRole('dialog', { name: 'Delete India?' });
+    expect(within(dialog).getByText(/country and its states/)).toBeVisible();
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(screen.getByRole('button', { name: 'India Default' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Edit Maharashtra' })).toBeVisible();
+
+    await user.click(screen.getByRole('button', { name: 'Delete country' }));
+    dialog = screen.getByRole('dialog', { name: 'Delete India?' });
+    await user.click(within(dialog).getByRole('button', { name: 'Yes, delete' }));
+    expect(screen.queryByRole('button', { name: 'India Default' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Canada' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('button', { name: 'Canada' })).toHaveFocus();
+    expect(screen.getByRole('textbox', { name: 'Country' })).toHaveValue('Canada');
+    expect(screen.queryByRole('button', { name: 'Edit Maharashtra' })).not.toBeInTheDocument();
+    expect(screen.getByText('Country deleted from this preview only.')).toBeVisible();
+  });
+
+  it('allows deleting the last country and adding a new one', async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <CountriesStatesPage />
+      </MemoryRouter>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Delete country' }));
+    const dialog = screen.getByRole('dialog', { name: 'Delete India?' });
+    await user.click(within(dialog).getByRole('button', { name: 'Yes, delete' }));
+    expect(screen.getByText('No countries added. Add a country to continue.')).toBeVisible();
+    expect(screen.queryByRole('heading', { name: 'Country details' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('heading', { name: 'States you operate in' }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Another country/ })).toHaveFocus();
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+    await user.click(screen.getByRole('button', { name: /Another country/ }));
+    const drawer = screen.getByRole('dialog', { name: 'Add country' });
+    fireEvent.change(within(drawer).getByRole('textbox', { name: 'Country name' }), {
+      target: { value: 'France' },
+    });
+    fireEvent.change(within(drawer).getByRole('textbox', { name: 'Country code' }), {
+      target: { value: 'FR' },
+    });
+    await user.click(within(drawer).getByRole('button', { name: 'Save country' }));
+    expect(await screen.findByRole('button', { name: 'France' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    expect(screen.getByRole('textbox', { name: 'Country' })).toHaveValue('France');
+    expect(screen.getByText('No states added for this country.')).toBeVisible();
+  });
+
+  it('validates required country fields before updating the preview', async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <CountriesStatesPage />
+      </MemoryRouter>,
+    );
+
+    await user.clear(screen.getByRole('textbox', { name: 'Country' }));
+    await user.click(screen.getByRole('button', { name: 'Update country' }));
+    expect(await screen.findByText('Enter a name.')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'India Default' })).toBeVisible();
+  });
+
+  it('shows a delete action for each state without pretending the preview can delete it', () => {
+    render(
+      <MemoryRouter>
+        <CountriesStatesPage />
+      </MemoryRouter>,
+    );
+
+    const row = screen.getByRole('button', { name: 'Edit Telangana' }).closest('tr');
+    expect(within(row).getByRole('button', { name: 'Delete Telangana' })).toBeInTheDocument();
+    fireEvent.click(within(row).getByRole('button', { name: 'Delete Telangana' }));
+
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Deleting states is not available in this preview.',
+    );
+    expect(within(row).getByText('Telangana')).toBeInTheDocument();
+    expect(screen.getByText('4 of 36 states and union territories added.')).toBeInTheDocument();
+  });
+
   it('keeps state tax toggles local without showing a save notice', () => {
     render(
       <MemoryRouter>

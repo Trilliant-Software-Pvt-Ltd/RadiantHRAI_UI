@@ -233,6 +233,111 @@
   margin-top: 4px;
 }
 
+.attendance-operations-locked .ui-card__body {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 24px;
+}
+
+.attendance-operations-locked__icon,
+.attendance-operations-row__icon {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: var(--radius-md);
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.attendance-operations-locked__icon {
+  width: 48px;
+  height: 48px;
+}
+
+.attendance-operations-locked__icon svg,
+.attendance-operations-row__icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.attendance-operations-locked__copy {
+  min-width: 0;
+  flex: 1;
+}
+
+.attendance-operations-locked__copy h2 {
+  margin: 0 0 4px;
+  font-size: var(--text-title-size);
+  line-height: var(--text-title-line);
+}
+
+.attendance-operations-locked__copy p {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--text-body-size);
+  line-height: var(--text-body-line);
+}
+
+.attendance-operations-locked__copy small {
+  color: var(--text-3);
+  font-size: var(--text-caption-size);
+}
+
+.attendance-operations-list .ui-card__body,
+.attendance-operations-list .ui-card__header + .ui-card__body {
+  padding: 0;
+}
+
+.attendance-operations-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+  padding: 14px 24px;
+  border-top: 1px solid var(--border);
+}
+
+.attendance-operations-row:first-child {
+  border-top: 0;
+}
+
+.attendance-operations-row__icon {
+  width: 36px;
+  height: 36px;
+}
+
+.attendance-operations-row__copy {
+  min-width: 0;
+  flex: 1;
+}
+
+.attendance-operations-row__copy strong {
+  font-size: var(--text-label-size);
+  line-height: var(--text-label-line);
+}
+
+.attendance-operations-row__copy p {
+  margin: 2px 0 0;
+  color: var(--text-3);
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-line);
+}
+
+.attendance-operations-row .status-chip {
+  flex: 0 0 auto;
+}
+
+.attendance-operations-leave {
+  align-items: flex-start;
+  border-color: #c9d6f4;
+  background: var(--primary-soft);
+}
+
+.attendance-operations-leave .alert-banner__icon {
+  color: var(--primary);
+}
+
 .attendance-progress-card {
   display: grid;
   grid-template-columns: 112px minmax(420px, 1fr) minmax(0, 1fr);
@@ -643,6 +748,33 @@
 
   .attendance-content {
     width: 100%;
+  }
+
+  .attendance-operations-locked .ui-card__body {
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 16px;
+  }
+
+  .attendance-operations-locked__copy {
+    flex-basis: calc(100% - 60px);
+  }
+
+  .attendance-operations-locked .button {
+    margin-left: 60px;
+  }
+
+  .attendance-operations-row {
+    flex-wrap: wrap;
+    padding: 14px 16px;
+  }
+
+  .attendance-operations-row__copy {
+    flex-basis: calc(100% - 52px);
+  }
+
+  .attendance-operations-row .status-chip {
+    margin-left: 52px;
   }
 
   .attendance-progress-card {

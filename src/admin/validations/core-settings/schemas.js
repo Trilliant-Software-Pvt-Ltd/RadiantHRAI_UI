@@ -187,3 +187,7 @@ export const locationSchema = z.object({
   currencySymbol: z.string().optional(),
   timeZone: z.string().optional(),
 });
+
+export const countryDetailsSchema = locationSchema.extend({
+  isDefault: z.boolean(),
+});

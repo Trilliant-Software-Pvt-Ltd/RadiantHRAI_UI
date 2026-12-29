@@ -27,6 +27,8 @@ import { Button } from '@/shared/components/ui/Button';
 import { Card } from '@/shared/components/ui/Card';
 import { StatusChip } from '@/shared/components/ui/StatusChip';
 import { Tabs } from '@/shared/components/ui/Tabs';
+import { AttendanceSectionPreview } from '@/admin/feature/attendance/components/AttendanceSectionPreview';
+import { attendanceSectionPreviews } from '@/admin/feature/attendance/data/sectionPreviews';
 import '../attendance.css';
 
 const previewOrganizations = [
@@ -288,9 +290,9 @@ export default function AttendanceSetupPage() {
 
   const tabs = [
     { id: 'configuration', label: 'Configuration', status: 'in-progress' },
-    { id: 'operations', label: 'Operations', disabled: true },
-    { id: 'processing', label: 'Processing', disabled: true },
-    { id: 'analytics', label: 'Analytics', disabled: true },
+    { id: 'operations', label: 'Operations' },
+    { id: 'processing', label: 'Processing' },
+    { id: 'analytics', label: 'Analytics' },
   ];
 
   return (
@@ -305,22 +307,31 @@ export default function AttendanceSetupPage() {
 
       <div className="attendance-content">
         <header className="attendance-page-header">
-          <nav className="attendance-breadcrumb" aria-label="Breadcrumb">
-            <button type="button" onClick={() => navigate('/core-settings/setup')}>
-              Core settings
-            </button>
-            <span>/</span>
-            <button type="button" onClick={() => navigate('/core-settings/complete')}>
-              Setup complete
-            </button>
-            <span>/</span>
-            <span>Attendance setup</span>
-          </nav>
-          <h1>Set up attendance</h1>
-          <p>
-            Five steps, done once. They decide how attendance is captured, checked and handed over
-            to payroll.
-          </p>
+          {activeTab === 'configuration' ? (
+            <>
+              <nav className="attendance-breadcrumb" aria-label="Breadcrumb">
+                <button type="button" onClick={() => navigate('/core-settings/setup')}>
+                  Core settings
+                </button>
+                <span>/</span>
+                <button type="button" onClick={() => navigate('/core-settings/complete')}>
+                  Setup complete
+                </button>
+                <span>/</span>
+                <span>Attendance setup</span>
+              </nav>
+              <h1>Set up attendance</h1>
+              <p>
+                Five steps, done once. They decide how attendance is captured, checked and handed
+                over to payroll.
+              </p>
+            </>
+          ) : (
+            <>
+              <h1>{attendanceSectionPreviews[activeTab].title}</h1>
+              <p>{attendanceSectionPreviews[activeTab].description}</p>
+            </>
+          )}
         </header>
 
         <div className="attendance-context-bar" aria-label="Attendance scope">
@@ -372,184 +383,203 @@ export default function AttendanceSetupPage() {
           </p>
         </div>
 
-        <section className="attendance-progress-card" aria-label="Attendance setup progress">
-          <div className="attendance-progress-ring" aria-label="0 of 5 steps done">
-            <strong>0 of 5</strong>
-            <span>steps done</span>
-          </div>
-          <div className="attendance-progress-copy">
-            <h2>Attendance isn&apos;t set up yet</h2>
-            <p>
-              Start with how employees punch in. Each step takes about 5 to 10 minutes, and you can
-              save a draft at any time.
-            </p>
-            <div className="attendance-progress-actions">
-              <Button
-                size="small"
-                icon={<Icon icon={chevronRight} />}
-                iconPosition="end"
-                onClick={() =>
-                  setNotice('Punch methods and devices setup is ready for the next implementation.')
-                }
-              >
-                Start with punch methods
-              </Button>
-              {selectedOrganization === previewOrganizations[1] ? (
-                <Button size="small" variant="secondary" onClick={() => setCopyDialogOpen(true)}>
-                  Copy from another organization
-                </Button>
-              ) : null}
-            </div>
-          </div>
-          <aside className="attendance-readiness" aria-label="Before you go live">
-            <h3>BEFORE YOU GO LIVE</h3>
-            <dl>
-              <div>
-                <dt>Steps done</dt>
-                <dd>0 of 5</dd>
+        {activeTab === 'configuration' ? (
+          <>
+            <section className="attendance-progress-card" aria-label="Attendance setup progress">
+              <div className="attendance-progress-ring" aria-label="0 of 5 steps done">
+                <strong>0 of 5</strong>
+                <span>steps done</span>
               </div>
-              <div>
-                <dt>Sites with a map location</dt>
-                <dd>0</dd>
-              </div>
-              <div>
-                <dt>Devices connected</dt>
-                <dd>0</dd>
-              </div>
-              <div>
-                <dt>Employees mapped</dt>
-                <dd>0 of 248</dd>
-              </div>
-              <div>
-                <dt>Tracking start date</dt>
-                <dd>Not set</dd>
-              </div>
-            </dl>
-          </aside>
-        </section>
-
-        <div className="attendance-setup-layout">
-          <Card
-            className="attendance-steps-card"
-            title="Setup steps"
-            description="Follow the order shown. Later steps use what you set up earlier."
-          >
-            <div className="attendance-step-list">
-              {attendanceSteps.map((step) => (
-                <article className="attendance-step" key={step.id}>
-                  <span
-                    className={`attendance-step__icon attendance-step__icon--${step.id}`}
-                    aria-hidden="true"
-                  >
-                    <Icon icon={step.icon} />
-                  </span>
-                  <div className="attendance-step__copy">
-                    <div className="attendance-step__heading">
-                      <span>STEP {step.number}</span>
-                      <strong>{step.title}</strong>
-                      <StatusChip variant="neutral" className="attendance-step__status">
-                        {step.status}
-                      </StatusChip>
-                    </div>
-                    <p>{step.description}</p>
-                    <small>{step.detail}</small>
-                  </div>
+              <div className="attendance-progress-copy">
+                <h2>Attendance isn&apos;t set up yet</h2>
+                <p>
+                  Start with how employees punch in. Each step takes about 5 to 10 minutes, and you
+                  can save a draft at any time.
+                </p>
+                <div className="attendance-progress-actions">
                   <Button
-                    variant={step.number === 1 ? 'primary' : 'secondary'}
                     size="small"
-                    disabled={step.status === 'Locked'}
+                    icon={<Icon icon={chevronRight} />}
+                    iconPosition="end"
                     onClick={() =>
-                      setNotice(`${step.title} setup is ready for the next implementation.`)
+                      setNotice(
+                        'Punch methods and devices setup is ready for the next implementation.',
+                      )
                     }
                   >
-                    {step.action}
+                    Start with punch methods
                   </Button>
-                </article>
-              ))}
+                  {selectedOrganization === previewOrganizations[1] ? (
+                    <Button
+                      size="small"
+                      variant="secondary"
+                      onClick={() => setCopyDialogOpen(true)}
+                    >
+                      Copy from another organization
+                    </Button>
+                  ) : null}
+                </div>
+              </div>
+              <aside className="attendance-readiness" aria-label="Before you go live">
+                <h3>BEFORE YOU GO LIVE</h3>
+                <dl>
+                  <div>
+                    <dt>Steps done</dt>
+                    <dd>0 of 5</dd>
+                  </div>
+                  <div>
+                    <dt>Sites with a map location</dt>
+                    <dd>0</dd>
+                  </div>
+                  <div>
+                    <dt>Devices connected</dt>
+                    <dd>0</dd>
+                  </div>
+                  <div>
+                    <dt>Employees mapped</dt>
+                    <dd>0 of 248</dd>
+                  </div>
+                  <div>
+                    <dt>Tracking start date</dt>
+                    <dd>Not set</dd>
+                  </div>
+                </dl>
+              </aside>
+            </section>
+
+            <div className="attendance-setup-layout">
+              <Card
+                className="attendance-steps-card"
+                title="Setup steps"
+                description="Follow the order shown. Later steps use what you set up earlier."
+              >
+                <div className="attendance-step-list">
+                  {attendanceSteps.map((step) => (
+                    <article className="attendance-step" key={step.id}>
+                      <span
+                        className={`attendance-step__icon attendance-step__icon--${step.id}`}
+                        aria-hidden="true"
+                      >
+                        <Icon icon={step.icon} />
+                      </span>
+                      <div className="attendance-step__copy">
+                        <div className="attendance-step__heading">
+                          <span>STEP {step.number}</span>
+                          <strong>{step.title}</strong>
+                          <StatusChip variant="neutral" className="attendance-step__status">
+                            {step.status}
+                          </StatusChip>
+                        </div>
+                        <p>{step.description}</p>
+                        <small>{step.detail}</small>
+                      </div>
+                      <Button
+                        variant={step.number === 1 ? 'primary' : 'secondary'}
+                        size="small"
+                        disabled={step.status === 'Locked'}
+                        onClick={() =>
+                          setNotice(`${step.title} setup is ready for the next implementation.`)
+                        }
+                      >
+                        {step.action}
+                      </Button>
+                    </article>
+                  ))}
+                </div>
+              </Card>
+
+              <aside className="attendance-setup-aside">
+                <Card
+                  className="attendance-before-card"
+                  title="Before you start"
+                  description="Have these ready to finish faster"
+                >
+                  <div className="attendance-preparation-list">
+                    <div>
+                      <span className="attendance-preparation-list__icon">
+                        <Icon icon={mapPin} aria-hidden="true" />
+                      </span>
+                      <p>
+                        <strong>Site addresses</strong>
+                        <small>Where employees work. You will pin each one on a map.</small>
+                      </p>
+                    </div>
+                    <div>
+                      <span className="attendance-preparation-list__icon">
+                        <Icon icon={fingerprint} aria-hidden="true" />
+                      </span>
+                      <p>
+                        <strong>Device list</strong>
+                        <small>
+                          Biometric device names, serial numbers and the site they are at.
+                        </small>
+                      </p>
+                    </div>
+                    <div>
+                      <span className="attendance-preparation-list__icon">
+                        <Icon icon={clock} aria-hidden="true" />
+                      </span>
+                      <p>
+                        <strong>Shift timings</strong>
+                        <small>Start, end, breaks and working days for each shift.</small>
+                      </p>
+                    </div>
+                    <div>
+                      <span className="attendance-preparation-list__icon">
+                        <Icon icon={calendarDays} aria-hidden="true" />
+                      </span>
+                      <p>
+                        <strong>Holiday list for 2027</strong>
+                        <small>Holidays and the leave types, per entity and site.</small>
+                      </p>
+                    </div>
+                  </div>
+                </Card>
+
+                <Card className="attendance-ai-card">
+                  <span className="attendance-ai-card__tag">
+                    <Icon icon={sparkles} aria-hidden="true" />
+                    AI assist
+                  </span>
+                  <h2>Import shifts and holidays from a spreadsheet</h2>
+                  <p>
+                    Upload your current shift roster or holiday list. AI assist maps the columns and
+                    shows a preview. Nothing is saved until you review it.
+                  </p>
+                  <div className="attendance-ai-card__actions">
+                    <Button
+                      size="small"
+                      variant="secondary"
+                      icon={<Icon icon={upload} />}
+                      onClick={() =>
+                        setNotice('Spreadsheet import is not connected in this preview.')
+                      }
+                    >
+                      Upload Excel or CSV
+                    </Button>
+                    <Button
+                      size="small"
+                      variant="text"
+                      icon={<Icon icon={download} />}
+                      onClick={() =>
+                        setNotice('The spreadsheet template is not available in this preview.')
+                      }
+                    >
+                      Template
+                    </Button>
+                  </div>
+                </Card>
+              </aside>
             </div>
-          </Card>
+          </>
+        ) : (
+          <AttendanceSectionPreview
+            section={attendanceSectionPreviews[activeTab]}
+            onContinueSetup={() => setActiveTab('configuration')}
+          />
+        )}
 
-          <aside className="attendance-setup-aside">
-            <Card
-              className="attendance-before-card"
-              title="Before you start"
-              description="Have these ready to finish faster"
-            >
-              <div className="attendance-preparation-list">
-                <div>
-                  <span className="attendance-preparation-list__icon">
-                    <Icon icon={mapPin} aria-hidden="true" />
-                  </span>
-                  <p>
-                    <strong>Site addresses</strong>
-                    <small>Where employees work. You will pin each one on a map.</small>
-                  </p>
-                </div>
-                <div>
-                  <span className="attendance-preparation-list__icon">
-                    <Icon icon={fingerprint} aria-hidden="true" />
-                  </span>
-                  <p>
-                    <strong>Device list</strong>
-                    <small>Biometric device names, serial numbers and the site they are at.</small>
-                  </p>
-                </div>
-                <div>
-                  <span className="attendance-preparation-list__icon">
-                    <Icon icon={clock} aria-hidden="true" />
-                  </span>
-                  <p>
-                    <strong>Shift timings</strong>
-                    <small>Start, end, breaks and working days for each shift.</small>
-                  </p>
-                </div>
-                <div>
-                  <span className="attendance-preparation-list__icon">
-                    <Icon icon={calendarDays} aria-hidden="true" />
-                  </span>
-                  <p>
-                    <strong>Holiday list for 2027</strong>
-                    <small>Holidays and the leave types, per entity and site.</small>
-                  </p>
-                </div>
-              </div>
-            </Card>
-
-            <Card className="attendance-ai-card">
-              <span className="attendance-ai-card__tag">
-                <Icon icon={sparkles} aria-hidden="true" />
-                AI assist
-              </span>
-              <h2>Import shifts and holidays from a spreadsheet</h2>
-              <p>
-                Upload your current shift roster or holiday list. AI assist maps the columns and
-                shows a preview. Nothing is saved until you review it.
-              </p>
-              <div className="attendance-ai-card__actions">
-                <Button
-                  size="small"
-                  variant="secondary"
-                  icon={<Icon icon={upload} />}
-                  onClick={() => setNotice('Spreadsheet import is not connected in this preview.')}
-                >
-                  Upload Excel or CSV
-                </Button>
-                <Button
-                  size="small"
-                  variant="text"
-                  icon={<Icon icon={download} />}
-                  onClick={() =>
-                    setNotice('The spreadsheet template is not available in this preview.')
-                  }
-                >
-                  Template
-                </Button>
-              </div>
-            </Card>
-          </aside>
-        </div>
-
-        {notice ? (
+        {notice && activeTab === 'configuration' ? (
           <p className="attendance-inline-notice" role="status">
             {notice}
           </p>

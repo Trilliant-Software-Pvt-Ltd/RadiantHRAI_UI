@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, describe, expect, it } from 'vitest';
 import AttendanceSetupPage from '@/admin/feature/attendance/pages/AttendanceSetupPage';
@@ -51,6 +51,80 @@ describe('attendance setup overview', () => {
     expect(screen.getByRole('status')).toHaveTextContent(
       'Punch methods and devices setup is ready for the next implementation.',
     );
+  });
+
+  it('shows the operations preview and returns to setup without losing the selected scope', () => {
+    render(
+      <MemoryRouter>
+        <AttendanceSetupPage />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Entity: All entities (3) (preview)' }));
+    fireEvent.click(screen.getByRole('button', { name: /Kharadi/ }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Operations' }));
+
+    expect(screen.getByRole('tab', { name: 'Operations' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    expect(screen.getByRole('heading', { name: 'Attendance operations' })).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Operations opens after go-live' })).toBeVisible();
+    expect(screen.getByText('Preview only: setup progress is not connected.')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Entity: Kharadi (preview)' })).toBeVisible();
+    expect(screen.getByText('Today')).toBeVisible();
+    expect(screen.getByText('Attendance register')).toBeVisible();
+    expect(screen.getByText('Requests to approve')).toBeVisible();
+    expect(screen.getByText('Overtime and comp off')).toBeVisible();
+    expect(screen.getByText('Device health')).toBeVisible();
+    expect(screen.getByText('Leave is requested and approved in Leave, not here')).toBeVisible();
+    expect(screen.getByRole('tab', { name: 'Processing' })).toBeEnabled();
+    expect(screen.getByRole('tab', { name: 'Analytics' })).toBeEnabled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Continue setup' }));
+    expect(screen.getByRole('heading', { name: 'Set up attendance' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Entity: Kharadi (preview)' })).toBeVisible();
+  });
+
+  it('shows processing and analytics previews and preserves scope across sections', () => {
+    render(
+      <MemoryRouter>
+        <AttendanceSetupPage />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Entity: All entities (3) (preview)' }));
+    fireEvent.click(screen.getByRole('button', { name: /Kharadi/ }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Processing' }));
+    expect(screen.getByRole('tab', { name: 'Processing' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    expect(screen.getByRole('heading', { name: 'Attendance processing' })).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Processing opens after go-live' })).toBeVisible();
+    expect(screen.getByText('Daily calculation')).toBeVisible();
+    expect(screen.getByText('Exceptions to clear')).toBeVisible();
+    expect(screen.getByText('Recalculate')).toBeVisible();
+    expect(screen.getByText('Close the period')).toBeVisible();
+    expect(screen.getByText('Send to payroll')).toBeVisible();
+    expect(screen.getByText('Nothing changes after a period is closed')).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Continue setup' }));
+    expect(screen.getByRole('heading', { name: 'Set up attendance' })).toBeVisible();
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Analytics' }));
+    expect(screen.getByRole('tab', { name: 'Analytics' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('heading', { name: 'Attendance analytics' })).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Analytics opens after go-live' })).toBeVisible();
+    expect(screen.getByText('Reports')).toBeVisible();
+    expect(screen.getByText('Trends')).toBeVisible();
+    expect(screen.getByText('AI insights')).toBeVisible();
+    expect(screen.queryByText('Nothing changes after a period is closed')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Entity: Kharadi (preview)' })).toBeVisible();
+    expect(screen.getByText('Preview only: setup progress is not connected.')).toBeVisible();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Continue setup' }));
+    expect(screen.getByRole('heading', { name: 'Set up attendance' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Entity: Kharadi (preview)' })).toBeVisible();
   });
 
   it('switches between sample organizations without changing setup data', () => {
@@ -204,7 +278,7 @@ describe('attendance setup overview', () => {
     expect(await screen.findByRole('status')).toHaveTextContent(
       'Copy setup is not connected in this preview. No settings were copied.',
     );
-    expect(screen.getByRole('button', { name: 'Copy from another organization' })).toHaveFocus();
+    await waitFor(() => expect(trigger).toHaveFocus());
     expect(screen.getByLabelText('0 of 5 steps done')).toBeVisible();
   });
 
