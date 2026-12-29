@@ -3,7 +3,6 @@ import {
   createDesignation,
   deleteDesignation,
   getAllDesignations,
-  getDesignationDropdown,
 } from '@/admin/services/core-settings/designationApi';
 import { getSessionAuditFields } from '@/core/auth/sessionProfile';
 import { useAuthStore } from '@/core/auth/authStore';
@@ -13,14 +12,6 @@ export function useDesignationList() {
   return useQuery({
     queryKey: tenantQueryKey('designations'),
     queryFn: ({ signal }) => getAllDesignations({ signal }),
-    retry: false,
-  });
-}
-
-export function useDesignationDropdown(name) {
-  return useQuery({
-    queryKey: tenantQueryKey('designation-dropdown', [name]),
-    queryFn: ({ signal }) => getDesignationDropdown(name, { signal }),
     retry: false,
   });
 }

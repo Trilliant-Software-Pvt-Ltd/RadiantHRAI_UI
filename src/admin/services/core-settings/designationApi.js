@@ -1,7 +1,6 @@
 import { apiClient } from '@/core/api/apiClient';
 import {
   mapDesignationCreateRequest,
-  mapDesignationDropdown,
   mapDesignationList,
 } from '@/admin/mappers/core-settings/designationMapper';
 
@@ -11,15 +10,6 @@ export async function getAllDesignations({ signal } = {}) {
     withCredentials: false,
   });
   return mapDesignationList(data);
-}
-
-export async function getDesignationDropdown(name, { signal } = {}) {
-  const { data } = await apiClient.post(
-    '/payroll/Dropdown/GetDropdowns',
-    { Names: [name] },
-    { signal, withCredentials: false },
-  );
-  return mapDesignationDropdown(data, name);
 }
 
 export async function createDesignation({ values, audit, designation }) {
