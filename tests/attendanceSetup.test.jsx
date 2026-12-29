@@ -38,7 +38,7 @@ describe('attendance setup overview', () => {
     ).toBeVisible();
   });
 
-  it('preserves the locked final step and preview actions', () => {
+  it('opens the punch methods screen and returns to the setup overview', () => {
     render(
       <MemoryRouter>
         <AttendanceSetupPage />
@@ -48,9 +48,385 @@ describe('attendance setup overview', () => {
     const finalStep = screen.getByText('Shift groups and employee mapping').closest('article');
     expect(within(finalStep).getByRole('button', { name: 'Set up' })).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: 'Start with punch methods' }));
-    expect(screen.getByRole('status')).toHaveTextContent(
-      'Punch methods and devices setup is ready for the next implementation.',
+    expect(screen.getByRole('heading', { name: 'Punch methods and devices' })).toBeVisible();
+    expect(screen.getByText('Step 1 of 5')).toBeVisible();
+    expect(
+      screen.queryByText('Sample data only. No attendance settings are saved.'),
+    ).not.toBeInTheDocument();
+    const table = screen.getByRole('table', { name: 'Sample punch methods' });
+    expect(within(table).getAllByRole('row')).toHaveLength(6);
+    expect(within(table).getByText('Main gate biometric')).toBeVisible();
+    expect(within(table).getByText('Field QR check-in')).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'How attendance is recorded' })).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Capture methods' })).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Registered sites' })).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Location rules' })).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Security' })).toBeVisible();
+    const sectionNav = screen.getByRole('navigation', { name: 'Punch setup sections' });
+    for (const name of [
+      'How attendance is recorded',
+      'Capture methods',
+      'Punch methods',
+      'Registered sites',
+      'Location rules',
+      'Security',
+    ]) {
+      expect(
+        within(sectionNav).getByRole('link', { name: `${name} — Not complete` }).firstChild,
+      ).not.toHaveClass('is-complete');
+    }
+
+    fireEvent.click(screen.getByRole('button', { name: 'Setup overview' }));
+    expect(screen.getByRole('heading', { name: 'Set up attendance' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Start with punch methods' })).toBeVisible();
+  });
+
+  it('updates preview ticks after section interaction and clears them for incomplete choices', () => {
+    render(
+      <MemoryRouter>
+        <AttendanceSetupPage />
+      </MemoryRouter>,
     );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Start with punch methods' }));
+    const nav = screen.getByRole('navigation', { name: 'Punch setup sections' });
+    const completed = (name) =>
+      within(nav).getByRole('link', { name: `${name} — Complete in preview` }).firstChild;
+    const incomplete = (name) =>
+      within(nav).getByRole('link', { name: `${name} — Not complete` }).firstChild;
+
+    fireEvent.click(screen.getByRole('radio', { name: /Employees punch in and out/ }));
+    expect(completed('How attendance is recorded')).toHaveClass('is-complete');
+    fireEvent.click(screen.getByRole('switch', { name: 'Biometric device' }));
+    expect(completed('Capture methods')).toHaveClass('is-complete');
+    fireEvent.click(screen.getByRole('switch', { name: 'Web punch' }));
+    fireEvent.click(screen.getByRole('switch', { name: 'Mobile app' }));
+    expect(incomplete('Capture methods')).not.toHaveClass('is-complete');
+    fireEvent.click(screen.getByRole('switch', { name: 'QR code' }));
+    expect(completed('Capture methods')).toHaveClass('is-complete');
+
+    fireEvent.click(screen.getByRole('switch', { name: 'Geo-tagging' }));
+    expect(completed('Location rules')).toHaveClass('is-complete');
+    fireEvent.click(screen.getByRole('combobox', { name: 'Who can see locations' }));
+    fireEvent.click(screen.getByRole('option', { name: 'Select...' }));
+    expect(incomplete('Location rules')).not.toHaveClass('is-complete');
+    fireEvent.click(screen.getByRole('combobox', { name: 'Who can see locations' }));
+    fireEvent.click(screen.getByRole('option', { name: 'HR admin and the reporting manager' }));
+    expect(completed('Location rules')).toHaveClass('is-complete');
+    fireEvent.click(screen.getByRole('switch', { name: 'One registered phone per employee' }));
+    expect(completed('Security')).toHaveClass('is-complete');
+
+    fireEvent.click(screen.getByRole('radio', { name: /No punching, mark exceptions only/ }));
+    expect(incomplete('Absence marking')).not.toHaveClass('is-complete');
+    fireEvent.click(screen.getByRole('switch', { name: 'Ask employees to confirm their month' }));
+    expect(completed('Absence marking')).toHaveClass('is-complete');
+    fireEvent.click(screen.getByRole('radio', { name: /Import from another system/ }));
+    expect(incomplete('Import settings')).not.toHaveClass('is-complete');
+    fireEvent.click(screen.getByRole('combobox', { name: 'How often' }));
+    fireEvent.click(screen.getByRole('option', { name: 'Every day' }));
+    expect(completed('Import settings')).toHaveClass('is-complete');
+
+    fireEvent.click(screen.getByRole('radio', { name: /Employees punch in and out/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Entity: All entities (3) (preview)' }));
+    fireEvent.click(
+      within(screen.getByRole('group', { name: 'Switch entity' })).getByRole('button', {
+        name: /Kharadi/,
+      }),
+    );
+    expect(incomplete('How attendance is recorded')).not.toHaveClass('is-complete');
+    expect(incomplete('Security')).not.toHaveClass('is-complete');
+  });
+
+  it('opens punch methods from the setup step and keeps the selected scope', () => {
+    render(
+      <MemoryRouter>
+        <AttendanceSetupPage />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Entity: All entities (3) (preview)' }));
+    fireEvent.click(screen.getByRole('button', { name: /Kharadi/ }));
+    const step = screen.getByText('Punch methods and devices').closest('article');
+    fireEvent.click(within(step).getByRole('button', { name: 'Start' }));
+    expect(screen.getByRole('heading', { name: 'Punch methods and devices' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Entity: Kharadi (preview)' })).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Setup overview' }));
+    expect(screen.getByRole('button', { name: 'Entity: Kharadi (preview)' })).toBeVisible();
+  });
+
+  it('switches recording modes and reports unavailable actions', () => {
+    render(
+      <MemoryRouter>
+        <AttendanceSetupPage />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Start with punch methods' }));
+    const table = screen.getByRole('table', { name: 'Sample punch methods' });
+    expect(within(table).getAllByRole('row')).toHaveLength(6);
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Head office Wi-Fi web' }));
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Editing punch methods is not available in this preview.',
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Delete Head office Wi-Fi web' }));
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Deleting punch methods is not available in this preview.',
+    );
+    expect(within(table).getByText('Head office Wi-Fi web')).toBeVisible();
+    fireEvent.click(screen.getByRole('radio', { name: /No punching, mark exceptions only/ }));
+    expect(screen.getByRole('heading', { name: 'Absence marking' })).toBeVisible();
+    expect(screen.queryByRole('heading', { name: 'Capture methods' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('radio', { name: /Import from another system/ }));
+    expect(screen.getByRole('heading', { name: 'Import settings' })).toBeVisible();
+    fireEvent.click(screen.getByRole('radio', { name: /Employees punch in and out/ }));
+    expect(screen.getByRole('heading', { name: 'Capture methods' })).toBeVisible();
+    expect(screen.getByRole('textbox', { name: 'Allowed IP ranges' })).toBeVisible();
+    fireEvent.click(screen.getByRole('switch', { name: 'Web punch' }));
+    expect(screen.queryByRole('textbox', { name: 'Allowed IP ranges' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('switch', { name: 'Web punch' }));
+    expect(screen.getByRole('textbox', { name: 'Allowed IP ranges' })).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+    expect(screen.getByRole('status')).toHaveTextContent('No settings were saved.');
+  });
+
+  it('opens the punch method drawer, validates it and reports that saving is unavailable', async () => {
+    render(
+      <MemoryRouter>
+        <AttendanceSetupPage />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Start with punch methods' }));
+    const addButton = screen.getByRole('button', { name: 'Add punch method' });
+    addButton.focus();
+    fireEvent.click(addButton);
+    const drawer = screen.getByRole('dialog', { name: 'Add punch method' });
+    const form = within(drawer).getByRole('form', { name: 'Add punch method' });
+    const name = within(form).getByRole('textbox', { name: 'Method name' });
+    expect(within(form).getByRole('combobox', { name: /Method type/ })).toHaveTextContent(
+      'Select type',
+    );
+    expect(within(form).getByRole('combobox', { name: 'Applies to sites' })).toHaveTextContent(
+      'All sites',
+    );
+    expect(within(form).getByRole('combobox', { name: 'Verification' })).toHaveTextContent(
+      'Select verification',
+    );
+    expect(within(form).getByRole('combobox', { name: 'Punch window' })).toHaveTextContent(
+      'On shift start',
+    );
+    expect(within(form).getByRole('spinbutton', { name: 'Grace (min)' })).toHaveValue(0);
+    expect(
+      within(form).getByRole('switch', { name: 'Set as default for all employees' }),
+    ).not.toBeChecked();
+    expect(within(form).getByRole('switch', { name: 'Active' })).toBeChecked();
+    expect(
+      within(form).queryByText('Preview only: options are examples and no settings will be saved.'),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole('table', { name: 'Sample punch methods' })).toBeVisible();
+
+    fireEvent.click(within(form).getByRole('button', { name: 'Save method' }));
+    expect(await within(form).findByText('Enter a method name.')).toBeVisible();
+    expect(within(form).getByText('Select a method type.')).toBeVisible();
+    expect(
+      screen.getByRole('link', { name: 'Punch methods — Not complete' }).firstChild,
+    ).not.toHaveClass('is-complete');
+    fireEvent.change(name, { target: { value: 'Office check-in' } });
+    fireEvent.click(within(form).getByRole('combobox', { name: /Method type/ }));
+    fireEvent.click(within(drawer).getByRole('option', { name: 'Web' }));
+    expect(name).toHaveValue('Office check-in');
+    expect(within(form).getByRole('combobox', { name: /Method type/ })).toHaveTextContent('Web');
+    fireEvent.click(within(form).getByRole('button', { name: 'Save method' }));
+    expect(await within(drawer).findByRole('status')).toHaveTextContent(
+      'Saving punch methods is not available in this preview. No settings were saved.',
+    );
+    expect(
+      screen.getByRole('link', { name: 'Punch methods — Complete in preview' }).firstChild,
+    ).toHaveClass('is-complete');
+    expect(name).toHaveValue('Office check-in');
+    expect(screen.queryByRole('cell', { name: 'Office check-in' })).not.toBeInTheDocument();
+
+    fireEvent.click(within(form).getByRole('button', { name: 'Cancel' }));
+    expect(addButton).toHaveFocus();
+    fireEvent.click(addButton);
+    const reopened = screen.getByRole('dialog', { name: 'Add punch method' });
+    expect(within(reopened).getByRole('textbox', { name: 'Method name' })).toHaveValue('');
+    expect(within(reopened).queryByRole('status')).not.toBeInTheDocument();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: 'Add punch method' })).not.toBeInTheDocument(),
+    );
+    expect(addButton).toHaveFocus();
+  });
+
+  it('closes the punch method drawer from its close button or backdrop', async () => {
+    render(
+      <MemoryRouter>
+        <AttendanceSetupPage />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Start with punch methods' }));
+    const addButton = screen.getByRole('button', { name: 'Add punch method' });
+    addButton.focus();
+    fireEvent.click(addButton);
+    fireEvent.click(
+      within(screen.getByRole('dialog')).getByRole('button', { name: 'Close panel' }),
+    );
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(addButton).toHaveFocus();
+
+    fireEvent.click(addButton);
+    fireEvent.click(screen.getByRole('dialog').closest('.drawer-backdrop'));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(addButton).toHaveFocus();
+  });
+
+  it('opens the add device drawer with the selected scope and reports unavailable testing', async () => {
+    render(
+      <MemoryRouter>
+        <AttendanceSetupPage />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Entity: All entities (3) (preview)' }));
+    fireEvent.click(screen.getByRole('button', { name: /Hinjewadi/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Start with punch methods' }));
+    const addDevice = screen.getByRole('button', { name: 'Add device' });
+    addDevice.focus();
+    fireEvent.click(addDevice);
+    const drawer = screen.getByRole('dialog', { name: 'Add device' });
+    expect(within(drawer).getByRole('combobox', { name: /Organization/ })).toHaveTextContent(
+      'Northwind Logistics',
+    );
+    expect(within(drawer).getByRole('combobox', { name: /Entity/ })).toHaveTextContent('Hinjewadi');
+    expect(within(drawer).getByLabelText(/Device key/)).toHaveAttribute('type', 'password');
+    fireEvent.click(within(drawer).getByRole('button', { name: 'Test connection' }));
+    expect(await within(drawer).findByText('Select a site.')).toBeVisible();
+    expect(within(drawer).getByText('Enter a device key.')).toBeVisible();
+
+    fireEvent.click(within(drawer).getByRole('combobox', { name: /Site/ }));
+    fireEvent.click(within(drawer).getByRole('option', { name: 'Hinjewadi Warehouse' }));
+    fireEvent.change(within(drawer).getByLabelText(/Device name/), {
+      target: { value: 'Warehouse device' },
+    });
+    fireEvent.change(within(drawer).getByLabelText(/Serial number/), {
+      target: { value: 'EXAMPLE-001' },
+    });
+    fireEvent.change(within(drawer).getByLabelText(/Device key/), {
+      target: { value: 'example-key' },
+    });
+    fireEvent.click(within(drawer).getByRole('button', { name: 'Test connection' }));
+    expect(await within(drawer).findByRole('status')).toHaveTextContent(
+      'Connection testing is not available. No device was saved.',
+    );
+
+    fireEvent.click(within(drawer).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: 'Add device' })).not.toBeInTheDocument(),
+    );
+    expect(addDevice).toHaveFocus();
+    fireEvent.click(addDevice);
+    expect(
+      within(screen.getByRole('dialog', { name: 'Add device' })).getByLabelText(/Device key/),
+    ).toHaveValue('');
+  });
+
+  it('clears dependent device selections when the entity changes', () => {
+    render(
+      <MemoryRouter>
+        <AttendanceSetupPage />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Entity: All entities (3) (preview)' }));
+    fireEvent.click(screen.getByRole('button', { name: /Hinjewadi/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Start with punch methods' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add device' }));
+    const drawer = screen.getByRole('dialog', { name: 'Add device' });
+    fireEvent.click(within(drawer).getByRole('combobox', { name: /Site/ }));
+    fireEvent.click(within(drawer).getByRole('option', { name: 'Hinjewadi Warehouse' }));
+    fireEvent.click(within(drawer).getByRole('combobox', { name: /Entity/ }));
+    fireEvent.click(within(drawer).getByRole('option', { name: 'Kharadi' }));
+    expect(within(drawer).getByRole('combobox', { name: /Site/ })).toHaveTextContent(
+      'Select a site',
+    );
+    fireEvent.click(within(drawer).getByRole('combobox', { name: /Site/ }));
+    expect(within(drawer).getByRole('option', { name: 'Kharadi Office' })).toBeVisible();
+    expect(
+      within(drawer).queryByRole('option', { name: 'Hinjewadi Warehouse' }),
+    ).not.toBeInTheDocument();
+    fireEvent.keyDown(document, { key: 'Escape' });
+  });
+
+  it('opens the add site page, validates coordinates, and preserves punch settings on return', async () => {
+    render(
+      <MemoryRouter>
+        <AttendanceSetupPage />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Entity: All entities (3) (preview)' }));
+    fireEvent.click(screen.getByRole('button', { name: /Hinjewadi/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Start with punch methods' }));
+    fireEvent.click(screen.getByRole('switch', { name: 'Web punch' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add site' }));
+
+    expect(screen.getByRole('heading', { name: 'Add site' })).toHaveFocus();
+    expect(screen.getByRole('heading', { name: 'Site details' })).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Location on map' })).toBeVisible();
+    expect(screen.getByRole('combobox', { name: /Entity/ })).toHaveTextContent('Hinjewadi');
+    expect(screen.getByRole('button', { name: 'Save site' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Use my location' }));
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Map and address lookup are not available',
+    );
+
+    fireEvent.change(screen.getByRole('textbox', { name: /Site name/ }), {
+      target: { value: 'New office' },
+    });
+    fireEvent.change(screen.getByRole('textbox', { name: /Site code/ }), {
+      target: { value: 'NEW' },
+    });
+    fireEvent.change(screen.getByRole('searchbox', { name: /Find address/ }), {
+      target: { value: 'Example address' },
+    });
+    fireEvent.change(screen.getByRole('textbox', { name: /Latitude/ }), {
+      target: { value: '91' },
+    });
+    fireEvent.change(screen.getByRole('textbox', { name: /Longitude/ }), {
+      target: { value: '73.7' },
+    });
+    expect(await screen.findByText('Use a value from -90 to 90.')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Save site' })).toBeDisabled();
+    fireEvent.change(screen.getByRole('textbox', { name: /Latitude/ }), {
+      target: { value: '18.5' },
+    });
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save site' })).toBeEnabled());
+    fireEvent.click(screen.getByRole('button', { name: 'Save site' }));
+    expect(await screen.findByRole('status')).toHaveTextContent('No site was saved.');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Punch methods' }));
+    expect(screen.getByRole('button', { name: 'Entity: Hinjewadi (preview)' })).toBeVisible();
+    expect(screen.getByRole('switch', { name: 'Web punch' })).not.toBeChecked();
+    expect(
+      screen.getByRole('link', { name: 'Registered sites — Complete in preview' }).firstChild,
+    ).toHaveClass('is-complete');
+    expect(screen.queryByRole('cell', { name: 'New office' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: /Configuration/ }));
+    expect(
+      screen.getByRole('link', { name: 'Registered sites — Complete in preview' }).firstChild,
+    ).toHaveClass('is-complete');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Entity: Hinjewadi (preview)' }));
+    fireEvent.click(
+      within(screen.getByRole('group', { name: 'Switch entity' })).getByRole('button', {
+        name: /Kharadi/,
+      }),
+    );
+    expect(
+      screen.getByRole('link', { name: 'Registered sites — Not complete' }).firstChild,
+    ).not.toHaveClass('is-complete');
   });
 
   it('shows the operations preview and returns to setup without losing the selected scope', () => {
