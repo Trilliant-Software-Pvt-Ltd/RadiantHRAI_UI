@@ -130,7 +130,10 @@ update, `RDHR0000XVIIName`, `RDHR0000XVIIDescription`, `IsDeactivated: false`, s
 selected list row. The user confirmed
 `PATCH /api/core-settings/Grade/DeleteGrade/{EncryptedId}` and success response
 `{ "Message": "Record deleted successfully", "Icon": "success" }`. Deletion is available
-regardless of designation count, with confirmation and a list refresh after success. The existing
+regardless of designation count, with confirmation and a list refresh after success. The Grade page
+displays the returned `Message` after confirmed saves, updates, and deletions. The user supplied a
+400 save response `{ "Message": "This grade name is already registered", "Icon": "error" }`;
+its message is shown in an error toast. The existing
 Designation-page grade preview remains separate and is not server-backed.
 
 ## Designations

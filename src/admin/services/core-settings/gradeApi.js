@@ -13,7 +13,7 @@ export async function saveGrade(request) {
   const { data } = await apiClient.post(
     '/core-settings/Grade/CreateGrade',
     mapGradeSaveRequest(request),
-    { withCredentials: false },
+    { withCredentials: false, errorMessageField: 'Message' },
   );
   if (data?.Icon === 'error') {
     throw new Error(
@@ -25,6 +25,7 @@ export async function saveGrade(request) {
   if (data?.Icon !== 'success' || typeof data.Message !== 'string' || !data.Message.trim()) {
     throw new Error('Grade save was not confirmed. Check the list before retrying.');
   }
+  return data.Message;
 }
 
 export async function deleteGrade(encryptedId) {
@@ -46,4 +47,5 @@ export async function deleteGrade(encryptedId) {
   if (data?.Icon !== 'success' || typeof data.Message !== 'string' || !data.Message.trim()) {
     throw new Error('Grade deletion was not confirmed. Check the list before retrying.');
   }
+  return data.Message;
 }
