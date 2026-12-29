@@ -1425,7 +1425,7 @@ test('edits a grade and refreshes the API list', async ({ page }) => {
     CreatedByUser: 'Test',
     SourceID: 'WEB',
   });
-  await expect(page.getByText('Grade updated')).toBeVisible();
+  await expect(page.getByText('Record created successfully')).toBeVisible();
   await expect(
     page.locator('.core-grade-list__item').filter({ hasText: 'L5 · Principal' }),
   ).toBeVisible();
@@ -1435,6 +1435,30 @@ test('edits a grade and refreshes the API list', async ({ page }) => {
       .filter({ hasText: 'L5 · Principal' })
       .getByText('2 designations'),
   ).toBeVisible();
+});
+
+test('shows the Grade API 400 message in an error toast', async ({ page }) => {
+  await openGradesList(page);
+  await page.route('**/core-settings/Grade/CreateGrade', (route) => {
+    const headers = {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'POST, OPTIONS',
+      'Access-Control-Allow-Headers': 'authorization,x-correlation-id,content-type',
+    };
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+    return route.fulfill({
+      status: 400,
+      headers,
+      json: { Message: 'This grade name is already registered', Icon: 'error' },
+    });
+  });
+  const row = page.locator('.core-grade-list__item').filter({ hasText: 'L5 · Lead' });
+  await row.hover();
+  await row.getByRole('button', { name: 'Edit grade L5 · Lead' }).click();
+  await page.getByRole('button', { name: 'Save grade' }).click();
+  await expect(page.locator('.toast--error')).toHaveText(/This grade name is already registered/);
+  await expect(page.locator('.core-grade-editor [role="alert"]')).toHaveCount(0);
+  await expect(page.getByRole('textbox', { name: 'Grade name' })).toHaveValue('L5 · Lead');
 });
 
 test('confirms Grade deletion and refreshes the list', async ({ page }) => {
@@ -1453,7 +1477,7 @@ test('confirms Grade deletion and refreshes the list', async ({ page }) => {
   );
   await dialog.getByRole('button', { name: 'Yes, delete' }).click();
   expect((await request).method()).toBe('PATCH');
-  await expect(page.getByText('Grade deleted')).toBeVisible();
+  await expect(page.getByText('Record deleted successfully')).toBeVisible();
   await expect(row).toHaveCount(0);
   await expect(page.getByText('No grades found.')).toBeVisible();
 });

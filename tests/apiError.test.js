@@ -26,6 +26,23 @@ describe('normalizeApiError', () => {
     const error = normalizeApiError({ code: 'ERR_NETWORK' });
     expect(error.code).toBe('NETWORK_ERROR');
   });
+
+  it('uses an explicitly configured 400 message field without changing other requests', () => {
+    const response = {
+      status: 400,
+      data: { Message: 'This grade name is already registered', Icon: 'error' },
+    };
+    expect(normalizeApiError({ response }).message).toBe('The request could not be processed.');
+    expect(normalizeApiError({ response, config: { errorMessageField: 'Message' } }).message).toBe(
+      'This grade name is already registered',
+    );
+    expect(
+      normalizeApiError({
+        response: { status: 400, data: { Message: ' ' } },
+        config: { errorMessageField: 'Message' },
+      }).message,
+    ).toBe('The request could not be processed.');
+  });
 });
 
 describe('sanitized diagnostics', () => {

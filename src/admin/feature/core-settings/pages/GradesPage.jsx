@@ -55,12 +55,14 @@ export default function GradesPage() {
     save.mutate(
       { encryptedId: editingId, values },
       {
-        onSuccess: () => {
+        onSuccess: (message) => {
           clearForm();
-          showToast({
-            type: 'success',
-            title: editingId === null ? 'Grade created' : 'Grade updated',
-          });
+          showToast({ type: 'success', title: message });
+        },
+        onError: (saveError) => {
+          if (saveError.status === 400) {
+            showToast({ type: 'error', title: saveError.message });
+          }
         },
       },
     );
@@ -68,10 +70,10 @@ export default function GradesPage() {
   const confirmDelete = () => {
     if (!deletingGrade || isBusy) return;
     remove.mutate(deletingGrade.id, {
-      onSuccess: () => {
+      onSuccess: (message) => {
         if (editingId === deletingGrade.id) clearForm();
         setDeletingGrade(null);
-        showToast({ type: 'success', title: 'Grade deleted' });
+        showToast({ type: 'success', title: message });
       },
     });
   };
@@ -216,7 +218,7 @@ export default function GradesPage() {
               error={errors.description?.message}
             />
           </div>
-          {save.isError ? (
+          {save.isError && save.error.status !== 400 ? (
             <p className="core-inline-notice" role="alert">
               {save.error.message}
             </p>

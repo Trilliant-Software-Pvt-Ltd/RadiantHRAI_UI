@@ -37,6 +37,10 @@ export function normalizeApiError(error) {
 
   const status = response.status;
   const fieldErrors = data?.fieldErrors || data?.errors || {};
+  const configuredMessage =
+    status === 400 && typeof error?.config?.errorMessageField === 'string'
+      ? data?.[error.config.errorMessageField]
+      : undefined;
   const messages = {
     400: 'The request could not be processed.',
     401: 'Your session is no longer valid.',
@@ -53,9 +57,11 @@ export function normalizeApiError(error) {
     status,
     code: data?.code || `HTTP_${status}`,
     message:
-      typeof data?.message === 'string'
-        ? data.message
-        : messages[status] || 'Something went wrong.',
+      typeof configuredMessage === 'string' && configuredMessage.trim()
+        ? configuredMessage
+        : typeof data?.message === 'string'
+          ? data.message
+          : messages[status] || 'Something went wrong.',
     fieldErrors,
     correlationId,
     wwwAuthenticate: response?.headers?.['www-authenticate'] || null,

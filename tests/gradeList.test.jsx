@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import GradesPage from '@/admin/feature/core-settings/pages/GradesPage';
 import { apiClient } from '@/core/api/apiClient';
 import { createQueryClient } from '@/core/api/queryClient';
+import { normalizeApiError } from '@/core/errors/apiError';
 import { useAuthStore } from '@/core/auth/authStore';
 import { clearSessionProfile, storeSessionProfile } from '@/core/auth/sessionProfile';
 import { ToastProvider } from '@/shared/components/feedback/ToastProvider';
@@ -147,7 +148,7 @@ describe('Grade list binding', () => {
     await user.click(screen.getByRole('button', { name: 'Delete grade Senior' }));
     dialog = screen.getByRole('dialog', { name: 'Delete Senior?' });
     await user.click(within(dialog).getByRole('button', { name: 'Yes, delete' }));
-    expect(await screen.findByText('Grade deleted')).toBeVisible();
+    expect(await screen.findByText('Record deleted successfully')).toBeVisible();
     expect(patch).toHaveBeenCalledWith('/core-settings/Grade/DeleteGrade/first%2Fid', undefined, {
       withCredentials: false,
     });
@@ -176,7 +177,7 @@ describe('Grade list binding', () => {
     expect(screen.getByRole('textbox', { name: 'Grade name' })).toHaveValue('Draft');
     expect(screen.getByText('Senior')).toBeVisible();
     expect(get).toHaveBeenCalledTimes(1);
-    expect(screen.queryByText('Grade deleted')).not.toBeInTheDocument();
+    expect(screen.queryByText('Record deleted successfully')).not.toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
   });
 
@@ -207,7 +208,7 @@ describe('Grade list binding', () => {
     const user = userEvent.setup();
     const get = vi.spyOn(apiClient, 'get').mockResolvedValue({ data: grades });
     const post = vi.spyOn(apiClient, 'post').mockResolvedValue({
-      data: { Message: 'Record created successfully', Icon: 'success' },
+      data: { Message: 'Grade update accepted by server', Icon: 'success' },
     });
     renderPage();
     await user.click(await screen.findByRole('button', { name: 'Edit grade Junior' }));
@@ -218,7 +219,7 @@ describe('Grade list binding', () => {
     await user.type(screen.getByRole('textbox', { name: 'Grade name' }), 'Updated');
     const started = Date.now();
     await user.click(screen.getByRole('button', { name: 'Save grade' }));
-    expect(await screen.findByText('Grade updated')).toBeVisible();
+    expect(await screen.findByText('Grade update accepted by server')).toBeVisible();
     expect(post).toHaveBeenCalledWith(
       '/core-settings/Grade/CreateGrade',
       {
@@ -230,7 +231,7 @@ describe('Grade list binding', () => {
         RDHR0000XVIIName: 'Updated',
         RDHR0000XVIIDescription: 'Junior grade',
       },
-      { withCredentials: false },
+      { withCredentials: false, errorMessageField: 'Message' },
     );
     const date = post.mock.calls[0][1].CreatedDate;
     expect(new Date(date).toISOString()).toBe(date);
@@ -256,7 +257,7 @@ describe('Grade list binding', () => {
     await user.type(screen.getByRole('textbox', { name: 'Grade name' }), 'New');
     await user.type(screen.getByRole('textbox', { name: 'Description' }), 'New grade');
     await user.click(screen.getByRole('button', { name: 'Save grade' }));
-    expect(await screen.findByText('Grade created')).toBeVisible();
+    expect(await screen.findByText('Record created successfully')).toBeVisible();
     expect(post.mock.calls[0][1]).toEqual({
       RDHR0000XVIIID_Encrypted: null,
       IsDeactivated: false,
@@ -282,6 +283,30 @@ describe('Grade list binding', () => {
     await user.click(screen.getByRole('button', { name: 'Save grade' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(message);
     expect(screen.getByRole('textbox', { name: 'Grade name' })).toHaveValue('Draft');
+    expect(screen.getByRole('heading', { name: 'Edit grade' })).toBeVisible();
+  });
+
+  it('shows the 400 response message in a toast and retains the edit', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(apiClient, 'get').mockResolvedValue({ data: grades });
+    const error = normalizeApiError({
+      config: { errorMessageField: 'Message' },
+      response: {
+        status: 400,
+        data: { Message: 'This grade name is already registered', Icon: 'error' },
+      },
+    });
+    vi.spyOn(apiClient, 'post').mockRejectedValue(error);
+    renderPage();
+    await user.click(await screen.findByRole('button', { name: 'Edit grade Senior' }));
+    await user.click(screen.getByRole('button', { name: 'Save grade' }));
+    const notifications = screen.getByLabelText('Notifications');
+    expect(await within(notifications).findByRole('alert')).toHaveTextContent(
+      'This grade name is already registered',
+    );
+    const form = screen.getByRole('textbox', { name: 'Grade name' }).closest('form');
+    expect(within(form).queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Grade name' })).toHaveValue('Senior');
     expect(screen.getByRole('heading', { name: 'Edit grade' })).toBeVisible();
   });
 
