@@ -34,7 +34,7 @@ export async function saveDepartment(request) {
   const { data } = await apiClient.post(
     '/core-settings/Department/CreateDepartment',
     mapDepartmentSaveRequest(request),
-    { withCredentials: false },
+    { withCredentials: false, errorMessageField: 'Message' },
   );
   if (data?.Icon === 'error') {
     throw new Error(
@@ -47,6 +47,7 @@ export async function saveDepartment(request) {
   if (data?.Icon !== 'success' || typeof data.Message !== 'string' || !data.Message.trim()) {
     throw new Error('Department save was not confirmed. Check the list before retrying.');
   }
+  return data.Message;
 }
 
 export async function deleteDepartment(encryptedId) {
@@ -68,4 +69,5 @@ export async function deleteDepartment(encryptedId) {
   if (data?.Icon !== 'success' || typeof data.Message !== 'string' || !data.Message.trim()) {
     throw new Error('Department deletion was not confirmed. Check the list before retrying.');
   }
+  return data.Message;
 }

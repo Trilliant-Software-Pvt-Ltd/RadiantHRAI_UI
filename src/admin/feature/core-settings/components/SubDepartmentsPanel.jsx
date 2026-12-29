@@ -38,7 +38,7 @@ function SubDepartmentEditForm({ detail, save, onCancel, onSave }) {
         disabled={save.isPending}
         error={errors.name?.message}
       />
-      {save.isError && save.variables?.encryptedId === detail.id ? (
+      {save.isError && save.error.status !== 400 && save.variables?.encryptedId === detail.id ? (
         <p className="core-inline-notice" role="alert">
           {save.error.message}
         </p>
@@ -103,9 +103,12 @@ export function SubDepartmentsPanel({ department, focusAdd = false, onAddFocused
     save.mutate(
       { values },
       {
-        onSuccess: () => {
+        onSuccess: (message) => {
           reset();
-          showToast({ type: 'success', title: 'Sub-department created' });
+          showToast({ type: 'success', title: message });
+        },
+        onError: (saveError) => {
+          if (saveError.status === 400) showToast({ type: 'error', title: saveError.message });
         },
       },
     );
@@ -115,9 +118,12 @@ export function SubDepartmentsPanel({ department, focusAdd = false, onAddFocused
     save.mutate(
       { values, encryptedId: detail.id, deactivated: detail.deactivated },
       {
-        onSuccess: () => {
+        onSuccess: (message) => {
           setEditingId(null);
-          showToast({ type: 'success', title: 'Sub-department updated' });
+          showToast({ type: 'success', title: message });
+        },
+        onError: (saveError) => {
+          if (saveError.status === 400) showToast({ type: 'error', title: saveError.message });
         },
       },
     );
@@ -201,7 +207,7 @@ export function SubDepartmentsPanel({ department, focusAdd = false, onAddFocused
           Add
         </Button>
       </form>
-      {save.isError && !save.variables?.encryptedId ? (
+      {save.isError && save.error.status !== 400 && !save.variables?.encryptedId ? (
         <p className="core-inline-notice" role="alert">
           {save.error.message}
         </p>

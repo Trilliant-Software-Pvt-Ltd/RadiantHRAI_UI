@@ -174,7 +174,10 @@ already disabled.
 The user supplied `PATCH /api/core-settings/Designation/DeleteDesignation/{EncryptedId}` with
 success response `{ "Message": "Record deleted successfully", "Icon": "success" }`. Delete is
 confirmed before the request and the list is refreshed after a confirmed save or deletion. GET and
-PATCH methods were verified using non-destructive OPTIONS requests.
+PATCH methods were verified using non-destructive OPTIONS requests. The page displays the returned
+`Message` for confirmed saves and deletions. The user supplied a 400 save response
+`{ "Message": "This Designation name is already registered", "Icon": "error" }`; its message is
+shown only in an error toast.
 
 ## Department List
 
@@ -212,6 +215,8 @@ The user supplied `/api/core-settings/Department/DeleteDepartment/{EncryptedId}`
 reports `PATCH` in its `Allow` header. The user confirmed success is
 `{ "Message": "Record deleted successfully", "Icon": "success" }`. The page confirms deletion
 before sending the selected row's encrypted ID and refreshes the list after a confirmed response.
+The page shows the returned `Message` in success toasts. The user confirmed that 400 save
+responses use the Grade-style `Message` and `Icon` fields; their message is shown in an error toast.
 
 ## Sub-department Create and Update
 
@@ -237,6 +242,8 @@ with response fields `RDHR0000XVID`, `RDHR0000XVID_Encrypted`, `IsDeactivated`, 
 Editing fetches these details using the selected row's encrypted ID and verifies its parent ID.
 Updates use `RDHR0000XVID_Encrypted` in the same POST endpoint, omitted on create. Updates
 preserve the fetched `IsDeactivated` value when boolean and omit it when null.
+The page shows the returned `Message` in success toasts. The user confirmed that 400 save
+responses use the Grade-style `Message` and `Icon` fields; their message is shown only in a toast.
 
 ## Entity Structure Deletion
 

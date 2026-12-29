@@ -243,12 +243,12 @@ export default function DepartmentsPage() {
     if (!deletingDepartment || isBusy) return;
     const { id } = deletingDepartment;
     remove.mutate(id, {
-      onSuccess: () => {
+      onSuccess: (message) => {
         setSelectedId((current) => (current === id ? null : current));
         setEditingDepartmentId((current) => (current === id ? null : current));
         setFocusSubDepartmentId((current) => (current === id ? null : current));
         setDeletingDepartment(null);
-        showToast({ type: 'success', title: 'Department deleted' });
+        showToast({ type: 'success', title: message });
         try {
           clearStoredDepartment(id);
         } catch (storageError) {
@@ -265,20 +265,17 @@ export default function DepartmentsPage() {
     if (isBusy) return;
     const { encryptedId } = request;
     save.mutate(request, {
-      onSuccess: () => {
+      onSuccess: (message) => {
         onSuccess();
         if (encryptedId == null) setCreating(false);
-        showToast({
-          type: 'success',
-          title: encryptedId == null ? 'Department created' : 'Department updated',
-        });
+        showToast({ type: 'success', title: message });
       },
       onError: (saveError) =>
-        showToast({
-          type: 'error',
-          title: 'Department not saved',
-          description: saveError.message,
-        }),
+        showToast(
+          saveError.status === 400
+            ? { type: 'error', title: saveError.message }
+            : { type: 'error', title: 'Department not saved', description: saveError.message },
+        ),
     });
   }
 
