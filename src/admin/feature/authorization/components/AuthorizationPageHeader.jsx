@@ -9,13 +9,7 @@ const authorizationTabs = [
   { id: 'employee', label: 'Employee Mapping', path: '/authorization/employee-mapping' },
 ];
 
-export function AuthorizationPageHeader({
-  currentTab,
-  title,
-  description,
-  icon,
-  actions,
-}) {
+export function AuthorizationPageHeader({ currentTab, title, description, icon, actions }) {
   const navigate = useNavigate();
   const currentIndex = authorizationTabs.findIndex((tab) => tab.id === currentTab);
   const activeIndex = currentIndex < 0 ? 0 : currentIndex;
@@ -31,7 +25,9 @@ export function AuthorizationPageHeader({
             {icon}
           </span>
           <div>
-            <span>Step {activeIndex + 1} of {authorizationTabs.length} · Authorization</span>
+            <span>
+              Step {activeIndex + 1} of {authorizationTabs.length} · Authorization
+            </span>
             <strong>
               {activeTab.label} <StatusChip variant="warning">In progress</StatusChip>
             </strong>

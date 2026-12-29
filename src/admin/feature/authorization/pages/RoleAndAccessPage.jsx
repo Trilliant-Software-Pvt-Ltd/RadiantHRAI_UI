@@ -1,16 +1,16 @@
-﻿import { useId, useState } from 'react';
+﻿import { useId, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Icon } from '@iconify/react';
 import usersIcon from '@iconify-icons/lucide/users';
-import gridIcon from '@iconify-icons/lucide/layout-grid';
 import shieldIcon from '@iconify-icons/lucide/shield';
 import searchIcon from '@iconify-icons/lucide/search';
 import pencilIcon from '@iconify-icons/lucide/pencil';
 import trashIcon from '@iconify-icons/lucide/trash-2';
 import plusIcon from '@iconify-icons/lucide/plus';
-import { AuthorizationPageHeader } from '@/admin/feature/authorization/AuthorizationPageHeader';
+import { AuthorizationPageHeader } from '@/admin/feature/authorization/components/AuthorizationPageHeader';
+import { ModuleAccess } from '@/admin/feature/authorization/components/ModuleAccess';
 import { Drawer } from '@/shared/components/dialogs/Drawer';
 import { ConfirmationDialog } from '@/shared/components/dialogs/ConfirmationDialog';
 import { Checkbox } from '@/shared/components/forms/Checkbox';
@@ -22,167 +22,67 @@ import { Button } from '@/shared/components/ui/Button';
 import { StatusChip } from '@/shared/components/ui/StatusChip';
 import { Tabs } from '@/shared/components/ui/Tabs';
 import { useToast } from '@/shared/components/feedback/ToastContext';
+import { previewEmployees } from '@/admin/feature/authorization/data/roleAccessPreviewData';
 import {
-  previewEmployees,
-  previewModules,
-  previewRoles,
-} from '@/admin/feature/authorization/roleAccessPreviewData';
-import './role-access.css';
+  useCreateRole,
+  useDeleteRole,
+  useRoleList,
+  useUpdateRole,
+} from '@/admin/feature/authorization/hooks/useRoles';
+import { tenantQueryKey } from '@/core/tenant/queryKeys';
+import '@/admin/feature/authorization/components/role-access.css';
 
-const emptyAccess = { enabled: false, menu: false, formsEnabled: false, forms: [] };
 const roleSchema = z.object({
   name: z.string().trim().min(1, 'Enter a role name.').max(80),
   description: z.string().trim().max(160),
   active: z.boolean(),
 });
 
-function RoleEditor({ role, onCancel, onSave, existingRoles }) {
+function RoleEditor({ role, onCancel, onSave, saving, saveError }) {
   const {
     register,
     handleSubmit,
-    setError,
     formState: { errors },
   } = useForm({
     resolver: zodResolver(roleSchema),
     defaultValues: {
       name: role?.name ?? '',
       description: role?.description ?? '',
-      active: role?.active ?? true,
+      active: role?.permissionEnabled ?? true,
     },
   });
 
-  const submit = handleSubmit((values) => {
-    if (
-      existingRoles.some(
-        (item) => item.id !== role?.id && item.name.toLowerCase() === values.name.toLowerCase(),
-      )
-    ) {
-      setError('name', { message: 'A role with this name already exists.' });
-      return;
-    }
-    onSave(values);
-  });
+  const submit = handleSubmit(onSave);
 
   return (
     <form className="role-editor" onSubmit={submit} noValidate>
-      <TextInput {...register('name')} label="Role name" required error={errors.name?.message} />
+      <TextInput
+        {...register('name')}
+        label="Role name"
+        required
+        disabled={saving}
+        error={errors.name?.message}
+      />
       <TextInput
         {...register('description')}
         label="Description"
+        disabled={saving}
         error={errors.description?.message}
       />
-      <ToggleSwitch {...register('active')} label="Active role" />
+      <ToggleSwitch {...register('active')} label="Active role" disabled={saving} />
+      <p className="role-access__info">
+        This toggle sets role permission. The server determines the role status shown in the list.
+      </p>
+      {saveError ? <p role="alert">{saveError}</p> : null}
       <div className="role-editor__actions">
-        <Button variant="secondary" onClick={onCancel}>
+        <Button variant="secondary" onClick={onCancel} disabled={saving}>
           Cancel
         </Button>
-        <Button type="submit">{role ? 'Update role' : 'Create role'}</Button>
+        <Button type="submit" loading={saving}>
+          {role ? 'Update role' : 'Create role'}
+        </Button>
       </div>
     </form>
-  );
-}
-
-function ModuleAccess({ role, moduleId, setModuleId, onChange }) {
-  const module = previewModules.find((item) => item.id === moduleId);
-  const access = role.access?.[moduleId] ?? emptyAccess;
-  const updateAccess = (changes) =>
-    onChange({ ...role, access: { ...role.access, [moduleId]: { ...access, ...changes } } });
-
-  return (
-    <div className="role-access__modules">
-      <nav className="role-access__module-list" aria-label="Modules">
-        {previewModules.map((item) => {
-          const itemAccess = role.access?.[item.id] ?? emptyAccess;
-          const count = itemAccess.enabled && itemAccess.formsEnabled ? itemAccess.forms.length : 0;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              className={item.id === moduleId ? 'is-active' : undefined}
-              aria-current={item.id === moduleId ? 'true' : undefined}
-              onClick={() => setModuleId(item.id)}
-            >
-              <Icon icon={gridIcon} aria-hidden="true" />
-              <span>{item.name}</span>
-              <small>
-                {count}/{item.screens.length}
-              </small>
-            </button>
-          );
-        })}
-      </nav>
-      <section className="role-access__module-detail" aria-label={`${module.name} access`}>
-        <div className="role-access__module-heading">
-          <span className="role-access__icon">
-            <Icon icon={gridIcon} aria-hidden="true" />
-          </span>
-          <div>
-            <h3>{module.name}</h3>
-            <p>Sample module</p>
-          </div>
-          <ToggleSwitch
-            aria-label={`Enable ${module.name} module`}
-            checked={access.enabled}
-            onChange={(event) => updateAccess({ enabled: event.target.checked })}
-          />
-        </div>
-        <div className="role-access__permission-group">
-          <div className="role-access__group-heading">
-            <div>
-              <h4>Menu Permissions</h4>
-              <p>Manage menu access for this role.</p>
-            </div>
-            <ToggleSwitch
-              aria-label={`${module.name} menu permissions`}
-              checked={access.menu}
-              disabled={!access.enabled}
-              onChange={(event) => updateAccess({ menu: event.target.checked })}
-            />
-          </div>
-          <Checkbox
-            label={`${module.name} Dashboard`}
-            checked={access.menu}
-            disabled={!access.enabled}
-            onChange={(event) => updateAccess({ menu: event.target.checked })}
-          />
-        </div>
-        <div className="role-access__permission-group">
-          <div className="role-access__group-heading">
-            <div>
-              <h4>Sub Modules / Forms</h4>
-              <p>Manage screen and form access.</p>
-            </div>
-            <ToggleSwitch
-              aria-label={`${module.name} forms`}
-              checked={access.formsEnabled}
-              disabled={!access.enabled}
-              onChange={(event) => updateAccess({ formsEnabled: event.target.checked })}
-            />
-          </div>
-          <div className="role-access__screen-list">
-            {module.screens.map((screen) => (
-              <Checkbox
-                key={screen}
-                label={screen}
-                checked={access.forms.includes(screen)}
-                disabled={!access.enabled || !access.formsEnabled}
-                onChange={(event) =>
-                  updateAccess({
-                    forms: event.target.checked
-                      ? [...access.forms, screen]
-                      : access.forms.filter((item) => item !== screen),
-                  })
-                }
-              />
-            ))}
-          </div>
-        </div>
-        <p className="role-access__info">
-          {access.enabled && access.formsEnabled ? access.forms.length : 0} of{' '}
-          {module.screens.length} screens selected. Save changes to keep selections locally.
-        </p>
-      </section>
-    </div>
   );
 }
 
@@ -304,17 +204,42 @@ function UserAssignment({ role, onChange }) {
 
 export default function RoleAndAccessPage() {
   const { showToast } = useToast();
-  const [roles, setRoles] = useState(previewRoles);
+  const roleList = useRoleList();
+  const create = useCreateRole();
+  const update = useUpdateRole();
+  const remove = useDeleteRole();
+  const creating = useRef(false);
+  const updating = useRef(false);
+  const removing = useRef(false);
+  const [previewOverrides, setPreviewOverrides] = useState({});
   const [drafts, setDrafts] = useState({});
-  const [selectedId, setSelectedId] = useState('manager');
-  const [moduleId, setModuleId] = useState('core');
+  const [selectedId, setSelectedId] = useState(null);
   const [tab, setTab] = useState('modules');
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('all');
   const [editor, setEditor] = useState(null);
-  const [deleting, setDeleting] = useState(false);
-  const savedRole = roles.find((role) => role.id === selectedId);
-  const role = drafts[selectedId] ?? savedRole;
+  const [editingTarget, setEditingTarget] = useState(null);
+  const [deleting, setDeleting] = useState(null);
+  const [formError, setFormError] = useState('');
+  const [deleteError, setDeleteError] = useState('');
+  const roleScope = () => JSON.stringify(tenantQueryKey('roles'));
+  const roleKey = (id) => JSON.stringify(tenantQueryKey('roles', [id]));
+  const roles = (roleList.data ?? []).map((item) => ({
+    ...item,
+    ...previewOverrides[roleKey(item.id)],
+  }));
+  const savedRole = roles.find((item) => item.id === selectedId) ?? roles[0];
+  const currentId = savedRole?.id;
+  const currentKey = roleKey(currentId);
+  const draft = drafts[currentKey];
+  const role =
+    savedRole && draft
+      ? {
+          ...savedRole,
+          permission: draft.permission,
+          employees: draft.employees,
+        }
+      : savedRole;
   const filteredRoles = roles.filter(
     (item) =>
       `${item.name} ${item.description}`.toLowerCase().includes(search.trim().toLowerCase()) &&
@@ -327,15 +252,22 @@ export default function RoleAndAccessPage() {
   ];
 
   const updateDraft = (next) => {
-    setDrafts((current) => ({ ...current, [next.id]: next }));
+    setDrafts((current) => ({ ...current, [roleKey(next.id)]: next }));
   };
 
   const saveDraft = () => {
     if (!role) return;
-    setRoles((current) => current.map((item) => (item.id === role.id ? role : item)));
+    setPreviewOverrides((current) => ({
+      ...current,
+      [currentKey]: {
+        ...current[currentKey],
+        permission: role.permission,
+        employees: role.employees,
+      },
+    }));
     setDrafts((current) => {
       const next = { ...current };
-      delete next[role.id];
+      delete next[currentKey];
       return next;
     });
     showToast({
@@ -345,48 +277,117 @@ export default function RoleAndAccessPage() {
     });
   };
 
-  const saveRole = (values) => {
+  const saveRole = async (values) => {
     if (editor === 'new') {
-      const newRole = { id: crypto.randomUUID(), ...values };
-      setRoles((current) => [...current, newRole]);
-      setSelectedId(newRole.id);
+      if (creating.current) return;
+      creating.current = true;
+      try {
+        await create.mutateAsync(values);
+      } catch {
+        creating.current = false;
+        return;
+      }
+      setEditor(null);
+      creating.current = false;
       setSearch('');
       setStatus('all');
-      setModuleId('core');
       setTab('modules');
-    } else {
-      setRoles((current) =>
-        current.map((item) => (item.id === selectedId ? { ...item, ...values } : item)),
+      const refreshed = await roleList.refetch();
+      showToast(
+        refreshed.isError
+          ? {
+              type: 'error',
+              title: 'Role created, but the list could not be refreshed',
+              description: 'Retry loading the role list before creating it again.',
+            }
+          : { type: 'success', title: 'Role created' },
       );
-      setDrafts((current) =>
-        current[selectedId]
-          ? { ...current, [selectedId]: { ...current[selectedId], ...values } }
-          : current,
-      );
+      return;
     }
-    showToast({
-      type: 'information',
-      title: editor === 'new' ? 'Preview role created' : 'Preview role updated',
-      description: 'Changes are temporary. Actual access has not changed.',
-    });
+    if (!editingTarget || editingTarget.scope !== roleScope()) {
+      setFormError(
+        'The account or organization changed. Close this form and select the role again.',
+      );
+      return;
+    }
+    if (updating.current) return;
+    updating.current = true;
+    try {
+      await update.mutateAsync({ roleId: editingTarget.role.id, values });
+    } catch {
+      updating.current = false;
+      return;
+    }
     setEditor(null);
+    updating.current = false;
+    if (editingTarget.scope !== roleScope()) {
+      showToast({
+        type: 'information',
+        title: 'Role updated',
+        description: 'Refresh the role list in the original account or organization.',
+      });
+      return;
+    }
+    const refreshed = await roleList.refetch();
+    showToast(
+      refreshed.isError
+        ? {
+            type: 'error',
+            title: 'Role updated, but the list could not be refreshed',
+            description: 'Retry loading the role list before updating it again.',
+          }
+        : { type: 'success', title: 'Role updated' },
+    );
   };
 
-  const deleteRole = () => {
-    const remaining = roles.filter((item) => item.id !== selectedId);
-    setRoles(remaining);
+  const deleteRole = async () => {
+    if (!deleting || deleting.scope !== roleScope()) {
+      setDeleteError(
+        'The account or organization changed. Close this dialog and select the role again.',
+      );
+      return;
+    }
+    if (removing.current) return;
+    removing.current = true;
+    try {
+      await remove.mutateAsync(deleting.id);
+    } catch {
+      removing.current = false;
+      return;
+    }
     setDrafts((current) => {
       const next = { ...current };
-      delete next[selectedId];
+      delete next[deleting.key];
       return next;
     });
-    setSelectedId(remaining[0]?.id ?? '');
-    setDeleting(false);
-    showToast({
-      type: 'information',
-      title: 'Preview role removed',
-      description: 'Changes are temporary. Actual access has not changed.',
+    setPreviewOverrides((current) => {
+      const next = { ...current };
+      delete next[deleting.key];
+      return next;
     });
+    if (deleting.scope === roleScope()) {
+      setSelectedId((id) => (id === deleting.id ? null : id));
+    }
+    setDeleting(null);
+    removing.current = false;
+    if (deleting.scope !== roleScope()) {
+      showToast({
+        type: 'information',
+        title: 'Role deleted',
+        description: 'Refresh the role list in the original account or organization.',
+      });
+      return;
+    }
+    const refreshed = await roleList.refetch();
+    showToast(
+      refreshed.isError
+        ? {
+            type: 'error',
+            title: 'Role deleted, but the list could not be refreshed',
+            description: 'Retry loading the role list before deleting it again.',
+          }
+        : { type: 'success', title: 'Role deleted' },
+    );
   };
 
   return (
@@ -400,7 +401,14 @@ export default function RoleAndAccessPage() {
         description="Create roles, assign module access and manage permissions with ease."
         icon={<Icon icon={usersIcon} />}
         actions={
-          <Button size="small" icon={<Icon icon={plusIcon} />} onClick={() => setEditor('new')}>
+          <Button
+            size="small"
+            icon={<Icon icon={plusIcon} />}
+            onClick={() => {
+              create.reset();
+              setEditor('new');
+            }}
+          >
             Create New Role
           </Button>
         }
@@ -429,15 +437,23 @@ export default function RoleAndAccessPage() {
             />
           </div>
           <div className="role-access__role-list">
+            {roleList.isLoading ? <p role="status">Loading roles...</p> : null}
+            {roleList.isError ? (
+              <div role="alert">
+                <p>{roleList.error.message}</p>
+                <Button variant="secondary" onClick={() => roleList.refetch()}>
+                  Retry roles
+                </Button>
+              </div>
+            ) : null}
             {filteredRoles.map((item) => (
               <button
                 type="button"
                 key={item.id}
-                className={`role-access__role${item.id === selectedId ? ' is-selected' : ''}`}
-                aria-pressed={item.id === selectedId}
+                className={`role-access__role${item.id === currentId ? ' is-selected' : ''}`}
+                aria-pressed={item.id === currentId}
                 onClick={() => {
                   setSelectedId(item.id);
-                  setModuleId('core');
                 }}
               >
                 <span className="role-access__icon">
@@ -448,7 +464,7 @@ export default function RoleAndAccessPage() {
                   <small>{item.description || 'No description'}</small>
                 </span>
                 <span className="role-access__role-status">
-                  <small>{item.employees?.length ?? 0} users</small>
+                  <small>{item.employeeCount} users</small>
                   <StatusChip variant={item.active ? 'success' : 'error'}>
                     {item.active ? 'Active' : 'Inactive'}
                   </StatusChip>
@@ -456,7 +472,9 @@ export default function RoleAndAccessPage() {
                 <span aria-hidden="true">›</span>
               </button>
             ))}
-            {!filteredRoles.length ? <p>No roles found.</p> : null}
+            {!roleList.isLoading && !roleList.isError && !filteredRoles.length ? (
+              <p>No roles found.</p>
+            ) : null}
           </div>
         </section>
         <section className="role-access__card role-access__configuration">
@@ -475,7 +493,13 @@ export default function RoleAndAccessPage() {
                     variant="secondary"
                     size="small"
                     icon={<Icon icon={pencilIcon} />}
-                    onClick={() => setEditor('edit')}
+                    disabled={roleList.isError || roleList.isFetching}
+                    onClick={() => {
+                      update.reset();
+                      setFormError('');
+                      setEditingTarget({ role: savedRole, scope: roleScope() });
+                      setEditor('edit');
+                    }}
                   >
                     Edit Role
                   </Button>
@@ -483,7 +507,17 @@ export default function RoleAndAccessPage() {
                     variant="danger"
                     size="small"
                     icon={<Icon icon={trashIcon} />}
-                    onClick={() => setDeleting(true)}
+                    disabled={roleList.isError || roleList.isFetching}
+                    onClick={() => {
+                      remove.reset();
+                      setDeleteError('');
+                      setDeleting({
+                        id: savedRole.id,
+                        name: savedRole.name,
+                        scope: roleScope(),
+                        key: roleKey(savedRole.id),
+                      });
+                    }}
                   >
                     Delete Role
                   </Button>
@@ -500,7 +534,7 @@ export default function RoleAndAccessPage() {
                 </div>
                 <div>
                   <small>Users Assigned</small>
-                  <strong>{role.employees?.length ?? 0}</strong>
+                  <strong>{role.employeeCount}</strong>
                 </div>
                 <div>
                   <small>Status</small>
@@ -509,45 +543,48 @@ export default function RoleAndAccessPage() {
                   </StatusChip>
                 </div>
               </div>
+              {tab !== 'modules' ? (
+                <p className="role-access__info">
+                  Permission and user assignment settings are a local preview.
+                </p>
+              ) : null}
               <Tabs tabs={tabs} value={tab} onChange={setTab} label="Role configuration" />
               <div className="role-access__tab-content">
-                {tab === 'modules' ? (
-                  <ModuleAccess
-                    role={role}
-                    moduleId={moduleId}
-                    setModuleId={setModuleId}
-                    onChange={updateDraft}
-                  />
-                ) : tab === 'permissions' ? (
-                  <Permissions role={role} onChange={updateDraft} />
-                ) : (
-                  <UserAssignment role={role} onChange={updateDraft} />
-                )}
-              </div>
-              <footer className="role-access__footer">
-                <span>{drafts[selectedId] ? 'Unsaved changes' : 'Changes are temporary'}</span>
-                <div>
-                  {drafts[selectedId] ? (
-                    <Button
-                      variant="secondary"
-                      size="small"
-                      onClick={() => {
-                        setDrafts((current) => {
-                          const next = { ...current };
-                          delete next[selectedId];
-                          return next;
-                        });
-                        showToast({ type: 'information', title: 'Unsaved changes discarded' });
-                      }}
-                    >
-                      Discard
-                    </Button>
-                  ) : null}
-                  <Button size="small" disabled={!drafts[selectedId]} onClick={saveDraft}>
-                    Save Changes
-                  </Button>
+                <div hidden={tab !== 'modules'}>
+                  <ModuleAccess roleId={role.id} active={tab === 'modules'} />
                 </div>
-              </footer>
+                {tab === 'permissions' ? (
+                  <Permissions role={role} onChange={updateDraft} />
+                ) : tab === 'users' ? (
+                  <UserAssignment role={role} onChange={updateDraft} />
+                ) : null}
+              </div>
+              {tab !== 'modules' ? (
+                <footer className="role-access__footer">
+                  <span>{drafts[currentKey] ? 'Unsaved changes' : 'Changes are temporary'}</span>
+                  <div>
+                    {drafts[currentKey] ? (
+                      <Button
+                        variant="secondary"
+                        size="small"
+                        onClick={() => {
+                          setDrafts((current) => {
+                            const next = { ...current };
+                            delete next[currentKey];
+                            return next;
+                          });
+                          showToast({ type: 'information', title: 'Unsaved changes discarded' });
+                        }}
+                      >
+                        Discard
+                      </Button>
+                    ) : null}
+                    <Button size="small" disabled={!drafts[currentKey]} onClick={saveDraft}>
+                      Save Changes
+                    </Button>
+                  </div>
+                </footer>
+              ) : null}
             </>
           ) : (
             <div className="role-access__empty">Create a role to configure sample access.</div>
@@ -557,26 +594,37 @@ export default function RoleAndAccessPage() {
       <Drawer
         open={Boolean(editor)}
         title={editor === 'new' ? 'Create New Role' : 'Edit Role'}
-        onClose={() => setEditor(null)}
+        onClose={() => {
+          if (!create.isPending && !update.isPending) setEditor(null);
+        }}
       >
         {editor ? (
           <RoleEditor
             key={`${editor}-${selectedId}`}
-            role={editor === 'edit' ? role : null}
-            existingRoles={roles}
+            role={editor === 'edit' ? editingTarget?.role : null}
+            saving={create.isPending || update.isPending}
+            saveError={
+              editor === 'new' ? create.error?.message : formError || update.error?.message
+            }
             onCancel={() => setEditor(null)}
             onSave={saveRole}
           />
         ) : null}
       </Drawer>
       <ConfirmationDialog
-        open={deleting}
+        open={Boolean(deleting)}
         title="Delete role?"
-        description={`Remove ${role?.name ?? 'this role'} from the sample data? Actual access will not change.`}
+        description={`Are you sure you want to delete ${deleting?.name ?? 'this role'}?`}
         confirmText="Delete role"
+        confirmVariant="danger"
+        busy={remove.isPending}
         onConfirm={deleteRole}
-        onCancel={() => setDeleting(false)}
-      />
+        onCancel={() => setDeleting(null)}
+      >
+        {deleteError || remove.error?.message ? (
+          <p role="alert">{deleteError || remove.error.message}</p>
+        ) : null}
+      </ConfirmationDialog>
     </div>
   );
 }

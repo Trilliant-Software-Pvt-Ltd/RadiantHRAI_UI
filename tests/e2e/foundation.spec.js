@@ -512,6 +512,30 @@ test('requires server confirmation to sign out and blocks restoration afterward'
 });
 
 test('opens Authorization from initial setup and keeps the route protected', async ({ page }) => {
+  await page.route('**/api/authorization/Menu/GetAllRole', async (route) => {
+    const headers = {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'GET',
+      'Access-Control-Allow-Headers': 'authorization,x-correlation-id',
+    };
+    if (route.request().method() === 'OPTIONS') {
+      await route.fulfill({ status: 204, headers });
+      return;
+    }
+    await route.fulfill({
+      headers,
+      json: [
+        {
+          RDHR0000LIVID: 1,
+          RDHR0000LIVName: 'HR Manager',
+          RDHR0000LIVDescription: 'Manage HR access',
+          EmployeeCount: 0,
+          IsDeactivated: false,
+          RDHR0000LIVPermission: true,
+        },
+      ],
+    });
+  });
   await page.route('**/api/auth/login', async (route) => {
     const headers = {
       'Access-Control-Allow-Origin': '*',

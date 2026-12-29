@@ -9,6 +9,11 @@ src/
   admin/
     feature/
       core-settings/
+      authorization/
+        components/
+        data/
+        hooks/
+        pages/
       attendance/                 # Placeholder
       leave/                      # Placeholder
     services/
