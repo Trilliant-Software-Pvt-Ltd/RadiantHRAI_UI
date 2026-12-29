@@ -9,6 +9,9 @@ import {
   variants,
 } from '@/shared/components/animations';
 
+const focusableSelector =
+  'button:not([disabled]), a[href], input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
 export function ConfirmationDialog({
   open,
   title,
@@ -19,6 +22,10 @@ export function ConfirmationDialog({
   onConfirm,
   onCancel,
   busy = false,
+  children,
+  className = '',
+  confirmDisabled = false,
+  confirmForm,
 }) {
   const titleId = useId();
   const dialogRef = useRef(null);
@@ -34,15 +41,15 @@ export function ConfirmationDialog({
   useEffect(() => {
     if (!open) return undefined;
     const previousFocus = document.activeElement;
-    dialogRef.current?.querySelector('button:not([disabled])')?.focus();
+    dialogRef.current?.querySelector(focusableSelector)?.focus();
     const handleKeyDown = (event) => {
       if (event.key === 'Escape' && !busyRef.current) {
         event.preventDefault();
         onCancelRef.current();
       } else if (event.key === 'Tab') {
-        const buttons = [...dialogRef.current.querySelectorAll('button:not([disabled])')];
-        const first = buttons[0];
-        const last = buttons[buttons.length - 1];
+        const elements = [...dialogRef.current.querySelectorAll(focusableSelector)];
+        const first = elements[0];
+        const last = elements[elements.length - 1];
         if (event.shiftKey && document.activeElement === first) {
           event.preventDefault();
           last?.focus();
@@ -69,7 +76,7 @@ export function ConfirmationDialog({
         >
           <motion.section
             ref={dialogRef}
-            className="dialog"
+            className={`dialog ${className}`.trim()}
             role="dialog"
             aria-modal="true"
             aria-labelledby={titleId}
@@ -78,11 +85,19 @@ export function ConfirmationDialog({
           >
             <h2 id={titleId}>{title}</h2>
             {description ? <p>{description}</p> : null}
+            {children}
             <div className="dialog__actions">
               <Button variant="secondary" type="button" onClick={onCancel} disabled={busy}>
                 {cancelText}
               </Button>
-              <Button variant={confirmVariant} type="button" onClick={onConfirm} loading={busy}>
+              <Button
+                variant={confirmVariant}
+                type={confirmForm ? 'submit' : 'button'}
+                form={confirmForm}
+                onClick={onConfirm}
+                loading={busy}
+                disabled={confirmDisabled}
+              >
                 {confirmText}
               </Button>
             </div>
