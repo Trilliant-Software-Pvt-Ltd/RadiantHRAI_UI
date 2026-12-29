@@ -44,3 +44,36 @@ it('exposes an error for an invalid dropdown response', async () => {
   await waitFor(() => expect(result.current.isError).toBe(true));
   expect(result.current.error.message).toBe('Invalid grade options response.');
 });
+
+it('maps employee names, duplicate names, and missing names with distinct IDs', async () => {
+  const post = vi.spyOn(apiClient, 'post').mockResolvedValue({
+    data: {
+      Success: true,
+      Data: {
+        AllEmployee: [
+          { Id: 1, Name: 'Alex' },
+          { Id: 2, Name: 'Alex' },
+          { Id: 3, Name: null },
+        ],
+      },
+    },
+  });
+  const client = createQueryClient();
+  const { result } = renderHook(() => useDropdown('AllEmployee'), {
+    wrapper: ({ children }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    ),
+  });
+
+  await waitFor(() => expect(result.current.isSuccess).toBe(true));
+  expect(result.current.data).toEqual([
+    { value: '1', label: 'Alex (ID: 1)' },
+    { value: '2', label: 'Alex (ID: 2)' },
+    { value: '3', label: 'Employee ID: 3' },
+  ]);
+  expect(post).toHaveBeenCalledWith(
+    '/payroll/Dropdown/GetDropdowns',
+    { Names: ['AllEmployee'] },
+    expect.objectContaining({ withCredentials: false, signal: expect.any(AbortSignal) }),
+  );
+});

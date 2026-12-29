@@ -41,6 +41,7 @@ export const structureChildSchema = z.object({
   name: z.string().trim().min(2, 'Enter a name.'),
   code: z.string().trim(),
   active: z.boolean().nullable(),
+  headId: z.string(),
 });
 
 export const gstinSchema = z.object({

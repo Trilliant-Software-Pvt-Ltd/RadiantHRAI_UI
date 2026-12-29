@@ -113,6 +113,11 @@ Admin forms can reuse `useDropdown('Department')` or `useDropdown('Grade')` from
 when invalidating a dropdown after its underlying data changes. Other names and response shapes
 must be verified before use.
 
+The user supplied `AllEmployee` for the same endpoint: `Data.AllEmployee` contains numeric `Id`
+and nullable string `Name` values. Sub-entity and Cell forms show the name and ID (or the ID alone
+when the name is null). A selected ID is sent as `HEAD_RDHR0000XIVID`; clearing the selection
+sends null, as confirmed by the user. An existing assignment is retained if left unchanged.
+
 The user confirmed JSON `POST /api/core-settings/Designation/CreateDesignation`, with a null
 `RDHR0000XIIID_Encrypted` for create. The form sends the session audit fields and current UTC
 date, `IsDeactivated: false`, the designation name, code, salary range, responsibilities, selected
