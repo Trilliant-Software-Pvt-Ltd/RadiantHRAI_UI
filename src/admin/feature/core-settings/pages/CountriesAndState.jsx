@@ -1,6 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { Icon } from '@iconify/react';
+import trash2 from '@iconify-icons/lucide/trash-2';
 import { Checkbox } from '@/shared/components/forms/Checkbox';
 import { TextInput } from '@/shared/components/forms/TextInput';
 import { ToggleSwitch } from '@/shared/components/forms/ToggleSwitch';
@@ -8,14 +10,26 @@ import { Button } from '@/shared/components/ui/Button';
 import { StatusChip } from '@/shared/components/ui/StatusChip';
 import { DataTable } from '@/shared/components/tables/DataTable';
 import { PageHeader } from '@/shared/components/ui/PageHeader';
+import { ConfirmationDialog } from '@/shared/components/dialogs/ConfirmationDialog';
 import { Drawer } from '@/shared/components/dialogs/Drawer';
 import { useToast } from '@/shared/components/feedback/ToastContext';
 import { PencilIcon } from '@/admin/feature/core-settings/components/PencilIcon';
 import { SetupProgress } from '@/admin/feature/core-settings/components/SetupProgress';
 import { operatingStates } from '@/admin/feature/core-settings/data/coreSettingsData';
-import { locationSchema } from '@/admin/validations/core-settings/schemas';
+import { countryDetailsSchema, locationSchema } from '@/admin/validations/core-settings/schemas';
 
-function LocationEditor({ kind, onCancel }) {
+const initialCountry = {
+  id: 'india',
+  name: 'India',
+  code: 'IN',
+  nationality: 'Indian',
+  currency: 'Indian Rupee (INR)',
+  currencySymbol: '₹',
+  timeZone: '(UTC+05:30) Asia/Kolkata',
+  isDefault: true,
+};
+
+function LocationEditor({ kind, onCancel, onAddCountry }) {
   const { showToast } = useToast();
   const {
     register,
@@ -27,13 +41,17 @@ function LocationEditor({ kind, onCancel }) {
   return (
     <form
       className="core-drawer-form"
-      onSubmit={handleSubmit(() =>
+      onSubmit={handleSubmit((values) => {
+        if (!isState) {
+          onAddCountry(values);
+          return;
+        }
         showToast({
           type: 'warning',
-          title: `${isState ? 'State' : 'Country'} not saved`,
+          title: 'State not saved',
           description: 'Saving locations is not available in this preview.',
-        }),
-      )}
+        });
+      })}
       noValidate
     >
       <p className="core-drawer-section-title">{isState ? 'State details' : 'Country details'}</p>
@@ -73,11 +91,110 @@ function LocationEditor({ kind, onCancel }) {
   );
 }
 
+function CountryDetails({ country, active, onUpdate, onDelete }) {
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors },
+  } = useForm({ resolver: zodResolver(countryDetailsSchema), defaultValues: country });
+
+  return (
+    <section className="core-panel core-country-card" hidden={!active}>
+      <form
+        onSubmit={handleSubmit((values) => {
+          onUpdate(country.id, values);
+          reset(values);
+        })}
+        noValidate
+      >
+        <header className="core-panel__header">
+          <div>
+            <h2>Country details</h2>
+            <p>Used for currency, nationality and date and time across your workspace.</p>
+          </div>
+          <div className="core-country-default">
+            <Checkbox {...register('isDefault')} label="Default country" />
+            <Button
+              variant="danger"
+              size="small"
+              icon={<Icon icon={trash2} aria-hidden="true" />}
+              onClick={() => onDelete(country)}
+            >
+              Delete country
+            </Button>
+          </div>
+        </header>
+        <div className="core-form-grid core-country-details">
+          <TextInput {...register('name')} label="Country" required error={errors.name?.message} />
+          <TextInput
+            {...register('code')}
+            label="Country code"
+            required
+            hint="ISO 2-letter code."
+            error={errors.code?.message}
+          />
+          <TextInput {...register('nationality')} label="Nationality" />
+          <TextInput {...register('currency')} label="Currency" />
+          <TextInput {...register('currencySymbol')} label="Currency symbol" />
+          <TextInput {...register('timeZone')} label="Time zone" />
+        </div>
+        <div className="core-country-actions">
+          <Button type="submit">Update country</Button>
+        </div>
+      </form>
+    </section>
+  );
+}
+
 export default function CountriesStatesPage() {
   const [states, setStates] = useState(operatingStates);
   const [notice, setNotice] = useState('');
   const [adding, setAdding] = useState(null);
-  const [isDefaultCountry, setIsDefaultCountry] = useState(true);
+  const [editorVersion, setEditorVersion] = useState(0);
+  const [countries, setCountries] = useState([initialCountry]);
+  const [selectedCountryId, setSelectedCountryId] = useState(initialCountry.id);
+  const [deletingCountry, setDeletingCountry] = useState(null);
+  const nextCountryId = useRef(0);
+  const countryTabsRef = useRef(null);
+  const focusAfterDeletion = useRef(false);
+  const isIndia = selectedCountryId === initialCountry.id;
+
+  useEffect(() => {
+    if (!focusAfterDeletion.current) return;
+    focusAfterDeletion.current = false;
+    const tabs = countryTabsRef.current;
+    (
+      tabs?.querySelector('[aria-current="page"]') ?? tabs?.querySelector('.core-country-tab-add')
+    )?.focus();
+  }, [selectedCountryId]);
+
+  const openEditor = (kind) => {
+    setEditorVersion((current) => current + 1);
+    setAdding(kind);
+  };
+  const addCountry = (values) => {
+    const id = `country-${++nextCountryId.current}`;
+    setCountries((current) => [...current, { ...values, id, isDefault: false }]);
+    setSelectedCountryId(id);
+    setAdding(null);
+    setNotice('Country added to this preview only.');
+  };
+  const updateCountry = (id, values) => {
+    setCountries((current) =>
+      current.map((country) => (country.id === id ? { ...country, ...values } : country)),
+    );
+    setNotice('Country updated in this preview only.');
+  };
+  const deleteCountry = () => {
+    const remaining = countries.filter((country) => country.id !== deletingCountry.id);
+    focusAfterDeletion.current = true;
+    setCountries(remaining);
+    setSelectedCountryId(remaining[0]?.id ?? null);
+    if (deletingCountry.id === initialCountry.id) setStates([]);
+    setDeletingCountry(null);
+    setNotice('Country deleted from this preview only.');
+  };
 
   const updateTax = (shortCode, key, value) => {
     setStates((current) =>
@@ -123,18 +240,30 @@ export default function CountriesStatesPage() {
     },
     { key: 'employees', header: 'Employees', accessor: 'employees' },
     {
-      key: 'edit',
+      key: 'actions',
       header: '',
       render: (state) => (
-        <Button
-          variant="text"
-          size="small"
-          className="core-catalog-table-edit"
-          aria-label={`Edit ${state.name}`}
-          onClick={() => {}}
-        >
-          <PencilIcon />
-        </Button>
+        <div className="core-state-actions">
+          <Button
+            variant="text"
+            size="small"
+            className="core-catalog-table-edit"
+            aria-label={`Edit ${state.name}`}
+            onClick={() => {}}
+          >
+            <PencilIcon />
+          </Button>
+          <Button
+            variant="text"
+            size="small"
+            className="core-catalog-table-edit"
+            aria-label={`Delete ${state.name}`}
+            title={`Delete ${state.name}`}
+            onClick={() => setNotice('Deleting states is not available in this preview.')}
+          >
+            <Icon icon={trash2} aria-hidden="true" />
+          </Button>
+        </div>
       ),
     },
   ];
@@ -145,80 +274,92 @@ export default function CountriesStatesPage() {
       <PageHeader
         title="Countries and states"
         description="Where you operate. State rules decide Professional Tax and Labour Welfare Fund deductions in payroll."
-        actions={<Button onClick={() => setAdding('country')}>＋ Add country</Button>}
+        actions={<Button onClick={() => openEditor('country')}>＋ Add country</Button>}
       />
-      <div className="core-country-tabs" aria-label="Countries">
-        <button className="core-country-tab is-active" type="button" aria-current="page">
-          India <StatusChip variant="info">Default</StatusChip>
-        </button>
+      <p className="core-muted">
+        Country changes are temporary and reset when you leave or refresh this page.
+      </p>
+      <div ref={countryTabsRef} className="core-country-tabs" aria-label="Countries">
+        {countries.map((country) => (
+          <button
+            key={country.id}
+            className={`core-country-tab${country.id === selectedCountryId ? ' is-active' : ''}`}
+            type="button"
+            aria-current={country.id === selectedCountryId ? 'page' : undefined}
+            onClick={() => setSelectedCountryId(country.id)}
+          >
+            {country.name}{' '}
+            {country.isDefault ? <StatusChip variant="info">Default</StatusChip> : null}
+          </button>
+        ))}
         <Button
           size="small"
           variant="secondary"
           className="core-country-tab-add"
-          onClick={() => setAdding('country')}
+          onClick={() => openEditor('country')}
         >
           ＋ Another country
         </Button>
       </div>
-      <section className="core-panel core-country-card">
-        <header className="core-panel__header">
-          <div>
-            <h2>Country details</h2>
-            <p>Used for currency, nationality and date and time across your workspace.</p>
-          </div>
-          <div className="core-country-default">
-            <Checkbox
-              label="Default country"
-              checked={isDefaultCountry}
-              onChange={(event) => {
-                setIsDefaultCountry(event.target.checked);
-              }}
-            />
-          </div>
-        </header>
-        <div className="core-form-grid core-country-details">
-          <TextInput label="Country" defaultValue="India" required />
-          <TextInput label="Country code" defaultValue="IN" required hint="ISO 2-letter code." />
-          <TextInput label="Nationality" defaultValue="Indian" required />
-          <TextInput label="Currency" defaultValue="Indian Rupee (INR)" required />
-          <TextInput label="Currency symbol" defaultValue="₹" required />
-          <TextInput label="Time zone" defaultValue="(UTC+05:30) Asia/Kolkata" required />
-        </div>
-      </section>
-      <section className="core-panel core-state-panel">
-        <header className="core-panel__header">
-          <div>
-            <h2>States you operate in</h2>
-            <p>{states.length} of 36 states and union territories added.</p>
-          </div>
-          <div className="core-button-row">
-            <Button
-              size="small"
-              variant="secondary"
-              onClick={() => setNotice('The full state catalog is not available in this preview.')}
-            >
-              Add all 36
-            </Button>
-            <Button size="small" onClick={() => setAdding('state')}>
-              ＋ Add state
-            </Button>
-          </div>
-        </header>
-        <DataTable
-          caption="States, tax settings and employee totals"
-          columns={columns}
-          rows={states}
-          rowKey="shortCode"
+      {countries.map((country) => (
+        <CountryDetails
+          key={country.id}
+          country={country}
+          active={country.id === selectedCountryId}
+          onUpdate={updateCountry}
+          onDelete={setDeletingCountry}
         />
-        <p className="core-muted core-state-note">
-          <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
-            <circle cx="8" cy="8" r="6" />
-            <path d="M8 7v4m0-6h.01" />
-          </svg>
-          PT and LWF are switched on from the latest state rules. Change them only if your payroll
-          team advises.
-        </p>
-      </section>
+      ))}
+      {!countries.length ? (
+        <p className="core-muted">No countries added. Add a country to continue.</p>
+      ) : null}
+      {selectedCountryId !== null ? (
+        <section className="core-panel core-state-panel">
+          <header className="core-panel__header">
+            <div>
+              <h2>States you operate in</h2>
+              <p>
+                {isIndia
+                  ? `${states.length} of 36 states and union territories added.`
+                  : 'No states added for this country.'}
+              </p>
+            </div>
+            <div className="core-button-row">
+              {isIndia ? (
+                <Button
+                  size="small"
+                  variant="secondary"
+                  onClick={() =>
+                    setNotice('The full state catalog is not available in this preview.')
+                  }
+                >
+                  Add all 36
+                </Button>
+              ) : null}
+              <Button size="small" onClick={() => openEditor('state')}>
+                ＋ Add state
+              </Button>
+            </div>
+          </header>
+          <DataTable
+            caption="States, tax settings and employee totals"
+            columns={columns}
+            rows={isIndia ? states : []}
+            rowKey="shortCode"
+            emptyMessage="No states to display."
+          />
+          {isIndia ? (
+            <p className="core-muted core-state-note">
+              <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <circle cx="8" cy="8" r="6" />
+                <path d="M8 7v4m0-6h.01" />
+              </svg>
+              PT and LWF are switched on from the latest state rules. Change them only if your
+              payroll team advises.
+            </p>
+          ) : null}
+        </section>
+      ) : null}
       {notice ? (
         <p className="core-inline-notice" role="status">
           {notice}
@@ -229,8 +370,28 @@ export default function CountriesStatesPage() {
         title={adding === 'state' ? 'Add state' : 'Add country'}
         onClose={() => setAdding(null)}
       >
-        {adding ? <LocationEditor kind={adding} onCancel={() => setAdding(null)} /> : null}
+        {adding ? (
+          <LocationEditor
+            key={editorVersion}
+            kind={adding}
+            onCancel={() => setAdding(null)}
+            onAddCountry={addCountry}
+          />
+        ) : null}
       </Drawer>
+      <ConfirmationDialog
+        open={Boolean(deletingCountry)}
+        title={`Delete ${deletingCountry?.name ?? 'country'}?`}
+        description={
+          deletingCountry?.id === initialCountry.id
+            ? 'This removes the country and its states from the temporary preview.'
+            : 'This removes the country from the temporary preview.'
+        }
+        confirmText="Yes, delete"
+        confirmVariant="danger"
+        onConfirm={deleteCountry}
+        onCancel={() => setDeletingCountry(null)}
+      />
     </section>
   );
 }

@@ -2744,6 +2744,7 @@
 }
 .core-country-tabs {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   margin-top: -6px;
@@ -2764,6 +2765,9 @@
 .core-country-tab-add {
   min-height: 34px;
 }
+.core-country-tab.is-active {
+  background: var(--primary-soft);
+}
 .core-country-card {
   padding: 0 16px 14px;
 }
@@ -2780,6 +2784,13 @@
   color: var(--text-3);
   font-size: var(--text-caption-size);
 }
+.core-country-default {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+}
 .core-country-default .choice-field {
   margin: 0;
 }
@@ -2791,6 +2802,11 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   align-items: start;
   gap: 0 16px;
+  padding-top: 14px;
+}
+.core-country-actions {
+  display: flex;
+  justify-content: flex-end;
   padding-top: 14px;
 }
 .core-state-panel {
@@ -2826,9 +2842,13 @@
 }
 .core-state-panel .data-table th:last-child,
 .core-state-panel .data-table td:last-child {
-  width: 40px;
+  width: 72px;
   padding-inline: 8px;
   text-align: right;
+}
+.core-state-actions {
+  display: flex;
+  justify-content: flex-end;
 }
 .core-catalog-table-edit {
   width: 28px;
