@@ -10,6 +10,7 @@ import { ToastProvider } from '@/shared/components/feedback/ToastProvider';
 import { useAuthStore } from '@/core/auth/authStore';
 import { storeSessionProfile, clearSessionProfile } from '@/core/auth/sessionProfile';
 import { tenantQueryKey } from '@/core/tenant/queryKeys';
+import { normalizeApiError } from '@/core/errors/apiError';
 
 beforeEach(() => {
   const user = { employeeId: 42, name: 'Test User', sourceId: 'WEB' };
@@ -274,11 +275,11 @@ describe('department API list', () => {
       'Platform',
     );
     await user.click(screen.getByRole('button', { name: 'Add', exact: true }));
-    await screen.findByText('Sub-department created');
+    await screen.findByText('Record created successfully');
     expect(post).toHaveBeenCalledWith(
       '/core-settings/SubDepartment/CreateSubDepartment',
       expect.objectContaining({ RDHR0000XIId: 9 }),
-      { withCredentials: false },
+      { withCredentials: false, errorMessageField: 'Message' },
     );
   });
 
@@ -300,7 +301,7 @@ describe('department API list', () => {
     expect(screen.getByRole('group', { name: 'Operations API actions' })).toBeVisible();
     expect(await screen.findByText('Status unknown')).toBeVisible();
     await user.click(screen.getByRole('button', { name: 'Save department' }));
-    expect(await screen.findByText('Department updated')).toBeVisible();
+    expect(await screen.findByText('Record created successfully')).toBeVisible();
     expect(post.mock.calls[0][1]).toEqual({
       RDHR0000XIID_Encrypted: 'first',
       RDHR0000XIName: 'Engineering API',
@@ -409,7 +410,7 @@ describe('department API list', () => {
     await user.click(
       within(screen.getByRole('dialog')).getByRole('button', { name: 'Yes, delete' }),
     );
-    expect(await screen.findByText('Department deleted')).toBeVisible();
+    expect(await screen.findByText('Record deleted successfully')).toBeVisible();
     expect(patch).toHaveBeenCalledWith(
       '/core-settings/Department/DeleteDepartment/first%2Fid',
       undefined,
@@ -447,7 +448,7 @@ describe('department API list', () => {
       expect(await within(dialog).findByRole('alert')).toHaveTextContent(message);
       expect(screen.getByLabelText(/Department name/)).toHaveValue('Engineering API');
       expect(screen.getByRole('group', { name: 'Engineering API actions' })).toBeVisible();
-      expect(screen.queryByText('Department deleted')).not.toBeInTheDocument();
+      expect(screen.queryByText('Record deleted successfully')).not.toBeInTheDocument();
     },
   );
 
@@ -498,7 +499,7 @@ describe('department API list', () => {
     await user.click(
       within(screen.getByRole('dialog')).getByRole('button', { name: 'Yes, delete' }),
     );
-    expect(await screen.findByText('Department deleted')).toBeVisible();
+    expect(await screen.findByText('Record deleted successfully')).toBeVisible();
     expect(screen.getByRole('alert')).toHaveTextContent('Department refresh failed');
     expect(screen.queryByLabelText(/Department name/)).not.toBeInTheDocument();
   });
@@ -530,7 +531,7 @@ describe('department API list', () => {
     await user.click(
       within(screen.getByRole('dialog')).getByRole('button', { name: 'Yes, delete' }),
     );
-    expect(await screen.findByText('Department deleted')).toBeVisible();
+    expect(await screen.findByText('Record deleted successfully')).toBeVisible();
     expect(screen.getByText('Department selection not cleared')).toBeVisible();
     expect(
       screen.queryByRole('group', { name: 'Engineering API actions' }),
@@ -558,7 +559,7 @@ describe('department API list', () => {
     await user.click(
       within(screen.getByRole('dialog')).getByRole('button', { name: 'Yes, delete' }),
     );
-    expect(await screen.findByText('Department deleted')).toBeVisible();
+    expect(await screen.findByText('Record deleted successfully')).toBeVisible();
     expect(screen.getByLabelText(/Department name/)).toHaveValue('Engineering API');
     expect(
       JSON.parse(localStorage.getItem(JSON.stringify(tenantQueryKey('selected-department')))),
@@ -592,7 +593,7 @@ describe('department API list', () => {
       await user.click(screen.getByRole('option', { name: 'Pune Entity' }));
       const saveStartedAt = Date.now();
       await user.click(screen.getByRole('button', { name: 'Save department' }));
-      expect(await screen.findByText('Department updated')).toBeVisible();
+      expect(await screen.findByText('Record created successfully')).toBeVisible();
       expect(post).toHaveBeenCalledWith(
         '/core-settings/Department/CreateDepartment',
         {
@@ -606,7 +607,7 @@ describe('department API list', () => {
           CreatedDate: expect.any(String),
           SourceID: 'WEB',
         },
-        { withCredentials: false },
+        { withCredentials: false, errorMessageField: 'Message' },
       );
       const createdDate = post.mock.calls[0][1].CreatedDate;
       expect(new Date(createdDate).toISOString()).toBe(createdDate);
@@ -634,7 +635,7 @@ describe('department API list', () => {
       await user.type(draft.getByLabelText('Head of department'), '7');
       const saveStartedAt = Date.now();
       await user.click(draft.getByRole('button', { name: 'Save department' }));
-      expect(await screen.findByText('Department created')).toBeVisible();
+      expect(await screen.findByText('Record created successfully')).toBeVisible();
       expect(post.mock.calls[0][1]).toEqual({
         IsDeactivated: false,
         RDHR0000XIName: 'New Department',
@@ -677,6 +678,45 @@ describe('department API list', () => {
       );
     });
 
+    it.each(['create', 'update'])(
+      'shows a 400 %s error in a toast without losing the draft',
+      async (action) => {
+        const user = userEvent.setup();
+        mockLists();
+        vi.spyOn(apiClient, 'post').mockRejectedValue(
+          normalizeApiError({
+            config: { errorMessageField: 'Message' },
+            response: {
+              status: 400,
+              data: { Message: 'Department already exists', Icon: 'error' },
+            },
+          }),
+        );
+        renderPage();
+        await screen.findByRole('group', { name: 'Engineering API actions' });
+        if (action === 'create') {
+          await user.click(screen.getByRole('button', { name: /Add department/ }));
+          const dialog = within(screen.getByRole('dialog', { name: 'Add department' }));
+          await user.type(dialog.getByLabelText(/Department name/), 'Draft department');
+          await user.type(dialog.getByLabelText(/Department code/), 'DRAFT');
+          await user.click(dialog.getByRole('button', { name: 'Save department' }));
+          expect(dialog.getByLabelText(/Department name/)).toHaveValue('Draft department');
+          expect(dialog.queryByRole('alert')).not.toBeInTheDocument();
+        } else {
+          await openDepartment('Engineering API');
+          const name = await screen.findByLabelText(/Department name/);
+          await user.clear(name);
+          await user.type(name, 'Draft department');
+          await user.click(screen.getByRole('button', { name: 'Save department' }));
+          expect(name).toHaveValue('Draft department');
+          expect(within(name.closest('form')).queryByRole('alert')).not.toBeInTheDocument();
+        }
+        expect(
+          await within(screen.getByLabelText('Notifications')).findByRole('alert'),
+        ).toHaveTextContent('Department already exists');
+      },
+    );
+
     it('preserves deactivation and saves without an entity when its dropdown fails', async () => {
       const user = userEvent.setup();
       vi.spyOn(apiClient, 'get').mockImplementation((url) =>
@@ -695,7 +735,7 @@ describe('department API list', () => {
       ).toEqual({ RDHR0000XIID_Encrypted: 'second', RDHR0000XIId: 12 });
       await user.type(await screen.findByLabelText(/Department code/), 'OPS');
       await user.click(screen.getByRole('button', { name: 'Save department' }));
-      expect(await screen.findByText('Department updated')).toBeVisible();
+      expect(await screen.findByText('Record created successfully')).toBeVisible();
       expect(post.mock.calls[0][1]).toEqual({
         RDHR0000XIID_Encrypted: 'second',
         IsDeactivated: true,
@@ -783,7 +823,7 @@ describe('department API list', () => {
         await user.clear(name);
         await user.type(name, '  Updated platform  ');
         await user.click(screen.getByRole('button', { name: 'Save', exact: true }));
-        expect(await screen.findByText('Sub-department updated')).toBeVisible();
+        expect(await screen.findByText('Record updated successfully')).toBeVisible();
         const payload = post.mock.calls[0][1];
         expect(post.mock.calls[0][0]).toBe('/core-settings/SubDepartment/CreateSubDepartment');
         expect(payload).toEqual({
@@ -805,6 +845,32 @@ describe('department API list', () => {
         ).toHaveLength(2);
       },
     );
+
+    it('shows a 400 update error only in a toast and retains the edit', async () => {
+      const user = userEvent.setup();
+      setup();
+      vi.spyOn(apiClient, 'post').mockRejectedValue(
+        normalizeApiError({
+          config: { errorMessageField: 'Message' },
+          response: {
+            status: 400,
+            data: { Message: 'Sub-department already exists', Icon: 'error' },
+          },
+        }),
+      );
+      renderPage();
+      await openDepartment('Engineering API');
+      await user.click(await screen.findByRole('button', { name: 'Edit sub-department Platform' }));
+      const name = await screen.findByRole('textbox', { name: 'Edit sub-department name' });
+      await user.clear(name);
+      await user.type(name, 'Draft sub-department');
+      await user.click(screen.getByRole('button', { name: 'Save', exact: true }));
+      expect(
+        await within(screen.getByLabelText('Notifications')).findByRole('alert'),
+      ).toHaveTextContent('Sub-department already exists');
+      expect(within(name.closest('form')).queryByRole('alert')).not.toBeInTheDocument();
+      expect(name).toHaveValue('Draft sub-department');
+    });
 
     it('rejects mismatched detail data and allows retry or cancellation', async () => {
       const user = userEvent.setup();
@@ -872,6 +938,32 @@ describe('department API list', () => {
         .mockImplementation((url) => Promise.resolve(getResponse(url, records)));
     }
 
+    it('shows a 400 add error only in a toast and retains the draft', async () => {
+      const user = userEvent.setup();
+      mockLists();
+      vi.spyOn(apiClient, 'post').mockRejectedValue(
+        normalizeApiError({
+          config: { errorMessageField: 'Message' },
+          response: {
+            status: 400,
+            data: { Message: 'Sub-department already exists', Icon: 'error' },
+          },
+        }),
+      );
+      renderPage();
+      await openDepartment('Engineering API');
+      const name = await screen.findByRole('textbox', { name: 'New sub-department name' });
+      await user.type(name, 'Draft sub-department');
+      await user.click(screen.getByRole('button', { name: 'Add', exact: true }));
+      expect(
+        await within(screen.getByLabelText('Notifications')).findByRole('alert'),
+      ).toHaveTextContent('Sub-department already exists');
+      expect(
+        screen.queryByText('Sub-department already exists', { selector: 'p' }),
+      ).not.toBeInTheDocument();
+      expect(name).toHaveValue('Draft sub-department');
+    });
+
     it('stores the default selection before Add and reports blocked storage without posting', async () => {
       const user = userEvent.setup();
       mockLists();
@@ -884,7 +976,7 @@ describe('department API list', () => {
       const name = await screen.findByRole('textbox', { name: 'New sub-department name' });
       await user.type(name, 'Platform');
       await user.click(screen.getByRole('button', { name: 'Add', exact: true }));
-      expect(await screen.findByText('Sub-department created')).toBeVisible();
+      expect(await screen.findByText('Record created successfully')).toBeVisible();
       expect(
         JSON.parse(localStorage.getItem(JSON.stringify(tenantQueryKey('selected-department')))),
       ).toEqual({ RDHR0000XIID_Encrypted: 'first', RDHR0000XIId: 9 });
@@ -921,7 +1013,7 @@ describe('department API list', () => {
       await user.type(name, '  Platform  ');
       const saveStartedAt = Date.now();
       await user.click(screen.getByRole('button', { name: 'Add', exact: true }));
-      expect(await screen.findByText('Sub-department created')).toBeVisible();
+      expect(await screen.findByText('Record created successfully')).toBeVisible();
       expect(post).toHaveBeenCalledWith(
         '/core-settings/SubDepartment/CreateSubDepartment',
         {
@@ -932,7 +1024,7 @@ describe('department API list', () => {
           RDHR0000XVName: 'Platform',
           RDHR0000XIId: 12,
         },
-        { withCredentials: false },
+        { withCredentials: false, errorMessageField: 'Message' },
       );
       const createdDate = post.mock.calls[0][1].CreatedDate;
       expect(new Date(createdDate).toISOString()).toBe(createdDate);
@@ -974,7 +1066,7 @@ describe('department API list', () => {
         'Platform',
       );
       await user.click(screen.getByRole('button', { name: 'Add', exact: true }));
-      expect(await screen.findByText('Sub-department created')).toBeVisible();
+      expect(await screen.findByText('Record created successfully')).toBeVisible();
       expect(await screen.findByRole('alert')).toHaveTextContent('Details refresh failed');
       expect(screen.queryByRole('cell', { name: 'Platform' })).not.toBeInTheDocument();
     });

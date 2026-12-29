@@ -1169,7 +1169,7 @@ test('loads department details, edits sub-departments and deletes a department',
   await expect(page.getByRole('cell', { name: 'Support', exact: true })).toBeVisible();
   await page.getByRole('textbox', { name: 'New sub-department name' }).fill('Facilities');
   await page.getByRole('button', { name: 'Add', exact: true }).click();
-  await expect(page.getByText('Sub-department created')).toBeVisible();
+  await expect(page.getByText('Record created successfully')).toBeVisible();
   await expect(page.getByRole('cell', { name: 'Facilities', exact: true })).toBeVisible();
   expect(saved).toMatchObject({ RDHR0000XVName: 'Facilities', RDHR0000XIId: 12 });
   await page.getByRole('button', { name: 'Edit sub-department Support' }).click();
@@ -1178,7 +1178,7 @@ test('loads department details, edits sub-departments and deletes a department',
   );
   await page.getByRole('textbox', { name: 'Edit sub-department name' }).fill('Customer support');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
-  await expect(page.getByText('Sub-department updated')).toBeVisible();
+  await expect(page.getByText('Record created successfully').first()).toBeVisible();
   await expect(page.getByRole('cell', { name: 'Customer support', exact: true })).toBeVisible();
   expect(saved).toMatchObject({
     RDHR0000XVID_Encrypted: 'sub-1',
@@ -1186,6 +1186,31 @@ test('loads department details, edits sub-departments and deletes a department',
     RDHR0000XIId: 12,
     IsDeactivated: true,
   });
+  await page.route('**/core-settings/SubDepartment/CreateSubDepartment', (route) =>
+    route.fulfill(
+      route.request().method() === 'OPTIONS'
+        ? { status: 204, headers }
+        : { status: 400, headers, json: { Message: 'Sub-department rejected', Icon: 'error' } },
+    ),
+  );
+  const subName = page.getByRole('textbox', { name: 'New sub-department name' });
+  await subName.fill('Draft sub-department');
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(page.locator('.toast--error')).toHaveText(/Sub-department rejected/);
+  await expect(page.locator('.core-department-subdepartments .core-inline-notice')).toHaveCount(0);
+  await expect(subName).toHaveValue('Draft sub-department');
+  await page.getByRole('button', { name: 'Dismiss Sub-department rejected' }).click();
+  await page.route('**/core-settings/Department/CreateDepartment', (route) =>
+    route.fulfill(
+      route.request().method() === 'OPTIONS'
+        ? { status: 204, headers }
+        : { status: 400, headers, json: { Message: 'Department rejected', Icon: 'error' } },
+    ),
+  );
+  await page.getByRole('textbox', { name: 'Department code' }).fill('OPS');
+  await page.getByRole('button', { name: 'Save department' }).click();
+  await expect(page.locator('.toast--error')).toHaveText(/Department rejected/);
+  await expect(page.getByRole('textbox', { name: 'Department code' })).toHaveValue('OPS');
   const table = page.getByRole('table', { name: 'Sub-departments' });
   await expect(table.getByRole('columnheader', { name: 'Head' })).toHaveCount(0);
   await expect(table.getByRole('columnheader', { name: 'Status' })).toHaveCount(0);
@@ -1195,7 +1220,7 @@ test('loads department details, edits sub-departments and deletes a department',
     .getByRole('button', { name: 'Delete department' })
     .click();
   await page.getByRole('dialog').getByRole('button', { name: 'Yes, delete' }).click();
-  await expect(page.getByText('Department deleted')).toBeVisible();
+  await expect(page.getByText('Record deleted successfully')).toBeVisible();
   await expect(page.getByRole('group', { name: 'Operations actions' })).toHaveCount(0);
   await expect(page.getByRole('textbox', { name: 'Department name', exact: true })).toHaveCount(0);
   expect(deletedId).toBe('dept-2');
@@ -1267,7 +1292,7 @@ test('creates a designation with live department and grade options', async ({ pa
   await drawer.getByLabel('Salary range (CTC per year) maximum').fill('200000');
   await drawer.getByRole('switch', { name: 'Enable eligibility criteria' }).locator('..').click();
   await drawer.getByRole('button', { name: 'Save designation' }).click();
-  await expect(page.getByText('Designation created')).toBeVisible();
+  await expect(page.getByText('Record created successfully')).toBeVisible();
   expect(saved).toMatchObject({
     RDHR0000XIIID_Encrypted: null,
     RDHR0000XIIName: 'Engineer',
@@ -1363,7 +1388,7 @@ test('groups, edits and deletes designations from the API list', async ({ page }
   await expect(page.getByLabel('Designation name')).toHaveValue('Engineer');
   await page.getByLabel('Designation name').fill('Lead engineer');
   await page.getByRole('button', { name: 'Save designation' }).click();
-  await expect(page.getByText('Designation updated')).toBeVisible();
+  await expect(page.getByText('Record created successfully')).toBeVisible();
   expect(updated).toMatchObject({
     RDHR0000XIIID_Encrypted: 'designation-1',
     RDHR0000XIIName: 'Lead engineer',
@@ -1371,6 +1396,25 @@ test('groups, edits and deletes designations from the API list', async ({ page }
     RecruitmentApplicable: false,
     MinimumAge: 21,
   });
+  await page.route('**/core-settings/Designation/CreateDesignation', (route) =>
+    route.fulfill(
+      route.request().method() === 'OPTIONS'
+        ? { status: 204, headers }
+        : {
+            status: 400,
+            headers,
+            json: { Message: 'This Designation name is already registered', Icon: 'error' },
+          },
+    ),
+  );
+  await page.getByRole('button', { name: 'Save designation' }).click();
+  await expect(page.locator('.toast--error')).toHaveText(
+    /This Designation name is already registered/,
+  );
+  await expect(page.locator('.core-designation-form [role="alert"]')).toHaveCount(0);
+  await expect(page.getByRole('textbox', { name: 'Designation name' })).toHaveValue(
+    'Lead engineer',
+  );
   const updatedRow = page.locator('.core-designation-row').filter({ hasText: 'Lead engineer' });
   await updatedRow.hover();
   await updatedRow.getByRole('button', { name: 'Delete', exact: true }).click();
@@ -1378,7 +1422,7 @@ test('groups, edits and deletes designations from the API list', async ({ page }
     .getByRole('dialog', { name: 'Delete Lead engineer?' })
     .getByRole('button', { name: 'Yes, delete' })
     .click();
-  await expect(page.getByText('Designation deleted')).toBeVisible();
+  await expect(page.getByText('Record deleted successfully')).toBeVisible();
   await expect(updatedRow).toHaveCount(0);
   expect(deleted).toBe('designation-1');
   await expect(page.getByRole('button', { name: 'Unassigned role' })).toBeVisible();

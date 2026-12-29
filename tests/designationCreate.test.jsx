@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import DesignationsPage from '@/admin/feature/core-settings/pages/DesignationPage';
 import { apiClient } from '@/core/api/apiClient';
 import { createQueryClient } from '@/core/api/queryClient';
+import { normalizeApiError } from '@/core/errors/apiError';
 import { useAuthStore } from '@/core/auth/authStore';
 import { clearSessionProfile, storeSessionProfile } from '@/core/auth/sessionProfile';
 import { ToastProvider } from '@/shared/components/feedback/ToastProvider';
@@ -173,7 +174,7 @@ describe('Designation create', () => {
     await user.type(form.getByRole('spinbutton', { name: 'Referral limit' }), '3');
     await user.type(form.getByRole('textbox', { name: 'Key responsibilities' }), 'Build systems');
     await user.click(form.getByRole('button', { name: 'Save designation' }));
-    expect(await screen.findByText('Designation created')).toBeVisible();
+    expect(await screen.findByText('Record created successfully')).toBeVisible();
     expect(post).toHaveBeenCalledWith(
       '/payroll/Dropdown/GetDropdowns',
       { Names: ['Department'] },
@@ -209,7 +210,7 @@ describe('Designation create', () => {
         MaxSalaryRange: 200000,
         KeyResponsibilities: 'Build systems',
       },
-      { withCredentials: false },
+      { withCredentials: false, errorMessageField: 'Message' },
     );
   });
 
@@ -222,7 +223,7 @@ describe('Designation create', () => {
     await user.type(form.getByRole('spinbutton', { name: 'Age minimum' }), '-1');
     await user.click(form.getByRole('switch', { name: 'Enable eligibility criteria' }));
     await user.click(form.getByRole('button', { name: 'Save designation' }));
-    await screen.findByText('Designation created');
+    await screen.findByText('Record created successfully');
     const payload = post.mock.calls.find(([url]) => url.includes('CreateDesignation'))[1];
     expect(payload).toEqual(
       expect.objectContaining({
@@ -246,7 +247,7 @@ describe('Designation create', () => {
     const form = await openForm(user);
     await fillRequired(user, form);
     await user.click(form.getByRole('button', { name: 'Save designation' }));
-    await screen.findByText('Designation created');
+    await screen.findByText('Record created successfully');
     const payload = post.mock.calls.find(([url]) => url.includes('CreateDesignation'))[1];
     expect(payload).toEqual(
       expect.objectContaining({
@@ -275,7 +276,34 @@ describe('Designation create', () => {
     await user.click(form.getByRole('button', { name: 'Save designation' }));
     expect(await form.findByRole('alert')).toHaveTextContent(message);
     expect(form.getByRole('textbox', { name: /Designation name/ })).toHaveValue('New Engineer');
-    expect(screen.queryByText('Designation created')).not.toBeInTheDocument();
+    expect(screen.queryByText('Record created successfully')).not.toBeInTheDocument();
+  });
+
+  it('shows a 400 response only in a toast and retains the draft', async () => {
+    const user = userEvent.setup();
+    const post = setupPost();
+    const original = post.getMockImplementation();
+    const error = normalizeApiError({
+      config: { errorMessageField: 'Message' },
+      response: {
+        status: 400,
+        data: { Message: 'This Designation name is already registered', Icon: 'error' },
+      },
+    });
+    post.mockImplementation((url, body, config) =>
+      url === '/core-settings/Designation/CreateDesignation'
+        ? Promise.reject(error)
+        : original(url, body, config),
+    );
+    renderPage();
+    const form = await openForm(user);
+    await fillRequired(user, form);
+    await user.click(form.getByRole('button', { name: 'Save designation' }));
+    expect(
+      await within(screen.getByLabelText('Notifications')).findByRole('alert'),
+    ).toHaveTextContent('This Designation name is already registered');
+    expect(form.queryByRole('alert')).not.toBeInTheDocument();
+    expect(form.getByRole('textbox', { name: /Designation name/ })).toHaveValue('New Engineer');
   });
 
   it('blocks duplicate saves and closing while the request is pending', async () => {
@@ -414,7 +442,7 @@ describe('Designation create', () => {
 
   it('edits the selected API record and preserves disabled eligibility values', async () => {
     const user = userEvent.setup();
-    const post = setupPost();
+    const post = setupPost({ Message: 'Designation update accepted', Icon: 'success' });
     renderPage();
     const name = await screen.findByRole('textbox', { name: /Designation name/ });
     expect(name).toHaveValue('Senior Engineer');
@@ -430,7 +458,7 @@ describe('Designation create', () => {
     await user.clear(name);
     await user.type(name, 'Lead Engineer');
     await user.click(screen.getByRole('button', { name: 'Save designation' }));
-    expect(await screen.findByText('Designation updated')).toBeVisible();
+    expect(await screen.findByText('Designation update accepted')).toBeVisible();
     expect(post).toHaveBeenCalledWith(
       '/core-settings/Designation/CreateDesignation',
       expect.objectContaining({
@@ -445,9 +473,40 @@ describe('Designation create', () => {
         MinSalaryRange: 1200000,
         KeyResponsibilities: 'Build systems',
       }),
-      { withCredentials: false },
+      { withCredentials: false, errorMessageField: 'Message' },
     );
     expect(apiClient.get).toHaveBeenCalledTimes(2);
+  });
+
+  it('shows a 400 edit error only in a toast and retains the edited values', async () => {
+    const user = userEvent.setup();
+    const post = setupPost();
+    const original = post.getMockImplementation();
+    const error = normalizeApiError({
+      config: { errorMessageField: 'Message' },
+      response: {
+        status: 400,
+        data: { Message: 'This Designation name is already registered', Icon: 'error' },
+      },
+    });
+    post.mockImplementation((url, body, config) =>
+      url === '/core-settings/Designation/CreateDesignation'
+        ? Promise.reject(error)
+        : original(url, body, config),
+    );
+    renderPage();
+    const name = await screen.findByRole('textbox', { name: /Designation name/ });
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Save designation' })).toBeEnabled(),
+    );
+    await user.clear(name);
+    await user.type(name, 'Draft name');
+    await user.click(screen.getByRole('button', { name: 'Save designation' }));
+    expect(
+      await within(screen.getByLabelText('Notifications')).findByRole('alert'),
+    ).toHaveTextContent('This Designation name is already registered');
+    expect(within(name.closest('form')).queryByRole('alert')).not.toBeInTheDocument();
+    expect(name).toHaveValue('Draft name');
   });
 
   it('edits the chosen record when two designations share a name', async () => {
@@ -470,11 +529,11 @@ describe('Designation create', () => {
     await user.click(within(group).getByRole('button', { name: 'Edit' }));
     expect(screen.getByRole('textbox', { name: /Designation code/ })).toHaveValue('SECOND');
     await user.click(screen.getByRole('button', { name: 'Save designation' }));
-    expect(await screen.findByText('Designation updated')).toBeVisible();
+    expect(await screen.findByText('Record created successfully')).toBeVisible();
     expect(post).toHaveBeenCalledWith(
       '/core-settings/Designation/CreateDesignation',
       expect.objectContaining({ RDHR0000XIIID_Encrypted: 'second-id', RDHR0000XVIIID: 2 }),
-      { withCredentials: false },
+      { withCredentials: false, errorMessageField: 'Message' },
     );
   });
 
@@ -499,7 +558,7 @@ describe('Designation create', () => {
     await user.clear(name);
     await user.type(name, 'Updated');
     await user.click(screen.getByRole('button', { name: 'Save designation' }));
-    expect(await screen.findByText('Designation updated')).toBeVisible();
+    expect(await screen.findByText('Record created successfully')).toBeVisible();
     expect(post).toHaveBeenCalledWith(
       '/core-settings/Designation/CreateDesignation',
       expect.objectContaining({
@@ -510,7 +569,7 @@ describe('Designation create', () => {
         MaxSalaryRange: null,
         KeyResponsibilities: null,
       }),
-      { withCredentials: false },
+      { withCredentials: false, errorMessageField: 'Message' },
     );
   });
 
@@ -529,7 +588,7 @@ describe('Designation create', () => {
     const dialog = screen.getByRole('dialog', { name: 'Delete Senior Engineer?' });
     expect(patch).not.toHaveBeenCalled();
     await user.click(within(dialog).getByRole('button', { name: 'Yes, delete' }));
-    expect(await screen.findByText('Designation deleted')).toBeVisible();
+    expect(await screen.findByText('Record deleted successfully')).toBeVisible();
     expect(await screen.findByText('No designations found.')).toBeVisible();
     expect(patch).toHaveBeenCalledExactlyOnceWith(
       '/core-settings/Designation/DeleteDesignation/designation%2F1',

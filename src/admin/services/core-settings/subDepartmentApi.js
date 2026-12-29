@@ -16,7 +16,7 @@ export async function saveSubDepartment(request) {
   const { data } = await apiClient.post(
     '/core-settings/SubDepartment/CreateSubDepartment',
     mapSubDepartmentSaveRequest(request),
-    { withCredentials: false },
+    { withCredentials: false, errorMessageField: 'Message' },
   );
   if (data?.Icon === 'error') {
     throw new Error(
@@ -30,4 +30,5 @@ export async function saveSubDepartment(request) {
       'Sub-department save was not confirmed. Check with your administrator before retrying.',
     );
   }
+  return data.Message;
 }

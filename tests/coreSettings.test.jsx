@@ -2227,7 +2227,7 @@ describe('Core Settings screens', () => {
     expect(within(confirmation).getByText(/Employees assigned to this designation/)).toBeVisible();
     await user.click(within(confirmation).getByRole('button', { name: 'Yes, delete' }));
 
-    expect(await screen.findByText('Designation deleted')).toBeVisible();
+    expect(await screen.findByText('Record deleted successfully')).toBeVisible();
     expect(
       screen.queryByRole('button', { name: 'Senior Software Engineer' }),
     ).not.toBeInTheDocument();

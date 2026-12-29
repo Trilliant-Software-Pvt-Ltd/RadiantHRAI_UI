@@ -16,7 +16,7 @@ export async function createDesignation({ values, audit, designation }) {
   const { data } = await apiClient.post(
     '/core-settings/Designation/CreateDesignation',
     mapDesignationCreateRequest(values, audit, designation),
-    { withCredentials: false },
+    { withCredentials: false, errorMessageField: 'Message' },
   );
   if (data?.Icon === 'error') {
     throw new Error(
@@ -29,6 +29,7 @@ export async function createDesignation({ values, audit, designation }) {
   if (data?.Icon !== 'success' || typeof data.Message !== 'string' || !data.Message.trim()) {
     throw new Error('Designation save was not confirmed. Check before retrying.');
   }
+  return data.Message;
 }
 
 export async function deleteDesignation(encryptedId) {
@@ -50,4 +51,5 @@ export async function deleteDesignation(encryptedId) {
   if (data?.Icon !== 'success' || typeof data.Message !== 'string' || !data.Message.trim()) {
     throw new Error('Designation deletion was not confirmed. Check before retrying.');
   }
+  return data.Message;
 }

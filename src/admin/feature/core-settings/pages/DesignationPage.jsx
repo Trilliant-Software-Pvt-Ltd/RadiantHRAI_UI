@@ -202,11 +202,8 @@ function DesignationEditor({
     save.mutate(
       { values, designation: isNew ? undefined : designation },
       {
-        onSuccess: () => {
-          showToast({
-            type: 'success',
-            title: isNew ? 'Designation created' : 'Designation updated',
-          });
+        onSuccess: (message) => {
+          showToast({ type: 'success', title: message });
           if (isNew) onCancel();
           else
             reset(
@@ -215,6 +212,11 @@ function DesignationEditor({
                 false,
               ),
             );
+        },
+        onError: (saveError) => {
+          if (saveError.status === 400) {
+            showToast({ type: 'error', title: saveError.message });
+          }
         },
       },
     );
@@ -425,7 +427,7 @@ function DesignationEditor({
           {notice}
         </p>
       ) : null}
-      {save.isError ? (
+      {save.isError && save.error.status !== 400 ? (
         <p className="core-inline-notice" role="alert">
           {save.error.message}
         </p>
@@ -514,13 +516,13 @@ export default function DesignationsPage() {
   const confirmDeleteDesignation = () => {
     if (!deletingDesignation || isBusy) return;
     remove.mutate(deletingDesignation.id, {
-      onSuccess: () => {
+      onSuccess: (message) => {
         if (selectedId === deletingDesignation.id || selected?.id === deletingDesignation.id) {
           setSelectedId(null);
           save.reset();
         }
         setDeletingDesignation(null);
-        showToast({ type: 'success', title: 'Designation deleted' });
+        showToast({ type: 'success', title: message });
       },
     });
   };
