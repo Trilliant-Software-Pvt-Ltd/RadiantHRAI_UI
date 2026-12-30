@@ -1,6 +1,8 @@
 import { test, expect } from '@playwright/test';
+import { mockSubMenus, navigationUser } from './navigationMocks';
 
 test.beforeEach(async ({ page }) => {
+  await mockSubMenus(page);
   await page.route('**/api/auth/session', (route) => route.fulfill({ status: 401 }));
   await page.route('**/api/auth/logout', (route) => route.fulfill({ status: 204 }));
 });
@@ -94,7 +96,11 @@ for (const reducedMotion of ['no-preference', 'reduce']) {
       await route.fulfill({
         status: 200,
         headers: { 'Access-Control-Allow-Origin': '*' },
-        json: { Status: 200, Token: 'test-token', User: { EmployeeID: 42, EmployeeName: 'Test' } },
+        json: {
+          Status: 200,
+          Token: 'test-token',
+          User: { EmployeeID: 42, EmployeeName: 'Test', ...navigationUser },
+        },
       });
     });
 
@@ -437,7 +443,11 @@ test('keeps the session on browser back to login and restores a protected route'
     }
     await route.fulfill({
       headers,
-      json: { Status: 200, Token: 'test-token', User: { EmployeeID: 42, EmployeeName: 'Test' } },
+      json: {
+        Status: 200,
+        Token: 'test-token',
+        User: { EmployeeID: 42, EmployeeName: 'Test', ...navigationUser },
+      },
     });
   });
 
@@ -566,7 +576,11 @@ test('opens Authorization from initial setup and keeps the route protected', asy
     }
     await route.fulfill({
       headers,
-      json: { Status: 200, Token: 'test-token', User: { EmployeeID: 42, EmployeeName: 'Test' } },
+      json: {
+        Status: 200,
+        Token: 'test-token',
+        User: { EmployeeID: 42, EmployeeName: 'Test', ...navigationUser },
+      },
     });
   });
 
@@ -628,7 +642,7 @@ test('opens appearance settings and applies personal preferences', async ({ page
       json: {
         Status: 200,
         Token: 'test-token',
-        User: { EmployeeID: 42, EmployeeName: 'Test User' },
+        User: { EmployeeID: 42, EmployeeName: 'Test User', ...navigationUser },
       },
     });
   });
@@ -750,7 +764,7 @@ test('opens appearance settings and applies personal preferences', async ({ page
   await page.getByRole('button', { name: 'More appearance settings' }).click();
   await page
     .getByRole('navigation', { name: 'Application areas' })
-    .getByRole('button', { name: 'Home' })
+    .getByRole('button', { name: 'Core Setting' })
     .click();
   await expect(page).toHaveURL(/\/core-settings\/setup$/);
   const initialSetupNavigation = page.getByRole('navigation', { name: 'Core settings sections' });
@@ -880,7 +894,7 @@ async function openGradesList(
       json: {
         Status: 200,
         Token: 'test-token',
-        User: { EmployeeID: 42, EmployeeName: 'Test', SourceID: 'WEB' },
+        User: { EmployeeID: 42, EmployeeName: 'Test', SourceID: 'WEB', ...navigationUser },
       },
     }),
   );
@@ -1561,7 +1575,11 @@ test('shares the navbar between setup and organization profile', async ({ page }
     await route.fulfill({
       status: 200,
       headers: { 'Access-Control-Allow-Origin': '*' },
-      json: { Status: 200, Token: 'test-token', User: { EmployeeID: 42, EmployeeName: 'Test' } },
+      json: {
+        Status: 200,
+        Token: 'test-token',
+        User: { EmployeeID: 42, EmployeeName: 'Test', ...navigationUser },
+      },
     });
   });
   await page.route('**/core-settings/Organization/GetAllOrganization', async (route) => {
@@ -1639,7 +1657,7 @@ test('signs in only after a successful login response', async ({ page }) => {
       json: {
         Status: 200,
         Token: 'test-token',
-        User: { EmployeeID: 42, EmployeeName: 'Test User' },
+        User: { EmployeeID: 42, EmployeeName: 'Test User', ...navigationUser },
       },
     });
   });

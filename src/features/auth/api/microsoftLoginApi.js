@@ -5,6 +5,7 @@ import { env } from '@/config/env';
 import { apiClient } from '@/core/api/apiClient';
 import { AppError } from '@/core/errors/apiError';
 import { initializeMsalInstance } from '@/core/auth/msalConfig';
+import { mapUserNavigation, userNavigationShape } from '@/features/auth/api/userNavigation';
 
 const microsoftLoginResponseSchema = z.object({
   Status: z.literal(200),
@@ -12,6 +13,7 @@ const microsoftLoginResponseSchema = z.object({
   User: z.object({
     EmployeeID: z.number().int().positive(),
     EmployeeName: z.string().trim().min(1),
+    ...userNavigationShape,
   }),
 });
 
@@ -92,6 +94,7 @@ async function redeemMicrosoftToken(accessToken) {
     user: {
       employeeId: result.data.User.EmployeeID,
       name: result.data.User.EmployeeName,
+      ...mapUserNavigation(result.data.User),
     },
   };
 }

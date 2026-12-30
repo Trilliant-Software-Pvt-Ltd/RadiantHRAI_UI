@@ -1,5 +1,6 @@
 import { resolve } from 'node:path';
 import { expect, test } from '@playwright/test';
+import { mockSubMenus, navigationUser } from './navigationMocks';
 
 test('entity mapping dropdown stays above content and below sticky navigation', async ({
   page,
@@ -75,6 +76,7 @@ test('entity mapping dropdown stays above content and below sticky navigation', 
 
 test('searchable department select works inside the drawer', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  await mockSubMenus(page);
   await page.route('**/api/auth/session', async (route) => {
     if (route.request().method() === 'OPTIONS') {
       await route.fulfill({
@@ -90,7 +92,11 @@ test('searchable department select works inside the drawer', async ({ page }) =>
     await route.fulfill({
       status: 200,
       headers: { 'Access-Control-Allow-Origin': '*' },
-      json: { Status: 200, Token: 'test-token', User: { EmployeeID: 42, EmployeeName: 'Test' } },
+      json: {
+        Status: 200,
+        Token: 'test-token',
+        User: { EmployeeID: 42, EmployeeName: 'Test', ...navigationUser },
+      },
     });
   });
 

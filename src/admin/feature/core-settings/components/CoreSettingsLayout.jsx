@@ -29,6 +29,7 @@ import { colorThemes, useThemeStore } from '@/core/theme/themeStore';
 import './core-settings.css';
 
 import { useOrganizationList } from '../hooks/useOrganizationList';
+import { menuSlug, useNavigationMenu } from '../hooks/useNavigationMenu';
 
 const navigationIcons = {
   home: <path d="M3 11 12 4l9 7M5 10v10h14V10M9 20v-6h6v6" />,
@@ -53,7 +54,12 @@ const navigationIcons = {
   ),
   payroll: <path d="M3 7h18v12H3zM3 10h18M6 15h4M17 15h1" />,
   authorization: <path d="M12 2 20 5v6c0 5-3 8-8 11-5-3-8-6-8-11V5l8-3Z" />,
+  default: <path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z" />,
 };
+
+const menuIcons = Object.fromEntries(
+  Object.keys(navigationIcons).map((name) => [menuSlug(name), name]),
+);
 
 function NavigationIcon({ name }) {
   return (
@@ -69,56 +75,6 @@ function NavigationIcon({ name }) {
     </svg>
   );
 }
-
-const mainNavigation = [
-  { id: 'home', label: 'Home', icon: <NavigationIcon name="home" />, to: '/core-settings/setup' },
-  { id: 'inbox', label: 'Inbox', icon: <NavigationIcon name="inbox" />, disabled: true },
-  {
-    id: 'core-settings',
-    label: 'Core settings',
-    icon: <NavigationIcon name="core-settings" />,
-    to: '/core-settings/setup',
-  },
-  {
-    id: 'onboarding',
-    label: 'Onboarding',
-    icon: <NavigationIcon name="onboarding" />,
-    disabled: true,
-  },
-  {
-    id: 'attendance',
-    label: 'Attendance',
-    icon: <NavigationIcon name="attendance" />,
-    to: '/attendance/configuration',
-  },
-  { id: 'payroll', label: 'Payroll', icon: <NavigationIcon name="payroll" />, disabled: true },
-  {
-    id: 'authorization',
-    label: 'Authorization',
-    icon: <NavigationIcon name="authorization" />,
-    to: '/authorization/roles',
-  },
-];
-
-const settingsNavigation = [
-  { label: 'Setup overview', to: '/core-settings/setup', match: 'setup' },
-  { label: 'Organization profile', to: '/core-settings/company-profile', match: 'company-profile' },
-  { label: 'Entities', to: '/core-settings/entities', match: 'entities' },
-  { label: 'Departments', to: '/core-settings/departments', match: 'departments' },
-  { label: 'Grades', to: '/core-settings/grades', match: 'grades' },
-  { label: 'Designations', to: '/core-settings/designations', match: 'designations' },
-  {
-    label: 'Countries and states',
-    to: '/core-settings/countries-states',
-    match: 'countries-states',
-  },
-];
-
-const authorizationNavigation = [
-  { label: 'Role and Access', to: '/authorization/roles', match: 'roles' },
-  { label: 'Entity Mapping', to: '/authorization/entity-mapping', match: 'entity-mapping' },
-  { label: 'Employee Mapping', to: '/authorization/employee-mapping', match: 'employee-mapping' },
-];
 
 function CopilotPreview() {
   const [noticeOpen, setNoticeOpen] = useState(false);
@@ -207,7 +163,8 @@ export default function CoreSettingsLayout() {
   const setupOverviewAvailable =
     showSetupPreview || (!organizationLoading && !organizationError && organizations.length > 0);
   const activePath = `${location.pathname}${location.hash}`;
-  const hasMatchingNavigation = settingsNavigation.some((item) => item.to === activePath);
+  const navigation = useNavigationMenu();
+  const hasMatchingNavigation = navigation.items.some((item) => item.to === activePath);
   const isAuthorizationRoute = location.pathname.startsWith('/authorization/');
   const isCoreSettingsRoute = location.pathname.startsWith('/core-settings/');
   const isAttendanceRoute = location.pathname.startsWith('/attendance/');
@@ -531,17 +488,15 @@ export default function CoreSettingsLayout() {
           <SideNavigation
             className="core-navigation"
             label="Application areas"
-            activeId={
-              location.pathname === '/settings/appearance'
-                ? undefined
-                : isAttendanceRoute
-                  ? 'attendance'
-                  : isAuthorizationRoute
-                    ? 'authorization'
-                    : 'core-settings'
+            activeId={navigation.activeMenuId}
+            items={navigation.menus.map((menu) => ({
+              id: menu.id,
+              label: menu.name,
+              icon: <NavigationIcon name={menuIcons[menuSlug(menu.name)] ?? 'default'} />,
+            }))}
+            onNavigate={(item) =>
+              navigation.openMenu(navigation.menus.find((menu) => menu.id === item.id))
             }
-            items={mainNavigation}
-            onNavigate={(item) => item.to && navigate(item.to)}
           />
         </aside>
       )}
@@ -552,7 +507,26 @@ export default function CoreSettingsLayout() {
             className="core-subnav"
             aria-label={isAuthorizationRoute ? 'Authorization sections' : 'Core settings sections'}
           >
-            {(isAuthorizationRoute ? authorizationNavigation : settingsNavigation).map((item) => {
+            {navigation.unavailable ? (
+              <span role="status">Menu unavailable. Sign in again to load it.</span>
+            ) : navigation.loading ? (
+              <span role="status">Loading menu...</span>
+            ) : navigation.error ? (
+              <>
+                <span role="alert">{navigation.error.message}</span>
+                <button type="button" onClick={navigation.retry}>
+                  Retry menu
+                </button>
+              </>
+            ) : null}
+            {navigation.items.map((item) => {
+              if (!item.to) {
+                return (
+                  <button key={item.id} type="button" disabled title="Page not available yet">
+                    {item.label}
+                  </button>
+                );
+              }
               const active =
                 activePath === item.to || (!hasMatchingNavigation && item.to === location.pathname);
               const locked = isWelcomeRoute && item.match !== 'setup';

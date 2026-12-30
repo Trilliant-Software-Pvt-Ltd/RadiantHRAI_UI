@@ -114,6 +114,26 @@ selected role's `RDHR0000LIVPermission` supplies the initial selection. The supp
 response is `{ "Message": "Role permission updated successfully.", "Icon": "success" }`; its
 message is shown in a toast and the role list is refreshed.
 
+## Side navigation
+
+The user supplied a login response whose `User` includes numeric `RoleID` and
+`Menus: [{ "ID": 1, "MenuName": "Core Setting", "Icon": null }]`, and confirmed that Microsoft
+sign-in returns the same shape. Only the returned menus are shown.
+
+Submenus come from `GET /api/authorization/Menu/GetMenuByID/{ModuleID}?RoleId={RoleID}`, using the
+menu `ID` and the login `RoleID`. The first menu is the default. The UI lists records with
+`FormType: "Form"` and `IsAssigned: true`, ordered by `ScreenSequence`, labelled by `ScreenTitle`.
+
+The user confirmed the backend will change `ScreenName` to match app routes, for example
+`/core-settings/setup` or `/authorization/roles`. Unknown values are shown disabled. The current
+`/admin/feature/core-settings/pages/...` values, and the user-supplied
+`/admin/feature/authorization/pages/role-access` and `.../entity-mapping`, are temporary aliases in
+`screenRoutes.js`.
+
+`/auth/session` is not documented to return `RoleID` or `Menus`, so, as approved by the user, these
+two values are cached in `sessionStorage` (never tokens) and cleared on sign-out. Menu visibility is
+not an authorization control; the backend must enforce access.
+
 ## Role module access
 
 The user supplied `GET /api/authorization/Menu/GetAllModules/{RoleID}`. Each record contains

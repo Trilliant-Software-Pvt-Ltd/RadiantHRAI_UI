@@ -21,7 +21,7 @@ afterEach(() => {
 });
 
 describe('session profile for unit saves', () => {
-  it('stores only the requested login fields, never tokens or authorization data', async () => {
+  it('stores only the profile fields and navigation cache, never tokens', async () => {
     window.sessionStorage.setItem('unrelated-setting', 'keep');
     vi.spyOn(apiClient, 'post').mockResolvedValue({
       data: {
@@ -43,8 +43,13 @@ describe('session profile for unit saves', () => {
     expect(window.sessionStorage.getItem('SourceID')).toBe('WEB');
     expect(window.sessionStorage.getItem('unrelated-setting')).toBe('keep');
     expect(Object.keys(window.sessionStorage).sort()).toEqual(
-      ['EmployeeID', 'EmployeeName', 'SourceID', 'unrelated-setting'].sort(),
+      ['EmployeeID', 'EmployeeName', 'Navigation', 'SourceID', 'unrelated-setting'].sort(),
     );
+    expect(JSON.parse(window.sessionStorage.getItem('Navigation'))).toEqual({
+      employeeId: 77,
+      roleId: 1,
+      menus: [],
+    });
     expect(Object.values(window.sessionStorage)).not.toContain('test-session-token');
     expect(getSessionAuditFields(useAuthStore.getState().user)).toEqual({
       createdByUser: 'Current User',
@@ -61,7 +66,7 @@ describe('session profile for unit saves', () => {
     useAuthStore.getState().setAuthenticated(user, 'test-session-token');
     window.sessionStorage.setItem('unrelated-setting', 'keep');
     useAuthStore.getState()[action]();
-    for (const key of ['EmployeeID', 'EmployeeName', 'SourceID']) {
+    for (const key of ['EmployeeID', 'EmployeeName', 'SourceID', 'Navigation']) {
       expect(window.sessionStorage.getItem(key)).toBeNull();
     }
     expect(window.sessionStorage.getItem('unrelated-setting')).toBe('keep');

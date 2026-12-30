@@ -64,6 +64,24 @@ describe('login API', () => {
     );
   });
 
+  it('keeps the role and menus returned at sign-in', async () => {
+    vi.spyOn(apiClient, 'post').mockResolvedValue({
+      data: {
+        Status: 200,
+        Token: 'test-token',
+        User: {
+          EmployeeID: 1,
+          RoleID: 12,
+          EmployeeName: 'Deep',
+          Menus: [{ ID: 1, MenuName: 'Core Setting', Icon: null }],
+        },
+      },
+    });
+    await expect(login({ username: 'test', password: 'example' })).resolves.toMatchObject({
+      user: { roleId: 12, menus: [{ id: 1, name: 'Core Setting' }] },
+    });
+  });
+
   it('rejects a response without a valid authenticated session', async () => {
     vi.spyOn(apiClient, 'post').mockResolvedValue({
       data: { Status: 200, User: { EmployeeID: 42, EmployeeName: 'Test User' } },

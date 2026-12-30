@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { env } from '@/config/env';
 import { apiClient } from '@/core/api/apiClient';
+import { mapUserNavigation, userNavigationShape } from '@/features/auth/api/userNavigation';
 
 const sessionConfig = {
   authMode: 'public',
@@ -15,6 +16,7 @@ const loginResponseSchema = z.object({
     EmployeeID: z.number(),
     EmployeeName: z.string().min(1),
     SourceID: z.string().min(1).optional(),
+    ...userNavigationShape,
   }),
 });
 
@@ -64,6 +66,7 @@ function mapSession(data) {
       employeeId: result.data.User.EmployeeID,
       name: result.data.User.EmployeeName,
       ...(result.data.User.SourceID !== undefined ? { sourceId: result.data.User.SourceID } : {}),
+      ...mapUserNavigation(result.data.User),
     },
   };
 }
