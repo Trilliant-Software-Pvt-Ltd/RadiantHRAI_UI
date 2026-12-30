@@ -125,10 +125,11 @@ menu `ID` and the login `RoleID`. The first menu is the default. The UI lists re
 `FormType: "Form"` and `IsAssigned: true`, ordered by `ScreenSequence`, labelled by `ScreenTitle`.
 
 The user confirmed the backend will change `ScreenName` to match app routes, for example
-`/core-settings/setup` or `/authorization/roles`. Unknown values are shown disabled. The current
-`/admin/feature/core-settings/pages/...` values, and the user-supplied
-`/admin/feature/authorization/pages/role-access` and `.../entity-mapping`, are temporary aliases in
-`screenRoutes.js`.
+`/core-settings/setup` or `/authorization/roles`. The current
+`/admin/feature/<section>/pages/<screen>` form is also accepted: `screenRoutes.js` maps it to
+`/<section>/<screen>`, ignoring case, hyphens and plurals, with aliases for `setup-overview`,
+`organization-profile` and `role-access`. Screens with no app page are shown disabled. Saving
+Module Access reloads the submenus.
 
 `/auth/session` is not documented to return `RoleID` or `Menus`, so, as approved by the user, these
 two values are cached in `sessionStorage` (never tokens) and cleared on sign-out. Menu visibility is

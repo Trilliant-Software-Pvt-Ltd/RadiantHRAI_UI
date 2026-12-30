@@ -1,4 +1,4 @@
-const appRoutes = new Set([
+const appRoutes = [
   '/core-settings/setup',
   '/core-settings/company-profile',
   '/core-settings/entities',
@@ -10,27 +10,35 @@ const appRoutes = new Set([
   '/authorization/entity-mapping',
   '/authorization/employee-mapping',
   '/attendance/configuration',
+  '/menu-builder',
+];
+
+// Backend screen names that differ from the app route by more than spelling.
+const screenAliases = {
+  '/core-settings/setup-overview': '/core-settings/setup',
+  '/core-settings/organization-profile': '/core-settings/company-profile',
+  '/authorization/role-access': '/authorization/roles',
+};
+
+// Ignores case, hyphens and plurals, e.g. "Department" matches "departments".
+const routeKey = (path) =>
+  path
+    .toLowerCase()
+    .split('/')
+    .map((segment) => segment.replace(/[^a-z]/g, '').replace(/s$/, ''))
+    .join('/');
+
+const routesByKey = new Map([
+  ...appRoutes.map((route) => [routeKey(route), route]),
+  ...Object.entries(screenAliases).map(([screen, route]) => [routeKey(screen), route]),
 ]);
 
-// Temporary: remove once the backend returns app routes in ScreenName.
-const legacyScreenNames = Object.fromEntries(
-  [
-    ['core-settings', 'setup-overview', 'setup'],
-    ['core-settings', 'organization-profile', 'company-profile'],
-    ['core-settings', 'entities', 'entities'],
-    ['core-settings', 'department', 'departments'],
-    ['core-settings', 'grades', 'grades'],
-    ['core-settings', 'designations', 'designations'],
-    ['core-settings', 'countries-states', 'countries-states'],
-    ['authorization', 'role-access', 'roles'],
-    ['authorization', 'entity-mapping', 'entity-mapping'],
-  ].map(([section, screen, route]) => [
-    `/admin/feature/${section}/pages/${screen}`,
-    `/${section}/${route}`,
-  ]),
-);
-
 export function getScreenRoute(screenName) {
-  if (appRoutes.has(screenName)) return screenName;
-  return legacyScreenNames[screenName] ?? null;
+  if (typeof screenName !== 'string') return null;
+  // "/admin/feature/<section>/pages/<screen>" is the backend's form of "/<section>/<screen>".
+  const path = screenName
+    .trim()
+    .replace(/^\/admin\/feature(?=\/)/i, '')
+    .replace(/\/pages(?=\/)/i, '');
+  return routesByKey.get(routeKey(path)) ?? null;
 }

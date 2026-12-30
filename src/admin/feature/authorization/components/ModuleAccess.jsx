@@ -64,6 +64,8 @@ export function ModuleAccess({ roleId, active }) {
       delete next[draftKey];
       return next;
     });
+    // Refreshes the left submenu without waiting for a page reload.
+    queryClient.invalidateQueries({ queryKey: tenantQueryKey('sub-menus') });
     try {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: moduleKey, exact: true }, { throwOnError: true }),

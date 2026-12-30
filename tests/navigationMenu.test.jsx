@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import CoreSettingsLayout from '@/admin/feature/core-settings/components/CoreSettingsLayout';
+import { getScreenRoute } from '@/admin/feature/core-settings/data/screenRoutes';
 import { apiClient } from '@/core/api/apiClient';
 import { createQueryClient } from '@/core/api/queryClient';
 import { useAuthStore } from '@/core/auth/authStore';
@@ -73,6 +74,19 @@ afterEach(() => {
   cleanup();
   useAuthStore.getState().setUnauthenticated();
   vi.restoreAllMocks();
+});
+
+describe('screen routes', () => {
+  it.each([
+    ['/admin/feature/authorization/pages/employee-mapping', '/authorization/employee-mapping'],
+    ['/admin/feature/core-settings/pages/department', '/core-settings/departments'],
+    ['/admin/feature/core-settings/pages/organization-profile', '/core-settings/company-profile'],
+    ['/admin/feature/attendance/pages/Configuration', '/attendance/configuration'],
+    ['/admin/feature/payroll/pages/salary', null],
+    [null, null],
+  ])('maps %s to %s', (screenName, route) => {
+    expect(getScreenRoute(screenName)).toBe(route);
+  });
 });
 
 describe('dynamic navigation', () => {
