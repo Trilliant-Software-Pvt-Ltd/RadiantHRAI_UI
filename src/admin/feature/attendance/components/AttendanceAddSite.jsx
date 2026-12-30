@@ -7,7 +7,9 @@ import send from '@iconify-icons/lucide/send';
 import { Select } from '@/shared/components/forms/Select';
 import { TextInput } from '@/shared/components/forms/TextInput';
 import { Button } from '@/shared/components/ui/Button';
+import { AttendanceAddressSearch } from '@/admin/feature/attendance/components/AttendanceAddressSearch';
 import { AttendanceLocationMap } from '@/admin/feature/attendance/components/AttendanceLocationMap';
+import { useAttendanceGoogleMaps } from '@/admin/feature/attendance/hooks/useAttendanceGoogleMaps';
 
 const coordinate = (label, min, max) =>
   z
@@ -44,6 +46,7 @@ export function AttendanceAddSite({
   const formId = useId();
   const headingRef = useRef(null);
   const [notice, setNotice] = useState('');
+  const { libraries, error: mapError } = useAttendanceGoogleMaps();
   const {
     control,
     register,
@@ -68,15 +71,6 @@ export function AttendanceAddSite({
   const latitude = useWatch({ control, name: 'latitude' });
   const longitude = useWatch({ control, name: 'longitude' });
   const selectedOrg = organizations.find((item) => item.name === organization);
-  const hasPin =
-    !!latitude?.trim() &&
-    !!longitude?.trim() &&
-    Number.isFinite(Number(latitude)) &&
-    Number.isFinite(Number(longitude)) &&
-    Number(latitude) >= -90 &&
-    Number(latitude) <= 90 &&
-    Number(longitude) >= -180 &&
-    Number(longitude) <= 180;
 
   useEffect(() => {
     headingRef.current?.focus();
@@ -86,6 +80,11 @@ export function AttendanceAddSite({
     setValue('latitude', lat.toFixed(6), { shouldDirty: true, shouldValidate: true });
     setValue('longitude', lng.toFixed(6), { shouldDirty: true, shouldValidate: true });
     setNotice('');
+  };
+
+  const selectAddress = (address, lat, lng) => {
+    setValue('address', address, { shouldDirty: true, shouldValidate: true });
+    selectLocation(lat, lng);
   };
 
   const useMyLocation = () => {
@@ -199,8 +198,8 @@ export function AttendanceAddSite({
               label="Find address"
               type="search"
               required
-              placeholder="Search a place, street or PIN code"
-              hint="Address search is not connected; select the location on the map."
+              placeholder="Enter an address or select a search result"
+              hint="You can edit the selected address."
               error={errors.address?.message}
             />
             <div className="attendance-site-form__row">
@@ -244,18 +243,20 @@ export function AttendanceAddSite({
             </p>
           </form>
         </section>
-        <section className="attendance-site-card" aria-labelledby="attendance-site-map-title">
+        <section
+          className="attendance-site-card attendance-site-card--map"
+          aria-labelledby="attendance-site-map-title"
+        >
           <header className="attendance-site-card__header attendance-site-card__header--map">
             <div>
               <h2 id="attendance-site-map-title">Location on map</h2>
               <p>Click the map to place the site pin.</p>
             </div>
-            <span className="attendance-site-map__badge" aria-live="polite">
-              {hasPin ? 'Pin selected' : 'No pin yet'}
-            </span>
+            <AttendanceAddressSearch places={libraries?.places} onSelect={selectAddress} />
           </header>
           <div className="attendance-site-map">
             <AttendanceLocationMap
+              libraries={libraries}
               latitude={latitude}
               longitude={longitude}
               onSelect={selectLocation}
@@ -270,6 +271,15 @@ export function AttendanceAddSite({
               Use my location
             </Button>
           </div>
+          {mapError ? (
+            <p className="attendance-inline-notice" role="alert">
+              {mapError}
+            </p>
+          ) : !libraries ? (
+            <p className="attendance-inline-notice" role="status">
+              Loading Google Maps and address search…
+            </p>
+          ) : null}
         </section>
       </div>
       {notice ? (

@@ -1,133 +1,161 @@
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AttendanceLocationMap } from '@/admin/feature/attendance/components/AttendanceLocationMap';
+import { AttendanceAddSite } from '@/admin/feature/attendance/components/AttendanceAddSite';
 
-const leafletMocks = vi.hoisted(() => {
-  const handlers = {};
+const mocks = vi.hoisted(() => {
+  const mapHandlers = {};
   const markerHandlers = {};
   const map = {
-    setView: vi.fn(function setView() {
-      return this;
+    addListener: vi.fn((name, handler) => {
+      mapHandlers[name] = handler;
+      return { remove: vi.fn() };
     }),
-    on: vi.fn(function on(event, handler) {
-      handlers[event] = handler;
-      return this;
-    }),
+    panTo: vi.fn(),
     getZoom: vi.fn(() => 5),
-    removeLayer: vi.fn(),
-    zoomIn: vi.fn(),
-    zoomOut: vi.fn(),
-    remove: vi.fn(),
+    setZoom: vi.fn(),
   };
-  const tileLayer = {
-    on: vi.fn(function on() {
-      return this;
-    }),
-    addTo: vi.fn(function addTo() {
-      return this;
-    }),
-  };
-  const attribution = { addTo: vi.fn() };
   const marker = {
     position: null,
-    on: vi.fn(function on(event, handler) {
-      markerHandlers[event] = handler;
-      return this;
+    addEventListener: vi.fn((name, handler) => {
+      markerHandlers[name] = handler;
     }),
-    getLatLng: vi.fn(function getLatLng() {
-      return { lat: this.position[0], lng: this.position[1] };
-    }),
-    setLatLng: vi.fn(function setLatLng(position) {
-      this.position = position;
-      return this;
-    }),
-    addTo: vi.fn(function addTo() {
-      return this;
-    }),
+    removeEventListener: vi.fn(),
   };
-  const icon = {};
-
-  return {
-    handlers,
-    markerHandlers,
-    map,
-    tileLayer,
-    attribution,
-    marker,
-    icon,
-    markerOptions: null,
+  const libraries = {
+    maps: {
+      Map: vi.fn(function Map() {
+        return map;
+      }),
+    },
+    marker: {
+      AdvancedMarkerElement: vi.fn(function AdvancedMarkerElement(options) {
+        marker.position = options.position;
+        marker.map = options.map;
+        return marker;
+      }),
+    },
+    places: {
+      PlaceAutocompleteElement: vi.fn(function PlaceAutocompleteElement() {
+        return document.createElement('gmp-place-autocomplete');
+      }),
+    },
   };
+  return { mapHandlers, markerHandlers, map, marker, libraries };
 });
 
-vi.mock('leaflet', () => ({
-  default: {
-    map: vi.fn(() => leafletMocks.map),
-    tileLayer: vi.fn(() => leafletMocks.tileLayer),
-    control: { attribution: vi.fn(() => leafletMocks.attribution) },
-    marker: vi.fn((position, options) => {
-      leafletMocks.marker.position = position;
-      leafletMocks.markerOptions = options;
-      return leafletMocks.marker;
-    }),
-    divIcon: vi.fn(() => leafletMocks.icon),
-  },
+vi.mock('@/admin/feature/attendance/hooks/useAttendanceGoogleMaps', () => ({
+  useAttendanceGoogleMaps: () => ({ libraries: mocks.libraries, error: '' }),
 }));
 
-afterEach(cleanup);
-
-beforeEach(() => {
+afterEach(() => {
+  cleanup();
   vi.clearAllMocks();
-  leafletMocks.marker.position = null;
-  leafletMocks.markerOptions = null;
-  Object.keys(leafletMocks.handlers).forEach((event) => {
-    delete leafletMocks.handlers[event];
-  });
-  Object.keys(leafletMocks.markerHandlers).forEach((event) => {
-    delete leafletMocks.markerHandlers[event];
-  });
 });
 
 describe('attendance location map', () => {
-  it('passes a map click location to the site form', () => {
-    const onSelect = vi.fn();
-    render(<AttendanceLocationMap latitude="" longitude="" onSelect={onSelect} />);
-
-    act(() => {
-      leafletMocks.handlers.click({ latlng: { lat: 18.5, lng: 73.7 } });
-    });
-
-    expect(onSelect).toHaveBeenCalledWith(18.5, 73.7);
-  });
-
-  it('moves and drags the pin and provides working zoom controls', () => {
+  it('updates coordinates from map clicks and dragged pins', () => {
     const onSelect = vi.fn();
     const { rerender, unmount } = render(
-      <AttendanceLocationMap latitude="" longitude="" onSelect={onSelect} />,
+      <AttendanceLocationMap
+        libraries={mocks.libraries}
+        latitude=""
+        longitude=""
+        onSelect={onSelect}
+      />,
     );
 
-    rerender(<AttendanceLocationMap latitude="18.5" longitude="73.7" onSelect={onSelect} />);
+    expect(screen.getByRole('status')).toHaveClass('sr-only');
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Click the map or use your location to set the site pin.',
+    );
 
-    expect(leafletMocks.marker.addTo).toHaveBeenCalledWith(leafletMocks.map);
-    expect(leafletMocks.marker.on).toHaveBeenCalledWith('dragend', expect.any(Function));
-    expect(leafletMocks.marker.position).toEqual([18.5, 73.7]);
-    expect(leafletMocks.markerOptions).toMatchObject({
-      draggable: true,
-      title: 'Drag to adjust site location',
+    act(() => {
+      mocks.mapHandlers.click({ latLng: { lat: () => 18.5, lng: () => 73.7 } });
     });
-    expect(leafletMocks.markerOptions.icon).toBe(leafletMocks.icon);
-    expect(leafletMocks.map.setView).toHaveBeenLastCalledWith([18.5, 73.7], 13, {
-      animate: false,
-    });
-    leafletMocks.marker.position = [18.6, 73.8];
-    act(() => leafletMocks.markerHandlers.dragend());
+    expect(onSelect).toHaveBeenCalledWith(18.5, 73.7);
+
+    rerender(
+      <AttendanceLocationMap
+        libraries={mocks.libraries}
+        latitude="18.5"
+        longitude="73.7"
+        onSelect={onSelect}
+      />,
+    );
+    expect(mocks.libraries.marker.AdvancedMarkerElement).toHaveBeenCalledWith(
+      expect.objectContaining({ gmpDraggable: true, position: { lat: 18.5, lng: 73.7 } }),
+    );
+    expect(mocks.map.panTo).toHaveBeenCalledWith({ lat: 18.5, lng: 73.7 });
+    expect(screen.getByRole('status')).toHaveTextContent('Pin selected: 18.500000, 73.700000');
+
+    mocks.marker.position = { lat: 18.6, lng: 73.8 };
+    act(() => mocks.markerHandlers['gmp-dragend']());
     expect(onSelect).toHaveBeenCalledWith(18.6, 73.8);
-
-    fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Zoom out' }));
-    expect(leafletMocks.map.zoomIn).toHaveBeenCalledOnce();
-    expect(leafletMocks.map.zoomOut).toHaveBeenCalledOnce();
-
     unmount();
-    expect(leafletMocks.map.remove).toHaveBeenCalledOnce();
+    expect(mocks.marker.removeEventListener).toHaveBeenCalledWith(
+      'gmp-dragend',
+      expect.any(Function),
+    );
+  });
+
+  it('fills the address and coordinates after a Google search selection', async () => {
+    const organization = { name: 'Example', entities: [] };
+    render(
+      <AttendanceAddSite
+        organizations={[organization]}
+        selectedOrganization={organization}
+        selectedEntity={null}
+        onCancel={vi.fn()}
+        onPreviewSubmit={vi.fn()}
+      />,
+    );
+
+    const widget = screen.getByLabelText('Search for an address');
+    expect(widget.closest('header')).toContainElement(
+      screen.getByRole('heading', { name: 'Location on map' }),
+    );
+    expect(screen.queryByText('Search address')).not.toBeInTheDocument();
+    expect(screen.queryByText('No pin yet')).not.toBeInTheDocument();
+    const fetchFields = vi.fn().mockResolvedValue();
+    const event = new Event('gmp-select');
+    event.placePrediction = {
+      toPlace: () => ({
+        fetchFields,
+        formattedAddress: 'Example street, Pune',
+        location: { lat: () => 18.5, lng: () => 73.7 },
+      }),
+    };
+    await act(async () => widget.dispatchEvent(event));
+
+    expect(fetchFields).toHaveBeenCalledWith({ fields: ['formattedAddress', 'location'] });
+    expect(screen.getByRole('searchbox', { name: /Find address/ })).toHaveValue(
+      'Example street, Pune',
+    );
+    expect(screen.getByRole('textbox', { name: /Latitude/ })).toHaveValue('18.500000');
+    expect(screen.getByRole('textbox', { name: /Longitude/ })).toHaveValue('73.700000');
+    expect(screen.queryByText('Pin selected', { exact: true })).not.toBeInTheDocument();
+    await waitFor(() => expect(mocks.map.panTo).toHaveBeenCalledWith({ lat: 18.5, lng: 73.7 }));
+  });
+
+  it('reports a failed Google address lookup without changing the address', async () => {
+    const organization = { name: 'Example', entities: [] };
+    render(
+      <AttendanceAddSite
+        organizations={[organization]}
+        selectedOrganization={organization}
+        selectedEntity={null}
+        onCancel={vi.fn()}
+        onPreviewSubmit={vi.fn()}
+      />,
+    );
+    const event = new Event('gmp-select');
+    event.placePrediction = {
+      toPlace: () => ({ fetchFields: vi.fn().mockRejectedValue(new Error('unavailable')) }),
+    };
+    await act(async () => screen.getByLabelText('Search for an address').dispatchEvent(event));
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Address details could not be loaded');
+    expect(screen.getByRole('searchbox', { name: /Find address/ })).toHaveValue('');
   });
 });
