@@ -375,12 +375,32 @@ describe('attendance setup overview', () => {
     expect(screen.getByRole('heading', { name: 'Add site' })).toHaveFocus();
     expect(screen.getByRole('heading', { name: 'Site details' })).toBeVisible();
     expect(screen.getByRole('heading', { name: 'Location on map' })).toBeVisible();
+    expect(
+      screen.getByRole('application', { name: 'Interactive map. Click to set the site location.' }),
+    ).toBeVisible();
     expect(screen.getByRole('combobox', { name: /Entity/ })).toHaveTextContent('Hinjewadi');
     expect(screen.getByRole('button', { name: 'Save site' })).toBeDisabled();
-    fireEvent.click(screen.getByRole('button', { name: 'Use my location' }));
-    expect(screen.getByRole('status')).toHaveTextContent(
-      'Map and address lookup are not available',
-    );
+    const previousGeolocation = Object.getOwnPropertyDescriptor(navigator, 'geolocation');
+    Object.defineProperty(navigator, 'geolocation', {
+      configurable: true,
+      value: {
+        getCurrentPosition: (onSuccess) =>
+          onSuccess({ coords: { latitude: 18.5, longitude: 73.7 } }),
+      },
+    });
+    try {
+      fireEvent.click(screen.getByRole('button', { name: 'Use my location' }));
+      await waitFor(() => {
+        expect(screen.getByRole('textbox', { name: /Latitude/ })).toHaveValue('18.500000');
+        expect(screen.getByRole('textbox', { name: /Longitude/ })).toHaveValue('73.700000');
+      });
+    } finally {
+      if (previousGeolocation) {
+        Object.defineProperty(navigator, 'geolocation', previousGeolocation);
+      } else {
+        delete navigator.geolocation;
+      }
+    }
 
     fireEvent.change(screen.getByRole('textbox', { name: /Site name/ }), {
       target: { value: 'New office' },
@@ -404,7 +424,7 @@ describe('attendance setup overview', () => {
     });
     await waitFor(() => expect(screen.getByRole('button', { name: 'Save site' })).toBeEnabled());
     fireEvent.click(screen.getByRole('button', { name: 'Save site' }));
-    expect(await screen.findByRole('status')).toHaveTextContent('No site was saved.');
+    expect(await screen.findByText(/No site was saved\./)).toBeVisible();
 
     fireEvent.click(screen.getByRole('button', { name: 'Punch methods' }));
     expect(screen.getByRole('button', { name: 'Entity: Hinjewadi (preview)' })).toBeVisible();
