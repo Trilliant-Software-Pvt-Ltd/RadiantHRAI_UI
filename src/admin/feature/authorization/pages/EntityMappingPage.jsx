@@ -10,6 +10,7 @@ import refreshIcon from '@iconify-icons/lucide/refresh-cw';
 import mapPinIcon from '@iconify-icons/lucide/map-pin';
 import networkIcon from '@iconify-icons/lucide/network';
 import downloadIcon from '@iconify-icons/lucide/download';
+import saveIcon from '@iconify-icons/lucide/save';
 import shieldIcon from '@iconify-icons/lucide/shield';
 import zapIcon from '@iconify-icons/lucide/zap';
 import chevronLeftIcon from '@iconify-icons/lucide/chevron-left';
@@ -19,6 +20,11 @@ import { Card } from '@/shared/components/ui/Card';
 import { Button } from '@/shared/components/ui/Button';
 import { StatusChip } from '@/shared/components/ui/StatusChip';
 import { Select } from '@/shared/components/forms/Select';
+import { MultiSelect } from '@/shared/components/forms/AdvancedSelect';
+import { CalendarPicker } from '@/shared/components/forms/CalendarPicker';
+import { ToggleSwitch } from '@/shared/components/forms/ToggleSwitch';
+import { Checkbox } from '@/shared/components/forms/Checkbox';
+import { Drawer } from '@/shared/components/dialogs/Drawer';
 import { EmptyState } from '@/shared/components/feedback/EmptyState';
 import { useToast } from '@/shared/components/feedback/ToastContext';
 import { AuthorizationPageHeader } from '@/admin/feature/authorization/components/AuthorizationPageHeader';
@@ -131,6 +137,8 @@ const previewUsers = [
   { initials: 'TC', name: 'Taylor Chen' },
 ];
 
+const previewOrganizations = ['Northwind Logistics', 'Northwind Freight'];
+
 const typeIcons = {
   Company: buildingIcon,
   'Business Unit': buildingIcon,
@@ -150,6 +158,17 @@ function EntityMappingPreview() {
   const [selectedId, setSelectedId] = useState(previewEntities[0].id);
   const [page, setPage] = useState(1);
   const [sort, setSort] = useState({ key: 'type', direction: 'asc' });
+  const [mappingEditor, setMappingEditor] = useState(null);
+  const [mappingForm, setMappingForm] = useState({
+    employees: [],
+    organization: '',
+    entity: previewEntities[0].name,
+    accessRole: 'View Access',
+    isDefault: true,
+    effectiveFrom: '2027-01-01',
+    effectiveTo: '2027-12-31',
+    indefinite: false,
+  });
 
   const filteredEntities = useMemo(() => {
     let rows = [...previewEntities];
@@ -226,6 +245,44 @@ function EntityMappingPreview() {
     }));
   }
 
+  function openMappingEditor(entity) {
+    setSelectedId(entity.id);
+    setMappingForm({
+      employees: [],
+      organization: '',
+      entity: entity.name,
+      accessRole: 'View Access',
+      isDefault: true,
+      effectiveFrom: '2027-01-01',
+      effectiveTo: '2027-12-31',
+      indefinite: false,
+    });
+    setMappingEditor(entity);
+  }
+
+  function resetMappingForm() {
+    setMappingForm({
+      employees: [],
+      organization: '',
+      entity: mappingEditor?.name ?? previewEntities[0].name,
+      accessRole: 'View Access',
+      isDefault: true,
+      effectiveFrom: '2027-01-01',
+      effectiveTo: '2027-12-31',
+      indefinite: false,
+    });
+  }
+
+  function updateMappingForm(key, value) {
+    setMappingForm((current) => ({ ...current, [key]: value }));
+  }
+
+  function saveMapping(event) {
+    event.preventDefault();
+    previewAction(`Mapping for ${mappingEditor?.name ?? 'entity'} updated in preview`);
+    setMappingEditor(null);
+  }
+
   function previewAction(title) {
     showToast({
       type: 'information',
@@ -234,6 +291,7 @@ function EntityMappingPreview() {
     });
   }
 
+  const mappingEntity = previewEntities.find((entity) => entity.name === mappingForm.entity);
   const entityOptions = previewEntities.filter(
     (entity) => !filters.type || entity.type === filters.type,
   );
@@ -383,14 +441,14 @@ function EntityMappingPreview() {
                           aria-label={`Edit ${entity.name}`}
                           onClick={(event) => {
                             event.stopPropagation();
-                            setSelectedId(entity.id);
-                            previewAction('Preview only');
+                            openMappingEditor(entity);
                           }}
                         >
                           <Icon icon={pencilIcon} aria-hidden="true" />
                         </button>
                         <button
                           type="button"
+                          className="entity-mapping__delete-action"
                           aria-label={`Delete ${entity.name}`}
                           onClick={(event) => {
                             event.stopPropagation();
@@ -462,7 +520,7 @@ function EntityMappingPreview() {
                   variant="secondary"
                   size="small"
                   icon={<Icon icon={pencilIcon} />}
-                  onClick={() => previewAction('Preview only')}
+                  onClick={() => openMappingEditor(selectedEntity)}
                 >
                   Edit
                 </Button>
@@ -566,6 +624,126 @@ function EntityMappingPreview() {
           )}
         </Card>
       </div>
+      <Drawer
+        open={Boolean(mappingEditor)}
+        title="Mapping Details"
+        description="Preview only; entity options are not filtered by organization."
+        onClose={() => setMappingEditor(null)}
+      >
+        {mappingEditor ? (
+          <form className="entity-mapping__editor" onSubmit={saveMapping}>
+            <div className="entity-mapping__editor-grid">
+              <Select
+                label="Organization"
+                required
+                placeholder="Select organization"
+                value={mappingForm.organization}
+                onChange={(value) => updateMappingForm('organization', value)}
+                options={previewOrganizations.map((name) => ({ value: name, label: name }))}
+              />
+              <Select
+                label="Entity"
+                aria-label="Mapping Entity"
+                required
+                value={mappingForm.entity}
+                onChange={(value) => updateMappingForm('entity', value)}
+                options={previewEntities.map((entity) => ({
+                  value: entity.name,
+                  label: entity.name,
+                }))}
+              />
+            </div>
+
+            <MultiSelect
+              label="Select Employee(s)"
+              aria-label="Select Employee(s)"
+              required
+              value={mappingForm.employees}
+              onChange={(value) => updateMappingForm('employees', value)}
+              options={previewUsers.map((user) => ({ value: user.name, label: user.name }))}
+            />
+
+            <section
+              className="entity-mapping__selected-details"
+              aria-label="Selected Entity Details"
+            >
+              <span className="entity-mapping__selected-details-icon">
+                <Icon icon={shieldIcon} aria-hidden="true" />
+              </span>
+              <div>
+                <strong>Selected Entity Details</strong>
+                <span>{mappingForm.entity}</span>
+              </div>
+              <div className="entity-mapping__total-users">
+                <Icon icon={usersIcon} aria-hidden="true" />
+                <span>
+                  <small>Total Users in Entity</small>
+                  <strong>{mappingEntity?.users}</strong>
+                </span>
+              </div>
+            </section>
+
+            <div className="entity-mapping__editor-grid">
+              <Select
+                label="Access Role"
+                aria-label="Access Role"
+                required
+                value={mappingForm.accessRole}
+                onChange={(value) => updateMappingForm('accessRole', value)}
+                options={[
+                  { value: 'View Access', label: 'View Access' },
+                  { value: 'Edit Access', label: 'Edit Access' },
+                  { value: 'Full Access', label: 'Full Access' },
+                ]}
+              />
+              <div className="entity-mapping__default-field">
+                <span className="field__label">Default Entity</span>
+                <ToggleSwitch
+                  label="This will be set as default entity for the selected users."
+                  checked={mappingForm.isDefault}
+                  onChange={(event) => updateMappingForm('isDefault', event.target.checked)}
+                />
+              </div>
+            </div>
+
+            <div className="entity-mapping__editor-grid entity-mapping__dates">
+              <CalendarPicker
+                mode="date"
+                label="Effective From"
+                required
+                value={mappingForm.effectiveFrom}
+                onChange={(value) => updateMappingForm('effectiveFrom', value)}
+              />
+              <CalendarPicker
+                mode="date"
+                label="Effective To"
+                required={!mappingForm.indefinite}
+                disabled={mappingForm.indefinite}
+                value={mappingForm.effectiveTo}
+                onChange={(value) => updateMappingForm('effectiveTo', value)}
+              />
+              <Checkbox
+                label="Indefinite"
+                checked={mappingForm.indefinite}
+                onChange={(event) => updateMappingForm('indefinite', event.target.checked)}
+              />
+            </div>
+
+            <footer className="entity-mapping__editor-actions">
+              <Button
+                variant="secondary"
+                icon={<Icon icon={refreshIcon} />}
+                onClick={resetMappingForm}
+              >
+                Reset
+              </Button>
+              <Button type="submit" icon={<Icon icon={saveIcon} />}>
+                Save Mapping
+              </Button>
+            </footer>
+          </form>
+        ) : null}
+      </Drawer>
     </div>
   );
 }

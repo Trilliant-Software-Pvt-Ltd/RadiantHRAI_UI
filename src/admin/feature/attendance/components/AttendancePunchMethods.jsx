@@ -7,6 +7,8 @@ import check from '@iconify-icons/lucide/check';
 import chevronLeft from '@iconify-icons/lucide/chevron-left';
 import chevronRight from '@iconify-icons/lucide/chevron-right';
 import fingerprint from '@iconify-icons/lucide/fingerprint';
+import layoutGrid from '@iconify-icons/lucide/layout-grid';
+import listIcon from '@iconify-icons/lucide/list';
 import calendarDays from '@iconify-icons/lucide/calendar-days';
 import upload from '@iconify-icons/lucide/upload';
 import globe from '@iconify-icons/lucide/globe';
@@ -593,6 +595,8 @@ export function AttendancePunchMethods({
 }) {
   const [addingMethod, setAddingMethod] = useState(false);
   const [addingDevice, setAddingDevice] = useState(false);
+  const [activeView, setActiveView] = useState('form');
+  const [activeListTab, setActiveListTab] = useState('methods');
   const [methodFormVersion, setMethodFormVersion] = useState(0);
   const [deviceFormVersion, setDeviceFormVersion] = useState(0);
   const [reviewedByScope, setReviewedByScope] = useState({});
@@ -779,6 +783,50 @@ export function AttendancePunchMethods({
       render: (method) => rowActions(method, 'punch methods'),
     },
   ];
+  const listMethodColumns = [
+    { key: 'name', header: 'Method', accessor: 'name' },
+    { key: 'type', header: 'Type', accessor: 'type' },
+    { key: 'appliesTo', header: 'Applies to', accessor: 'appliesTo' },
+    { key: 'verification', header: 'Verification', accessor: 'verification' },
+    {
+      key: 'status',
+      header: 'Status',
+      render: (method) => (
+        <StatusChip
+          className="attendance-punch-status"
+          variant={method.status === 'Off' ? 'neutral' : 'success'}
+        >
+          {method.status}
+        </StatusChip>
+      ),
+    },
+    {
+      key: 'actions',
+      header: 'Actions',
+      render: (method) => rowActions(method, 'punch methods'),
+    },
+  ];
+  const listSiteColumns = [
+    {
+      key: 'name',
+      header: 'Site',
+      render: (site) => (
+        <span>
+          <strong>{site.name}</strong>
+          <small className="attendance-setup-table-detail">{site.detail}</small>
+        </span>
+      ),
+    },
+    { key: 'location', header: 'Location', accessor: 'location' },
+    { key: 'radius', header: 'Radius', accessor: 'boundary' },
+    { key: 'devices', header: 'Devices', render: () => '—' },
+    { key: 'status', header: 'Status', render: () => '—' },
+    {
+      key: 'actions',
+      header: 'Actions',
+      render: (site) => rowActions(site, 'sites'),
+    },
+  ];
 
   return (
     <section className="attendance-punch-methods" aria-labelledby="attendance-punch-title">
@@ -788,6 +836,28 @@ export function AttendancePunchMethods({
           <p>Draft</p>
         </div>
         <div className="attendance-setup-section__actions">
+          <div className="attendance-punch-view-toggle" role="group" aria-label="Punch method view">
+            <Button
+              size="small"
+              variant="text"
+              className="attendance-punch-view-toggle__button"
+              icon={<Icon icon={layoutGrid} />}
+              aria-pressed={activeView === 'form'}
+              onClick={() => setActiveView('form')}
+            >
+              Form view
+            </Button>
+            <Button
+              size="small"
+              variant="text"
+              className="attendance-punch-view-toggle__button"
+              icon={<Icon icon={listIcon} />}
+              aria-pressed={activeView === 'list'}
+              onClick={() => setActiveView('list')}
+            >
+              List view
+            </Button>
+          </div>
           <Button size="small" variant="secondary" onClick={onBack}>
             Cancel
           </Button>
@@ -796,7 +866,95 @@ export function AttendancePunchMethods({
           </Button>
         </div>
       </header>
-      <div className="attendance-setup-columns">
+      {activeView === 'list' ? (
+        <div className="attendance-punch-list-view">
+          <div className="attendance-punch-list-view__toolbar">
+            <div className="attendance-punch-tabs" role="tablist" aria-label="Punch setup lists">
+              <button
+                type="button"
+                role="tab"
+                id="attendance-punch-methods-tab"
+                aria-controls="attendance-punch-methods-panel"
+                aria-selected={activeListTab === 'methods'}
+                className={activeListTab === 'methods' ? 'is-active' : ''}
+                onClick={() => setActiveListTab('methods')}
+              >
+                Punch methods &amp; devices
+              </button>
+              <button
+                type="button"
+                role="tab"
+                id="attendance-punch-sites-tab"
+                aria-controls="attendance-punch-sites-panel"
+                aria-selected={activeListTab === 'sites'}
+                className={activeListTab === 'sites' ? 'is-active' : ''}
+                onClick={() => setActiveListTab('sites')}
+              >
+                Sites
+              </button>
+            </div>
+            {activeListTab === 'methods' ? (
+              <div className="attendance-setup-section__actions">
+                <Button
+                  size="small"
+                  variant="secondary"
+                  onClick={() => {
+                    onNotice('');
+                    setMethodFormVersion((version) => version + 1);
+                    setAddingMethod(true);
+                  }}
+                >
+                  <span aria-hidden="true">+ </span>Add punch method
+                </Button>
+                <Button
+                  size="small"
+                  variant="secondary"
+                  onClick={() => {
+                    onNotice('');
+                    setDeviceFormVersion((version) => version + 1);
+                    setAddingDevice(true);
+                  }}
+                >
+                  <span aria-hidden="true">+ </span>Add device
+                </Button>
+              </div>
+            ) : (
+              <Button size="small" variant="secondary" onClick={onAddSite}>
+                <span aria-hidden="true">+ </span>Add site
+              </Button>
+            )}
+          </div>
+          <div
+            id="attendance-punch-methods-panel"
+            role="tabpanel"
+            aria-labelledby="attendance-punch-methods-tab"
+            hidden={activeListTab !== 'methods'}
+          >
+            <DataTable
+              className="attendance-punch-table"
+              caption="Punch methods and devices"
+              columns={listMethodColumns}
+              rows={sampleMethods}
+              rowKey="name"
+            />
+          </div>
+          <div
+            id="attendance-punch-sites-panel"
+            role="tabpanel"
+            aria-labelledby="attendance-punch-sites-tab"
+            hidden={activeListTab !== 'sites'}
+          >
+            <DataTable
+              className="attendance-punch-table"
+              caption="Registered sites"
+              columns={listSiteColumns}
+              rows={sampleSites}
+              rowKey="name"
+            />
+          </div>
+        </div>
+      ) : null}
+      <div className="attendance-setup-columns" hidden={activeView !== 'form'}>
         <nav className="attendance-setup-nav" aria-label="Punch setup sections">
           <span>Setup sections</span>
           {nav.map(([id, label, complete], index) => (
