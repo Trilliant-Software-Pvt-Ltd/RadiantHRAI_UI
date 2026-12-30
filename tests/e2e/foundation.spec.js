@@ -536,6 +536,24 @@ test('opens Authorization from initial setup and keeps the route protected', asy
       ],
     });
   });
+  await page.route('**/api/authorization/UserAssigment/GetUsers/1', async (route) => {
+    const headers = {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'GET',
+      'Access-Control-Allow-Headers': 'authorization,x-correlation-id',
+    };
+    if (route.request().method() === 'OPTIONS') {
+      await route.fulfill({ status: 204, headers });
+      return;
+    }
+    await route.fulfill({
+      headers,
+      json: [
+        { EmployeeId: 1, EmployeeName: 'Alex Morgan', RoleName: 'HR Manager', IsAssigned: 1 },
+        { EmployeeId: 2, EmployeeName: 'Taylor Reed', RoleName: 'Employee', IsAssigned: 0 },
+      ],
+    });
+  });
   await page.route('**/api/auth/login', async (route) => {
     const headers = {
       'Access-Control-Allow-Origin': '*',
@@ -583,7 +601,7 @@ test('opens Authorization from initial setup and keeps the route protected', asy
   await roleSearch.fill('HR Manager');
   await expect(page.getByRole('button', { name: /^HR Manager/ })).toBeVisible();
   await page.getByRole('tab', { name: /User Assignment/ }).click();
-  const employeeSearch = page.getByRole('searchbox', { name: 'Search sample employees' });
+  const employeeSearch = page.getByRole('searchbox', { name: 'Search employees' });
   await expectSearchFocusRing(employeeSearch);
   await employeeSearch.fill('Taylor');
   await expect(page.getByRole('checkbox', { name: 'Taylor Reed' })).toBeVisible();

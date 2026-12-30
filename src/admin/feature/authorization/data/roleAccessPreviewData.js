@@ -31,12 +31,6 @@ export const previewModules = [
   { id: 'leave', name: 'Leave', screens: ['Leave Requests'] },
 ];
 
-export const previewEmployees = [
-  { id: 'employee-1', name: 'Alex Morgan', role: 'System Admin' },
-  { id: 'employee-2', name: 'Taylor Reed', role: 'Employee' },
-  { id: 'employee-3', name: 'Jordan Lee', role: 'Employee' },
-];
-
 const sampleAccess = {
   core: { enabled: true, menu: true, formsEnabled: true, forms: ['Organization', 'Entity'] },
 };

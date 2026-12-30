@@ -1,5 +1,5 @@
 import { QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -34,6 +34,19 @@ const records = [
   },
 ];
 
+const users = [
+  { EmployeeId: 1, EmployeeName: 'Deep', RoleName: 'Manager', IsAssigned: 1 },
+  { EmployeeId: 2, EmployeeName: 'Sourabh', RoleName: 'Auditor', IsAssigned: 0 },
+];
+
+function mockRolesAndUsers() {
+  return vi
+    .spyOn(apiClient, 'get')
+    .mockImplementation((url) =>
+      Promise.resolve({ data: url.includes('GetUsers') ? users : records }),
+    );
+}
+
 function renderPage() {
   render(
     <QueryClientProvider client={createQueryClient()}>
@@ -66,6 +79,225 @@ afterEach(() => {
 });
 
 describe('role API integration', () => {
+  it.each([
+    [1, 'Manager', 'Read and Write', 'Owner', true],
+    [2, 'Auditor', 'Owner', 'Read and Write', false],
+  ])(
+    'saves permission for role %i using the server mapping',
+    async (id, name, initial, choice, value) => {
+      const user = userEvent.setup();
+      let updated = false;
+      vi.spyOn(apiClient, 'get').mockImplementation(() =>
+        Promise.resolve({
+          data: records.map((record) =>
+            updated && record.RDHR0000LIVID === id
+              ? { ...record, RDHR0000LIVPermission: value }
+              : record,
+          ),
+        }),
+      );
+      const patch = vi.spyOn(apiClient, 'patch').mockImplementation(() => {
+        updated = true;
+        return Promise.resolve({
+          data: { Message: 'Role permission updated successfully.', Icon: 'success' },
+        });
+      });
+      renderPage();
+      await user.click(await screen.findByRole('button', { name: new RegExp(`^${name}`) }));
+      await user.click(screen.getByRole('tab', { name: 'Permissions' }));
+      expect(screen.getByRole('radio', { name: new RegExp(initial) })).toBeChecked();
+      expect(screen.getByRole('button', { name: 'Save Changes' })).toBeDisabled();
+      await user.click(screen.getByRole('radio', { name: new RegExp(choice) }));
+      await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+      expect(await screen.findByText('Role permission updated successfully.')).toBeVisible();
+      expect(patch).toHaveBeenCalledExactlyOnceWith(
+        `/authorization/UserAssigment/UpdatePermissions/${id}`,
+        { RoleID: id, Permission: value },
+        { withCredentials: false },
+      );
+      expect(screen.getByRole('radio', { name: new RegExp(choice) })).toBeChecked();
+      expect(screen.getByRole('button', { name: 'Save Changes' })).toBeDisabled();
+    },
+  );
+
+  it.each([
+    [{ Message: 'Permission denied', Icon: 'error' }, 'Permission denied'],
+    [{}, 'Role permission update was not confirmed'],
+  ])(
+    'retains the permission draft when saving is rejected or unconfirmed',
+    async (response, message) => {
+      const user = userEvent.setup();
+      vi.spyOn(apiClient, 'get').mockResolvedValue({ data: records });
+      vi.spyOn(apiClient, 'patch').mockResolvedValue({ data: response });
+      renderPage();
+      await screen.findByRole('button', { name: /^Manager/ });
+      await user.click(screen.getByRole('tab', { name: 'Permissions' }));
+      await user.click(screen.getByRole('radio', { name: /Owner/ }));
+      await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+      expect(
+        await within(screen.getByLabelText('Notifications')).findByRole('alert'),
+      ).toHaveTextContent(message);
+      expect(screen.getByRole('radio', { name: /Owner/ })).toBeChecked();
+      expect(screen.getByRole('button', { name: 'Save Changes' })).toBeEnabled();
+    },
+  );
+
+  it('keeps unsaved user assignment separate from a permission save', async () => {
+    const user = userEvent.setup();
+    mockRolesAndUsers();
+    const patch = vi.spyOn(apiClient, 'patch').mockResolvedValue({
+      data: { Message: 'Role permission updated successfully.', Icon: 'success' },
+    });
+    renderPage();
+    await screen.findByRole('button', { name: /^Manager/ });
+    await user.click(screen.getByRole('tab', { name: /User Assignment/ }));
+    await user.click(await screen.findByRole('checkbox', { name: 'Sourabh' }));
+    await user.click(screen.getByRole('tab', { name: 'Permissions' }));
+    await user.click(screen.getByRole('radio', { name: /Owner/ }));
+    await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+    await screen.findByText('Role permission updated successfully.');
+    await user.click(screen.getByRole('tab', { name: /User Assignment/ }));
+    expect(screen.getByRole('checkbox', { name: 'Sourabh' })).toBeChecked();
+    expect(screen.getByText('Unsaved changes')).toBeVisible();
+    expect(patch).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['adds a checked employee and keeps those hidden by search', ['Sourabh'], [1, 2]],
+    ['sends an empty list when everyone is unchecked', ['Deep'], []],
+  ])('%s', async (_name, toggled, employeeIds) => {
+    const user = userEvent.setup();
+    const get = mockRolesAndUsers();
+    const patch = vi.spyOn(apiClient, 'patch').mockResolvedValue({
+      data: { Message: 'Employees assigned.', Icon: 'success' },
+    });
+    renderPage();
+    await screen.findByRole('button', { name: /^Manager/ });
+    await user.click(screen.getByRole('tab', { name: /User Assignment/ }));
+    expect(await screen.findByRole('checkbox', { name: 'Deep' })).toBeChecked();
+    expect(screen.getByRole('button', { name: 'Save Changes' })).toBeDisabled();
+    for (const name of toggled) {
+      await user.type(screen.getByRole('searchbox', { name: 'Search employees' }), name);
+      await user.click(screen.getByRole('checkbox', { name }));
+      await user.clear(screen.getByRole('searchbox', { name: 'Search employees' }));
+    }
+    get.mockClear();
+    await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+    expect(await screen.findByText('Employees assigned.')).toBeVisible();
+    expect(patch).toHaveBeenCalledExactlyOnceWith(
+      '/authorization/UserAssigment/AssignEmployees/1',
+      { RoleID: 1, EmployeeIDs: employeeIds },
+      { withCredentials: false },
+    );
+    expect(get.mock.calls.map(([url]) => url).sort()).toEqual([
+      '/authorization/Menu/GetAllRole',
+      '/authorization/UserAssigment/GetUsers/1',
+    ]);
+  });
+
+  it('retains the employee selection when assignment is rejected', async () => {
+    const user = userEvent.setup();
+    mockRolesAndUsers();
+    vi.spyOn(apiClient, 'patch').mockResolvedValue({
+      data: { Message: 'Assignment denied', Icon: 'error' },
+    });
+    renderPage();
+    await screen.findByRole('button', { name: /^Manager/ });
+    await user.click(screen.getByRole('tab', { name: /User Assignment/ }));
+    await user.click(await screen.findByRole('checkbox', { name: 'Sourabh' }));
+    await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+    expect(
+      await within(screen.getByLabelText('Notifications')).findByRole('alert'),
+    ).toHaveTextContent('Assignment denied');
+    expect(screen.getByRole('checkbox', { name: 'Sourabh' })).toBeChecked();
+    expect(screen.getByRole('button', { name: 'Save Changes' })).toBeEnabled();
+  });
+
+  it('prevents duplicate saves and reports refresh failure after a confirmed update', async () => {
+    const user = userEvent.setup();
+    const get = vi.spyOn(apiClient, 'get').mockResolvedValueOnce({ data: records });
+    get.mockRejectedValue(new Error('Roles unavailable'));
+    let resolveSave;
+    const patch = vi.spyOn(apiClient, 'patch').mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveSave = resolve;
+        }),
+    );
+    renderPage();
+    await screen.findByRole('button', { name: /^Manager/ });
+    await user.click(screen.getByRole('tab', { name: 'Permissions' }));
+    await user.click(screen.getByRole('radio', { name: /Owner/ }));
+    await user.dblClick(screen.getByRole('button', { name: 'Save Changes' }));
+    expect(patch).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('button', { name: 'Save Changes' })).toBeDisabled();
+    resolveSave({ data: { Message: 'Role permission updated successfully.', Icon: 'success' } });
+    expect(
+      await screen.findByText('The role list could not be refreshed. Retry loading roles.'),
+    ).toBeVisible();
+    await waitFor(() => expect(screen.getByRole('radio', { name: /Owner/ })).toBeChecked());
+    expect(screen.getByRole('button', { name: 'Save Changes' })).toBeDisabled();
+  });
+
+  it('keeps permission drafts with their roles and discards them independently', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(apiClient, 'get').mockResolvedValue({ data: records });
+    const patch = vi.spyOn(apiClient, 'patch');
+    renderPage();
+    await screen.findByRole('button', { name: /^Manager/ });
+    await user.click(screen.getByRole('tab', { name: 'Permissions' }));
+    await user.click(screen.getByRole('radio', { name: /Owner/ }));
+    await user.click(screen.getByRole('button', { name: /^Auditor/ }));
+    expect(screen.getByRole('radio', { name: /Owner/ })).toBeChecked();
+    expect(screen.getByRole('button', { name: 'Save Changes' })).toBeDisabled();
+    await user.click(screen.getByRole('radio', { name: /Read and Write/ }));
+    await user.click(screen.getByRole('button', { name: 'Discard' }));
+    expect(screen.getByRole('radio', { name: /Owner/ })).toBeChecked();
+    await user.click(screen.getByRole('button', { name: /^Manager/ }));
+    expect(screen.getByRole('radio', { name: /Owner/ })).toBeChecked();
+    expect(screen.getByText('Unsaved changes')).toBeVisible();
+    expect(patch).not.toHaveBeenCalled();
+  });
+
+  it('keeps a pending save scoped to its original account and role', async () => {
+    const user = userEvent.setup();
+    useTenantStore.setState({ tenantId: 'original' });
+    vi.spyOn(apiClient, 'get').mockImplementation(() =>
+      Promise.resolve({
+        data:
+          useTenantStore.getState().tenantId === 'other'
+            ? [{ ...records[0], RDHR0000LIVName: 'Other tenant role' }]
+            : records,
+      }),
+    );
+    let resolveSave;
+    const patch = vi.spyOn(apiClient, 'patch').mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveSave = resolve;
+        }),
+    );
+    renderPage();
+    await screen.findByRole('button', { name: /^Manager/ });
+    await user.click(screen.getByRole('tab', { name: 'Permissions' }));
+    await user.click(screen.getByRole('radio', { name: /Owner/ }));
+    await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+    act(() => useTenantStore.setState({ tenantId: 'other' }));
+    await screen.findByRole('button', { name: /^Other tenant role/ });
+    await act(async () => {
+      resolveSave({ data: { Message: 'Role permission updated successfully.', Icon: 'success' } });
+    });
+    expect(
+      await screen.findByText('Refresh roles in the original account or organization.'),
+    ).toBeVisible();
+    expect(screen.getByRole('radio', { name: /Read and Write/ })).toBeChecked();
+    expect(patch).toHaveBeenCalledExactlyOnceWith(
+      '/authorization/UserAssigment/UpdatePermissions/1',
+      { RoleID: 1, Permission: true },
+      { withCredentials: false },
+    );
+  });
+
   it('loads all server roles, counts and statuses and supports filtering', async () => {
     const user = userEvent.setup();
     const get = vi.spyOn(apiClient, 'get').mockResolvedValue({ data: records });
@@ -241,7 +473,7 @@ describe('role API integration', () => {
     renderPage();
     await user.click(await screen.findByRole('button', { name: /^Auditor/ }));
     await user.click(screen.getByRole('tab', { name: 'Permissions' }));
-    await user.click(screen.getByRole('radio', { name: /Owner/ }));
+    await user.click(screen.getByRole('radio', { name: /Read and Write/ }));
     await user.click(screen.getByRole('button', { name: 'Edit Role' }));
     const dialog = within(screen.getByRole('dialog', { name: 'Edit Role' }));
     const name = dialog.getByRole('textbox', { name: /Role name/ });
@@ -254,7 +486,7 @@ describe('role API integration', () => {
     await user.click(dialog.getByRole('button', { name: 'Update role' }));
     expect(await screen.findByRole('button', { name: /^Senior Auditor/ })).toBeVisible();
     expect(screen.getByText('Unsaved changes')).toBeVisible();
-    expect(screen.getByRole('radio', { name: /Owner/ })).toBeChecked();
+    expect(screen.getByRole('radio', { name: /Read and Write/ })).toBeChecked();
     expect(patch).toHaveBeenCalledExactlyOnceWith(
       '/authorization/Role/UpdateRole/2',
       {

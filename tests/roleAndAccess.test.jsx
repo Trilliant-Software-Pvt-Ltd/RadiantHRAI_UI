@@ -15,7 +15,11 @@ vi.mock('@/admin/feature/authorization/hooks/useRoles', async () => {
   const { previewRoles } = await import('@/admin/feature/authorization/data/roleAccessPreviewData');
   return {
     useRoleList: () => ({
-      data: previewRoles.map((role) => ({ ...role, employeeCount: role.employees?.length ?? 0 })),
+      data: previewRoles.map((role) => ({
+        ...role,
+        permissionEnabled: false,
+        employeeCount: role.employees?.length ?? 0,
+      })),
       isLoading: false,
       isError: false,
       refetch: vi.fn(),
@@ -23,6 +27,10 @@ vi.mock('@/admin/feature/authorization/hooks/useRoles', async () => {
     useCreateRole: () => ({ isPending: false, error: null, reset: vi.fn() }),
     useUpdateRole: () => ({ isPending: false, error: null, reset: vi.fn() }),
     useDeleteRole: () => ({ isPending: false, error: null, reset: vi.fn() }),
+    useUpdateRolePermission: () => ({ isPending: false }),
+    useRoleUsers: () => ({ data: undefined, isFetching: false, isError: false }),
+    useAssignRoleEmployees: () => ({}),
+    useRefreshRoleUsers: () => vi.fn(),
   };
 });
 
@@ -147,18 +155,13 @@ describe('role and access preview', () => {
     expect(screen.queryByRole('button', { name: /^HR Manager/ })).not.toBeInTheDocument();
   });
 
-  it('updates preview permission and employee assignments independently', async () => {
+  it('keeps a preview permission choice across tabs', async () => {
     const user = userEvent.setup();
     renderPreview();
     await user.click(screen.getByRole('tab', { name: 'Permissions' }));
     await user.click(screen.getByRole('radio', { name: /Owner/ }));
     expect(screen.getByRole('radio', { name: /Read and Write/ })).not.toBeChecked();
     await user.click(screen.getByRole('tab', { name: /User Assignment/ }));
-    await user.type(screen.getByRole('searchbox', { name: 'Search sample employees' }), 'Taylor');
-    await user.click(screen.getByRole('button', { name: 'Select all' }));
-    expect(screen.getByRole('checkbox', { name: 'Taylor Reed' })).toBeChecked();
-    expect(screen.getByText('1 sample employees selected.')).toBeVisible();
-    await user.click(screen.getByRole('button', { name: 'Save Changes' }));
     await user.click(screen.getByRole('tab', { name: 'Permissions' }));
     expect(screen.getByRole('radio', { name: /Owner/ })).toBeChecked();
   });

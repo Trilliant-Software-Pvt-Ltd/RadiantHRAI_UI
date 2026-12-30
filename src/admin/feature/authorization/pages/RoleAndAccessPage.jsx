@@ -11,9 +11,9 @@ import trashIcon from '@iconify-icons/lucide/trash-2';
 import plusIcon from '@iconify-icons/lucide/plus';
 import { AuthorizationPageHeader } from '@/admin/feature/authorization/components/AuthorizationPageHeader';
 import { ModuleAccess } from '@/admin/feature/authorization/components/ModuleAccess';
+import { UserAssignment } from '@/admin/feature/authorization/components/UserAssignment';
 import { Drawer } from '@/shared/components/dialogs/Drawer';
 import { ConfirmationDialog } from '@/shared/components/dialogs/ConfirmationDialog';
-import { Checkbox } from '@/shared/components/forms/Checkbox';
 import { SearchInput } from '@/shared/components/forms/SearchInput';
 import { Select } from '@/shared/components/forms/Select';
 import { TextInput } from '@/shared/components/forms/TextInput';
@@ -22,13 +22,18 @@ import { Button } from '@/shared/components/ui/Button';
 import { StatusChip } from '@/shared/components/ui/StatusChip';
 import { Tabs } from '@/shared/components/ui/Tabs';
 import { useToast } from '@/shared/components/feedback/ToastContext';
-import { previewEmployees } from '@/admin/feature/authorization/data/roleAccessPreviewData';
 import {
+  useAssignRoleEmployees,
   useCreateRole,
   useDeleteRole,
+  useRefreshRoleUsers,
   useRoleList,
+  useRoleUsers,
   useUpdateRole,
+  useUpdateRolePermission,
 } from '@/admin/feature/authorization/hooks/useRoles';
+import { useAuthStore } from '@/core/auth/authStore';
+import { useTenantStore } from '@/core/tenant/tenantStore';
 import { tenantQueryKey } from '@/core/tenant/queryKeys';
 import '@/admin/feature/authorization/components/role-access.css';
 
@@ -86,19 +91,19 @@ function RoleEditor({ role, onCancel, onSave, saving, saveError }) {
   );
 }
 
-function Permissions({ role, onChange }) {
+function Permissions({ permission, onChange, disabled }) {
   const groupName = useId();
   return (
     <fieldset className="role-access__permissions">
       <legend>Role Permissions</legend>
-      <p>Select one sample access level for this role.</p>
+      <p>Select an access level for this role.</p>
       {[
         ['read-write', 'Read and Write', 'View and modify records within permitted modules.'],
         ['owner', 'Owner', 'Ownership-level access over assigned records.'],
       ].map(([value, label, description]) => (
         <label
           key={value}
-          className={`role-access__permission-option${role.permission === value ? ' is-selected' : ''}`}
+          className={`role-access__permission-option${permission === (value === 'owner') ? ' is-selected' : ''}`}
         >
           <span className="role-access__icon">
             <Icon icon={shieldIcon} aria-hidden="true" />
@@ -111,8 +116,9 @@ function Permissions({ role, onChange }) {
             type="radio"
             name={groupName}
             value={value}
-            checked={role.permission === value}
-            onChange={() => onChange({ ...role, permission: value })}
+            checked={permission === (value === 'owner')}
+            disabled={disabled}
+            onChange={() => onChange(value === 'owner')}
           />
         </label>
       ))}
@@ -120,99 +126,27 @@ function Permissions({ role, onChange }) {
   );
 }
 
-function UserAssignment({ role, onChange }) {
-  const [query, setQuery] = useState('');
-  const employees = role.employees ?? [];
-  const filtered = previewEmployees.filter((employee) =>
-    `${employee.name} ${employee.role}`.toLowerCase().includes(query.trim().toLowerCase()),
-  );
-  const allSelected = filtered.length > 0 && filtered.every((item) => employees.includes(item.id));
-
-  return (
-    <section className="role-access__assignment" aria-label="Assign employees">
-      <h3>Assign Employees</h3>
-      <p>Select sample employees to assign to {role.name}.</p>
-      <div className="role-access__assignment-search">
-        <SearchInput
-          label="Search sample employees"
-          placeholder="Search employees by name or role..."
-          icon={<Icon icon={searchIcon} />}
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-        />
-        <Button
-          variant="secondary"
-          size="small"
-          disabled={!filtered.length}
-          onClick={() =>
-            onChange({
-              ...role,
-              employees: allSelected
-                ? employees.filter((id) => !filtered.some((item) => item.id === id))
-                : [...new Set([...employees, ...filtered.map((item) => item.id)])],
-            })
-          }
-        >
-          {allSelected ? 'Deselect all' : 'Select all'}
-        </Button>
-      </div>
-      <div className="role-access__table-wrap">
-        <table className="role-access__table">
-          <thead>
-            <tr>
-              <th scope="col">Employee</th>
-              <th scope="col">Sample current role</th>
-              <th scope="col">Assignment</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filtered.map((employee) => {
-              const assigned = employees.includes(employee.id);
-              return (
-                <tr key={employee.id}>
-                  <td>
-                    <Checkbox
-                      label={employee.name}
-                      checked={assigned}
-                      onChange={(event) =>
-                        onChange({
-                          ...role,
-                          employees: event.target.checked
-                            ? [...employees, employee.id]
-                            : employees.filter((id) => id !== employee.id),
-                        })
-                      }
-                    />
-                  </td>
-                  <td>{employee.role}</td>
-                  <td>
-                    <StatusChip variant={assigned ? 'success' : 'neutral'}>
-                      {assigned ? 'Assigned' : 'Not assigned'}
-                    </StatusChip>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-        {!filtered.length ? <p>No sample employees found.</p> : null}
-      </div>
-      <p className="role-access__info">{employees.length} sample employees selected.</p>
-    </section>
-  );
-}
-
 export default function RoleAndAccessPage() {
   const { showToast } = useToast();
+  useAuthStore((state) => state.sessionGeneration);
+  useAuthStore((state) => state.user);
+  useTenantStore((state) => state.tenantId);
   const roleList = useRoleList();
   const create = useCreateRole();
   const update = useUpdateRole();
   const remove = useDeleteRole();
+  const permissionUpdate = useUpdateRolePermission();
   const creating = useRef(false);
   const updating = useRef(false);
   const removing = useRef(false);
-  const [previewOverrides, setPreviewOverrides] = useState({});
-  const [drafts, setDrafts] = useState({});
+  const savingPermission = useRef(false);
+  const [permissionBusy, setPermissionBusy] = useState(false);
+  const [permissionDrafts, setPermissionDrafts] = useState({});
+  const assignment = useAssignRoleEmployees();
+  const refreshRoleUsers = useRefreshRoleUsers();
+  const savingAssignment = useRef(false);
+  const [assignmentBusy, setAssignmentBusy] = useState(false);
+  const [assignmentDrafts, setAssignmentDrafts] = useState({});
   const [selectedId, setSelectedId] = useState(null);
   const [tab, setTab] = useState('modules');
   const [search, setSearch] = useState('');
@@ -224,22 +158,21 @@ export default function RoleAndAccessPage() {
   const [deleteError, setDeleteError] = useState('');
   const roleScope = () => JSON.stringify(tenantQueryKey('roles'));
   const roleKey = (id) => JSON.stringify(tenantQueryKey('roles', [id]));
-  const roles = (roleList.data ?? []).map((item) => ({
-    ...item,
-    ...previewOverrides[roleKey(item.id)],
-  }));
-  const savedRole = roles.find((item) => item.id === selectedId) ?? roles[0];
-  const currentId = savedRole?.id;
+  const roles = roleList.data ?? [];
+  const role = roles.find((item) => item.id === selectedId) ?? roles[0];
+  const currentId = role?.id;
   const currentKey = roleKey(currentId);
-  const draft = drafts[currentKey];
-  const role =
-    savedRole && draft
-      ? {
-          ...savedRole,
-          permission: draft.permission,
-          employees: draft.employees,
-        }
-      : savedRole;
+  const roleUsers = useRoleUsers(currentId, tab === 'users');
+  const employees = roleUsers.data ?? [];
+  const assignmentDraft = assignmentDrafts[currentKey] ?? {};
+  const selectedEmployeeIds = new Set(
+    employees.filter((item) => assignmentDraft[item.id] ?? item.assigned).map((item) => item.id),
+  );
+  const assignmentDirty = employees.some(
+    (item) => selectedEmployeeIds.has(item.id) !== item.assigned,
+  );
+  const assignmentBlocked =
+    assignmentBusy || roleUsers.isError || roleUsers.isFetching || roleList.isError;
   const filteredRoles = roles.filter(
     (item) =>
       `${item.name} ${item.description}`.toLowerCase().includes(search.trim().toLowerCase()) &&
@@ -248,33 +181,131 @@ export default function RoleAndAccessPage() {
   const tabs = [
     { id: 'modules', label: 'Module Access' },
     { id: 'permissions', label: 'Permissions' },
-    { id: 'users', label: `User Assignment (${role?.employees?.length ?? 0})` },
+    {
+      id: 'users',
+      label: `User Assignment (${roleUsers.data ? selectedEmployeeIds.size : (role?.employeeCount ?? 0)})`,
+    },
   ];
 
-  const updateDraft = (next) => {
-    setDrafts((current) => ({ ...current, [roleKey(next.id)]: next }));
+  const selectEmployees = (ids, checked) => {
+    setAssignmentDrafts((current) => {
+      const next = { ...current[currentKey] };
+      ids.forEach((id) => {
+        if (employees.find((item) => item.id === id)?.assigned === checked) delete next[id];
+        else next[id] = checked;
+      });
+      return { ...current, [currentKey]: next };
+    });
   };
-
-  const saveDraft = () => {
-    if (!role) return;
-    setPreviewOverrides((current) => ({
-      ...current,
-      [currentKey]: {
-        ...current[currentKey],
-        permission: role.permission,
-        employees: role.employees,
-      },
-    }));
-    setDrafts((current) => {
+  const discardAssignment = (key) => {
+    setAssignmentDrafts((current) => {
       const next = { ...current };
-      delete next[currentKey];
+      delete next[key];
       return next;
     });
-    showToast({
-      type: 'information',
-      title: 'Preview changes saved',
-      description: 'Changes are temporary. Actual access has not changed.',
+  };
+
+  const saveAssignment = async () => {
+    if (!role || !assignmentDirty || assignmentBlocked || savingAssignment.current) return;
+    savingAssignment.current = true;
+    setAssignmentBusy(true);
+    const scope = roleScope();
+    const key = currentKey;
+    const queryKey = tenantQueryKey('role-users', [role.id]);
+    let message;
+    try {
+      message = await assignment.mutateAsync({
+        roleId: role.id,
+        employeeIds: [...selectedEmployeeIds],
+        queryKey,
+      });
+    } catch (error) {
+      showToast({ type: 'error', title: error.message });
+      savingAssignment.current = false;
+      setAssignmentBusy(false);
+      return;
+    }
+    discardAssignment(key);
+    if (scope !== roleScope()) {
+      showToast({
+        type: 'information',
+        title: message,
+        description: 'Refresh roles in the original account or organization.',
+      });
+    } else {
+      const [users, refreshed] = await Promise.allSettled([
+        refreshRoleUsers(queryKey),
+        roleList.refetch(),
+      ]);
+      showToast(
+        users.status === 'rejected' || refreshed.value?.isError
+          ? {
+              type: 'error',
+              title: message,
+              description: 'The latest assignments could not be loaded. Reload the page.',
+            }
+          : { type: 'success', title: message },
+      );
+    }
+    savingAssignment.current = false;
+    setAssignmentBusy(false);
+  };
+  const permission = permissionDrafts[currentKey] ?? role?.permissionEnabled;
+  const permissionDirty = Object.hasOwn(permissionDrafts, currentKey);
+  const changePermission = (value) => {
+    setPermissionDrafts((current) => {
+      const next = { ...current };
+      if (value === role.permissionEnabled) delete next[currentKey];
+      else next[currentKey] = value;
+      return next;
     });
+  };
+
+  const savePermission = async () => {
+    if (!role || !permissionDirty || savingPermission.current || roleList.isError) return;
+    savingPermission.current = true;
+    setPermissionBusy(true);
+    const scope = roleScope();
+    const key = currentKey;
+    const queryKey = tenantQueryKey('roles');
+    let message;
+    try {
+      message = await permissionUpdate.mutateAsync({
+        roleId: role.id,
+        permission,
+        queryKey,
+      });
+    } catch (error) {
+      showToast({ type: 'error', title: error.message });
+      savingPermission.current = false;
+      setPermissionBusy(false);
+      return;
+    }
+    setPermissionDrafts((current) => {
+      const next = { ...current };
+      delete next[key];
+      return next;
+    });
+    if (scope !== roleScope()) {
+      showToast({
+        type: 'information',
+        title: message,
+        description: 'Refresh roles in the original account or organization.',
+      });
+    } else {
+      const refreshed = await roleList.refetch();
+      showToast(
+        refreshed.isError
+          ? {
+              type: 'error',
+              title: message,
+              description: 'The role list could not be refreshed. Retry loading roles.',
+            }
+          : { type: 'success', title: message },
+      );
+    }
+    savingPermission.current = false;
+    setPermissionBusy(false);
   };
 
   const saveRole = async (values) => {
@@ -355,12 +386,8 @@ export default function RoleAndAccessPage() {
       removing.current = false;
       return;
     }
-    setDrafts((current) => {
-      const next = { ...current };
-      delete next[deleting.key];
-      return next;
-    });
-    setPreviewOverrides((current) => {
+    discardAssignment(deleting.key);
+    setPermissionDrafts((current) => {
       const next = { ...current };
       delete next[deleting.key];
       return next;
@@ -493,11 +520,13 @@ export default function RoleAndAccessPage() {
                     variant="secondary"
                     size="small"
                     icon={<Icon icon={pencilIcon} />}
-                    disabled={roleList.isError || roleList.isFetching}
+                    disabled={
+                      roleList.isError || roleList.isFetching || permissionBusy || assignmentBusy
+                    }
                     onClick={() => {
                       update.reset();
                       setFormError('');
-                      setEditingTarget({ role: savedRole, scope: roleScope() });
+                      setEditingTarget({ role, scope: roleScope() });
                       setEditor('edit');
                     }}
                   >
@@ -507,15 +536,17 @@ export default function RoleAndAccessPage() {
                     variant="danger"
                     size="small"
                     icon={<Icon icon={trashIcon} />}
-                    disabled={roleList.isError || roleList.isFetching}
+                    disabled={
+                      roleList.isError || roleList.isFetching || permissionBusy || assignmentBusy
+                    }
                     onClick={() => {
                       remove.reset();
                       setDeleteError('');
                       setDeleting({
-                        id: savedRole.id,
-                        name: savedRole.name,
+                        id: role.id,
+                        name: role.name,
                         scope: roleScope(),
-                        key: roleKey(savedRole.id),
+                        key: roleKey(role.id),
                       });
                     }}
                   >
@@ -543,43 +574,80 @@ export default function RoleAndAccessPage() {
                   </StatusChip>
                 </div>
               </div>
-              {tab !== 'modules' ? (
-                <p className="role-access__info">
-                  Permission and user assignment settings are a local preview.
-                </p>
-              ) : null}
               <Tabs tabs={tabs} value={tab} onChange={setTab} label="Role configuration" />
               <div className="role-access__tab-content">
                 <div hidden={tab !== 'modules'}>
                   <ModuleAccess roleId={role.id} active={tab === 'modules'} />
                 </div>
                 {tab === 'permissions' ? (
-                  <Permissions role={role} onChange={updateDraft} />
+                  <Permissions
+                    permission={permission}
+                    onChange={changePermission}
+                    disabled={permissionBusy || roleList.isError || roleList.isFetching}
+                  />
                 ) : tab === 'users' ? (
-                  <UserAssignment role={role} onChange={updateDraft} />
+                  <UserAssignment
+                    roleName={role.name}
+                    employees={employees}
+                    selectedIds={selectedEmployeeIds}
+                    loading={roleUsers.isLoading}
+                    error={roleUsers.error}
+                    disabled={assignmentBlocked}
+                    onRetry={() => roleUsers.refetch()}
+                    onSelect={selectEmployees}
+                  />
                 ) : null}
               </div>
-              {tab !== 'modules' ? (
+              {tab === 'permissions' ? (
                 <footer className="role-access__footer">
-                  <span>{drafts[currentKey] ? 'Unsaved changes' : 'Changes are temporary'}</span>
+                  <span>{permissionDirty ? 'Unsaved changes' : 'Permissions are up to date'}</span>
                   <div>
-                    {drafts[currentKey] ? (
+                    {permissionDirty ? (
                       <Button
                         variant="secondary"
                         size="small"
+                        disabled={permissionBusy}
+                        onClick={() => changePermission(role.permissionEnabled)}
+                      >
+                        Discard
+                      </Button>
+                    ) : null}
+                    <Button
+                      size="small"
+                      disabled={
+                        !permissionDirty ||
+                        permissionBusy ||
+                        roleList.isError ||
+                        roleList.isFetching
+                      }
+                      onClick={savePermission}
+                    >
+                      Save Changes
+                    </Button>
+                  </div>
+                </footer>
+              ) : tab === 'users' ? (
+                <footer className="role-access__footer">
+                  <span>{assignmentDirty ? 'Unsaved changes' : 'Assignments are up to date'}</span>
+                  <div>
+                    {assignmentDirty ? (
+                      <Button
+                        variant="secondary"
+                        size="small"
+                        disabled={assignmentBusy}
                         onClick={() => {
-                          setDrafts((current) => {
-                            const next = { ...current };
-                            delete next[currentKey];
-                            return next;
-                          });
+                          discardAssignment(currentKey);
                           showToast({ type: 'information', title: 'Unsaved changes discarded' });
                         }}
                       >
                         Discard
                       </Button>
                     ) : null}
-                    <Button size="small" disabled={!drafts[currentKey]} onClick={saveDraft}>
+                    <Button
+                      size="small"
+                      disabled={!assignmentDirty || assignmentBlocked}
+                      onClick={saveAssignment}
+                    >
                       Save Changes
                     </Button>
                   </div>
