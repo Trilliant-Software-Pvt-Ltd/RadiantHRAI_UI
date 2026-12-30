@@ -3,12 +3,11 @@ import { Controller, useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Icon } from '@iconify/react';
-import mapPin from '@iconify-icons/lucide/map-pin';
 import send from '@iconify-icons/lucide/send';
 import { Select } from '@/shared/components/forms/Select';
 import { TextInput } from '@/shared/components/forms/TextInput';
 import { Button } from '@/shared/components/ui/Button';
-import mapPlaceholder from '@/admin/feature/attendance/site-map-placeholder.svg';
+import { AttendanceLocationMap } from '@/admin/feature/attendance/components/AttendanceLocationMap';
 
 const coordinate = (label, min, max) =>
   z
@@ -66,13 +65,50 @@ export function AttendanceAddSite({
     },
   });
   const organization = useWatch({ control, name: 'organization' });
+  const latitude = useWatch({ control, name: 'latitude' });
+  const longitude = useWatch({ control, name: 'longitude' });
   const selectedOrg = organizations.find((item) => item.name === organization);
+  const hasPin =
+    !!latitude?.trim() &&
+    !!longitude?.trim() &&
+    Number.isFinite(Number(latitude)) &&
+    Number.isFinite(Number(longitude)) &&
+    Number(latitude) >= -90 &&
+    Number(latitude) <= 90 &&
+    Number(longitude) >= -180 &&
+    Number(longitude) <= 180;
 
   useEffect(() => {
     headingRef.current?.focus();
   }, []);
 
-  const unavailable = () => setNotice('Map and address lookup are not available in this preview.');
+  const selectLocation = (lat, lng) => {
+    setValue('latitude', lat.toFixed(6), { shouldDirty: true, shouldValidate: true });
+    setValue('longitude', lng.toFixed(6), { shouldDirty: true, shouldValidate: true });
+    setNotice('');
+  };
+
+  const useMyLocation = () => {
+    setNotice('');
+    if (!navigator.geolocation) {
+      setNotice('Location is not supported by this browser.');
+      return;
+    }
+
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => selectLocation(coords.latitude, coords.longitude),
+      (error) => {
+        if (error.code === error.PERMISSION_DENIED) {
+          setNotice('Location permission was denied.');
+        } else if (error.code === error.POSITION_UNAVAILABLE) {
+          setNotice('Your current location is unavailable.');
+        } else {
+          setNotice('Getting your location timed out.');
+        }
+      },
+      { enableHighAccuracy: true, timeout: 10000 },
+    );
+  };
 
   return (
     <section className="attendance-site-page" aria-labelledby="attendance-add-site-title">
@@ -164,7 +200,7 @@ export function AttendanceAddSite({
               type="search"
               required
               placeholder="Search a place, street or PIN code"
-              hint="Address lookup is not available in this preview."
+              hint="Address search is not connected; select the location on the map."
               error={errors.address?.message}
             />
             <div className="attendance-site-form__row">
@@ -212,41 +248,27 @@ export function AttendanceAddSite({
           <header className="attendance-site-card__header attendance-site-card__header--map">
             <div>
               <h2 id="attendance-site-map-title">Location on map</h2>
-              <p>Map selection is not available in this preview.</p>
+              <p>Click the map to place the site pin.</p>
             </div>
-            <span className="attendance-site-map__badge">No pin yet</span>
+            <span className="attendance-site-map__badge" aria-live="polite">
+              {hasPin ? 'Pin selected' : 'No pin yet'}
+            </span>
           </header>
           <div className="attendance-site-map">
-            <img className="attendance-site-map__image" src={mapPlaceholder} alt="" />
-            <div className="attendance-site-map__types" aria-label="Map display">
-              <button type="button" className="is-current" onClick={unavailable}>
-                Map
-              </button>
-              <button type="button" onClick={unavailable}>
-                Satellite
-              </button>
-            </div>
+            <AttendanceLocationMap
+              latitude={latitude}
+              longitude={longitude}
+              onSelect={selectLocation}
+            />
             <Button
               className="attendance-site-map__location"
               size="small"
               variant="secondary"
               icon={<Icon icon={send} />}
-              onClick={unavailable}
+              onClick={useMyLocation}
             >
               Use my location
             </Button>
-            <div className="attendance-site-map__message">
-              <Icon icon={mapPin} aria-hidden="true" />
-              Map preview only. Enter coordinates in the form.
-            </div>
-            <div className="attendance-site-map__zoom">
-              <button type="button" aria-label="Zoom in" onClick={unavailable}>
-                +
-              </button>
-              <button type="button" aria-label="Zoom out" onClick={unavailable}>
-                −
-              </button>
-            </div>
           </div>
         </section>
       </div>
