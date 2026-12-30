@@ -621,13 +621,13 @@ const handleDelete = async () => {
   <Button
     variant="text"
     size="small"
-    className="core-catalog-table-edit"
+    className="core-catalog-table-edit core-state-delete"
     aria-label={`Delete ${state.name}`}
     title={`Delete ${state.name}`}
     onClick={() => setDeleteTarget({ type: 'state', item: state })}
     disabled={isDeletingState}
   >
-    <Icon icon={trash2} aria-hidden="true" />
+    <Icon icon={trash2} width={18} height={18} aria-hidden="true" />
   </Button>
 </div>
       ),
@@ -712,13 +712,14 @@ const handleDelete = async () => {
           type="button"
           variant="danger"
           size="small"
-          icon={<Icon icon={trash2} aria-hidden="true" />}
+          aria-label="Delete country"
+          title="Delete country"
           disabled={!selectedCountry || isCountryDetailsLoading || isDeletingCountry}
           onClick={() =>
             setDeleteTarget({ type: 'country', item: selectedCountry })
           }
         >
-          Delete country
+          <Icon icon={trash2} width={18} height={18} aria-hidden="true" />
         </Button>
       </div>
     </header>

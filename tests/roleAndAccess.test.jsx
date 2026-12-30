@@ -279,6 +279,7 @@ describe('role and access preview', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
     await user.type(screen.getByRole('searchbox', { name: 'Search roles' }), 'Basic');
     expect(screen.getByRole('button', { name: /^Basic/ })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Delete Role' })).toHaveTextContent('');
     await user.click(screen.getByRole('button', { name: 'Delete Role' }));
     dialog = screen.getByRole('dialog', { name: 'Delete role?' });
     expect(dialog).toHaveTextContent('Are you sure you want to delete Basic?');

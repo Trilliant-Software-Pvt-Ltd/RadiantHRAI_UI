@@ -2875,6 +2875,10 @@
   width: 14px;
   height: 14px;
 }
+.core-catalog-table-edit.core-state-delete svg {
+  width: 18px;
+  height: 18px;
+}
 .core-inline-toggle {
   display: inline-flex;
   justify-content: center;

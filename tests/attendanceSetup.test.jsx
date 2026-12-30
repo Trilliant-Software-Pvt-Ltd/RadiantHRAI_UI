@@ -89,8 +89,17 @@ describe('attendance setup overview', () => {
     );
 
     fireEvent.click(screen.getByRole('button', { name: 'Start with punch methods' }));
+    const formView = screen.getByRole('button', { name: 'Form view' });
+    const listView = screen.getByRole('button', { name: 'List view' });
+    expect(formView).toHaveTextContent('');
+    expect(listView).toHaveTextContent('');
+    expect(screen.getAllByRole('button', { name: 'Cancel' })).toHaveLength(2);
+    expect(screen.getByRole('button', { name: 'Save draft' })).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: 'List view' }));
 
+    expect(screen.queryByRole('button', { name: 'Cancel' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Save draft' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Save and/ })).not.toBeInTheDocument();
     const methodsTable = screen.getByRole('table', { name: 'Punch methods and devices' });
     expect(within(methodsTable).getByRole('columnheader', { name: 'Verification' })).toBeVisible();
     expect(within(methodsTable).getByText('Main gate biometric')).toBeVisible();
@@ -109,6 +118,8 @@ describe('attendance setup overview', () => {
     expect(within(sitesTable).getAllByText('—')).toHaveLength(6);
 
     fireEvent.click(screen.getByRole('button', { name: 'Form view' }));
+    expect(screen.getByRole('button', { name: 'Save draft' })).toBeVisible();
+    expect(screen.getAllByRole('button', { name: 'Cancel' })).toHaveLength(2);
     expect(screen.getByRole('heading', { name: 'Capture methods' })).toBeVisible();
     expect(screen.getByRole('switch', { name: 'Biometric device' })).toBeChecked();
   });

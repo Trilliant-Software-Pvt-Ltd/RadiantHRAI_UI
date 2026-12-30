@@ -535,7 +535,8 @@ export default function RoleAndAccessPage() {
                   <Button
                     variant="danger"
                     size="small"
-                    icon={<Icon icon={trashIcon} />}
+                    aria-label="Delete Role"
+                    title="Delete Role"
                     disabled={
                       roleList.isError || roleList.isFetching || permissionBusy || assignmentBusy
                     }
@@ -550,7 +551,7 @@ export default function RoleAndAccessPage() {
                       });
                     }}
                   >
-                    Delete Role
+                    <Icon icon={trashIcon} width={16} height={16} aria-hidden="true" />
                   </Button>
                 </div>
               </header>
