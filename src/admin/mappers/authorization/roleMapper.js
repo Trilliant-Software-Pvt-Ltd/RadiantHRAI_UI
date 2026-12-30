@@ -44,3 +44,36 @@ export function mapUpdateRoleRequest({ roleId, values, audit }) {
     Dto: mapCreateRoleRequest({ values, audit }),
   };
 }
+
+export function mapRoleUsers(data) {
+  if (!Array.isArray(data)) throw new Error('Invalid employee list response.');
+  const ids = new Set();
+  return data.map((record) => {
+    if (
+      !Number.isSafeInteger(record?.EmployeeId) ||
+      record.EmployeeId <= 0 ||
+      ids.has(record.EmployeeId) ||
+      typeof record.EmployeeName !== 'string' ||
+      !record.EmployeeName.trim() ||
+      ![0, 1].includes(record.IsAssigned)
+    ) {
+      throw new Error('Invalid employee list response.');
+    }
+    ids.add(record.EmployeeId);
+    return {
+      id: record.EmployeeId,
+      name: record.EmployeeName,
+      roleName: typeof record.RoleName === 'string' ? record.RoleName : '',
+      assigned: record.IsAssigned === 1,
+    };
+  });
+}
+
+export function mapAssignEmployeesRequest({ roleId, employeeIds }) {
+  return { RoleID: roleId, EmployeeIDs: employeeIds };
+}
+
+export function mapRolePermissionRequest({ roleId, permission }) {
+  if (typeof permission !== 'boolean') throw new Error('Select a valid role permission.');
+  return { RoleID: roleId, Permission: permission };
+}

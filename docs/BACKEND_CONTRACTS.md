@@ -99,8 +99,20 @@ The user confirmed `PATCH /api/authorization/Role/UpdateRole/{RoleID}` with nume
 The user confirmed `PATCH /api/authorization/Role/DeleteRole/{RoleID}` with no body. The supplied
 update success response is `{ "Message": "Record created successfully", "Icon": "success" }`;
 delete returns `{ "Message": "Record deleted successfully", "Icon": "success" }`. The list is
-refreshed after confirmed create, update, and delete operations. Permissions and assignments
-remain local previews; those controls do not change actual access.
+refreshed after confirmed create, update, and delete operations.
+
+The user supplied `GET /api/authorization/UserAssigment/GetUsers/{RoleID}`, returning
+`EmployeeId`, `EmployeeName`, `RoleName`, and `IsAssigned` (0 or 1) per employee. The user confirmed
+`PATCH /api/authorization/UserAssigment/AssignEmployees/{RoleID}` with
+`{ "RoleID": 1, "EmployeeIDs": [1, 2] }`, sending every checked employee ID; an empty array is
+allowed. Success is `{ "Message": "...", "Icon": "success" }`; the message is shown in a toast and
+the employee and role lists are refreshed.
+
+The user confirmed `PATCH /api/authorization/UserAssigment/UpdatePermissions/{RoleID}` with
+`{ "RoleID": 1, "Permission": true }`. Owner maps to true and Read and Write maps to false; the
+selected role's `RDHR0000LIVPermission` supplies the initial selection. The supplied success
+response is `{ "Message": "Role permission updated successfully.", "Icon": "success" }`; its
+message is shown in a toast and the role list is refreshed.
 
 ## Role module access
 
