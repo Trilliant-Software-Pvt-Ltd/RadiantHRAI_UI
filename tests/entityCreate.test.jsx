@@ -21,6 +21,11 @@ vi.mock('@/admin/feature/common/hooks/useDropdown', async (importOriginal) => ({
   useDropdown: () => ({ data: [], isLoading: false, isError: false }),
 }));
 
+vi.mock('@/admin/feature/core-settings/hooks/useNavigationMenu', async (importOriginal) => ({
+  ...(await importOriginal()),
+  useNavigationMenu: (await import('./navigationMenuMock')).useStaticNavigationMenu,
+}));
+
 const sessionUser = { employeeId: 77, name: 'Current User', sourceId: 'WEB' };
 
 beforeEach(() => {

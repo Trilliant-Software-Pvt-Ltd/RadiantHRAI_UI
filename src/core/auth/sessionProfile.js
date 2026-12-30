@@ -8,9 +8,27 @@ function readSessionProfile() {
   };
 }
 
+function readStoredNavigation(employeeId) {
+  try {
+    const stored = JSON.parse(window.sessionStorage.getItem('Navigation'));
+    return stored?.employeeId === employeeId ? stored : null;
+  } catch {
+    return null;
+  }
+}
+
+// The restored session may omit the role and menus returned at sign-in.
+export function getSessionNavigation(user) {
+  const stored = readStoredNavigation(user?.employeeId);
+  return {
+    roleId: user?.roleId ?? stored?.roleId ?? null,
+    menus: user?.menus ?? stored?.menus ?? [],
+  };
+}
+
 export function clearSessionProfile() {
   try {
-    for (const key of ['EmployeeID', 'EmployeeName', 'SourceID']) {
+    for (const key of ['EmployeeID', 'EmployeeName', 'SourceID', 'Navigation']) {
       window.sessionStorage.removeItem(key);
     }
   } catch {
@@ -41,8 +59,17 @@ export function storeSessionProfile(user, { restore = false } = {}) {
     if (sourceId != null && (typeof sourceId !== 'string' || !sourceId.trim())) {
       throw new Error('Invalid session source.');
     }
-    for (const key of ['EmployeeID', 'EmployeeName', 'SourceID']) {
+    const { roleId, menus } = restore
+      ? getSessionNavigation(user)
+      : { roleId: user.roleId, menus: user.menus };
+    for (const key of ['EmployeeID', 'EmployeeName', 'SourceID', 'Navigation']) {
       window.sessionStorage.removeItem(key);
+    }
+    if (roleId != null || menus?.length) {
+      window.sessionStorage.setItem(
+        'Navigation',
+        JSON.stringify({ employeeId: user.employeeId, roleId, menus }),
+      );
     }
     window.sessionStorage.setItem('EmployeeID', String(user.employeeId));
     window.sessionStorage.setItem('EmployeeName', user.name);

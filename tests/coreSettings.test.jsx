@@ -36,6 +36,11 @@ import { ThemeToggle } from '@/shared/components/ui/ThemeToggle';
 import { useThemeStore } from '@/core/theme/themeStore';
 import { ToastProvider } from '@/shared/components/feedback/ToastProvider';
 
+vi.mock('@/admin/feature/core-settings/hooks/useNavigationMenu', async (importOriginal) => ({
+  ...(await importOriginal()),
+  useNavigationMenu: (await import('./navigationMenuMock')).useStaticNavigationMenu,
+}));
+
 const savedLogoBase64 =
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4AWJiYGD4DwAAAP//cGajQwAAAAZJREFUAwABDgEC81VxbAAAAABJRU5ErkJggg==';
 const savedStampBase64 =
