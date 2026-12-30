@@ -1,17 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
-import L from 'leaflet';
-import 'leaflet/dist/leaflet.css';
+import { useEffect, useRef } from 'react';
+import { env } from '@/config/env';
 
-const initialCenter = [20.5937, 78.9629];
-const tileUrl = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
-const tileAttribution =
-  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
-const locationIcon = L.divIcon({
-  className: 'attendance-site-map__marker',
-  html: '<svg viewBox="0 0 24 30" aria-hidden="true"><path d="M12 29S3 20.2 3 12a9 9 0 1 1 18 0c0 8.2-9 17-9 17Z" fill="#2563eb" stroke="#fff" stroke-width="2.5"/><circle cx="12" cy="12" r="3.5" fill="#fff"/></svg>',
-  iconSize: [36, 45],
-  iconAnchor: [18, 44],
-});
+const initialCenter = { lat: 20.5937, lng: 78.9629 };
 
 function getCoordinates(latitude, longitude) {
   const lat = Number(latitude);
@@ -28,15 +18,15 @@ function getCoordinates(latitude, longitude) {
   ) {
     return null;
   }
-  return [lat, lng];
+  return { lat, lng };
 }
 
-export function AttendanceLocationMap({ latitude, longitude, onSelect }) {
+export function AttendanceLocationMap({ libraries, latitude, longitude, onSelect }) {
   const containerRef = useRef(null);
   const mapRef = useRef(null);
   const markerRef = useRef(null);
+  const markerListenerRef = useRef(null);
   const onSelectRef = useRef(onSelect);
-  const [tileError, setTileError] = useState(false);
   const coordinates = getCoordinates(latitude, longitude);
 
   useEffect(() => {
@@ -44,66 +34,65 @@ export function AttendanceLocationMap({ latitude, longitude, onSelect }) {
   }, [onSelect]);
 
   useEffect(() => {
-    const container = containerRef.current;
-    if (!container) return undefined;
+    if (!libraries || !containerRef.current) return undefined;
 
-    const map = L.map(container, { zoomControl: false, attributionControl: false }).setView(
-      initialCenter,
-      5,
-    );
-    const tiles = L.tileLayer(tileUrl, { attribution: tileAttribution, maxZoom: 19 });
-    tiles.on('tileerror', () => setTileError(true));
-    tiles.addTo(map);
-    L.control.attribution({ prefix: false, position: 'bottomleft' }).addTo(map);
-    map.on('click', (event) => {
-      onSelectRef.current(event.latlng.lat, event.latlng.lng);
+    const map = new libraries.maps.Map(containerRef.current, {
+      center: initialCenter,
+      zoom: 5,
+      mapId: env.googleMapsMapId,
+      streetViewControl: false,
+      fullscreenControl: false,
+    });
+    const clickListener = map.addListener('click', (event) => {
+      if (event.latLng) onSelectRef.current(event.latLng.lat(), event.latLng.lng());
     });
     mapRef.current = map;
 
     return () => {
-      map.remove();
-      mapRef.current = null;
+      clickListener.remove();
+      markerListenerRef.current?.();
+      if (markerRef.current) markerRef.current.map = null;
       markerRef.current = null;
+      markerListenerRef.current = null;
+      mapRef.current = null;
     };
-  }, []);
+  }, [libraries]);
 
   useEffect(() => {
     const map = mapRef.current;
-    if (!map) return;
-
-    const selectedCoordinates = getCoordinates(latitude, longitude);
-    if (!selectedCoordinates) {
-      if (markerRef.current) {
-        map.removeLayer(markerRef.current);
-        markerRef.current = null;
-      }
+    if (!map || !libraries) return;
+    const position = getCoordinates(latitude, longitude);
+    if (!position) {
+      markerListenerRef.current?.();
+      if (markerRef.current) markerRef.current.map = null;
+      markerRef.current = null;
+      markerListenerRef.current = null;
       return;
     }
 
-    let shouldCenterMap = !markerRef.current;
-    if (markerRef.current) {
-      const currentPosition = markerRef.current.getLatLng();
-      shouldCenterMap =
-        Math.abs(currentPosition.lat - selectedCoordinates[0]) > 0.00001 ||
-        Math.abs(currentPosition.lng - selectedCoordinates[1]) > 0.00001;
-      markerRef.current.setLatLng(selectedCoordinates);
-    } else {
-      const marker = L.marker(selectedCoordinates, {
-        alt: 'Selected site location',
-        draggable: true,
-        icon: locationIcon,
+    if (!markerRef.current) {
+      const marker = new libraries.marker.AdvancedMarkerElement({
+        map,
+        position,
+        gmpDraggable: true,
         title: 'Drag to adjust site location',
       });
-      marker.on('dragend', () => {
-        const position = marker.getLatLng();
-        onSelectRef.current(position.lat, position.lng);
-      });
-      markerRef.current = marker.addTo(map);
+      const handleDragEnd = () => {
+        const selected = marker.position;
+        if (!selected) return;
+        const lat = typeof selected.lat === 'function' ? selected.lat() : selected.lat;
+        const lng = typeof selected.lng === 'function' ? selected.lng() : selected.lng;
+        onSelectRef.current(lat, lng);
+      };
+      marker.addEventListener('gmp-dragend', handleDragEnd);
+      markerListenerRef.current = () => marker.removeEventListener('gmp-dragend', handleDragEnd);
+      markerRef.current = marker;
+    } else {
+      markerRef.current.position = position;
     }
-    if (shouldCenterMap) {
-      map.setView(selectedCoordinates, Math.max(map.getZoom(), 13), { animate: false });
-    }
-  }, [latitude, longitude]);
+    map.panTo(position);
+    if (map.getZoom() < 13) map.setZoom(13);
+  }, [libraries, latitude, longitude]);
 
   return (
     <>
@@ -113,23 +102,13 @@ export function AttendanceLocationMap({ latitude, longitude, onSelect }) {
         role="application"
         aria-label="Interactive map. Click to set the site location."
       />
-      <div className="attendance-site-map__message" role="status" aria-live="polite">
-        <span>
-          {tileError
-            ? 'Map tiles could not be loaded. Check your connection.'
-            : coordinates
-              ? `Pin selected: ${coordinates[0].toFixed(6)}, ${coordinates[1].toFixed(6)}`
-              : 'Click the map or use your location to set the site pin.'}
-        </span>
-      </div>
-      <div className="attendance-site-map__zoom" aria-label="Map zoom controls">
-        <button type="button" aria-label="Zoom in" onClick={() => mapRef.current?.zoomIn()}>
-          +
-        </button>
-        <button type="button" aria-label="Zoom out" onClick={() => mapRef.current?.zoomOut()}>
-          −
-        </button>
-      </div>
+      {libraries ? (
+        <div className="sr-only" role="status" aria-live="polite">
+          {coordinates
+            ? `Pin selected: ${coordinates.lat.toFixed(6)}, ${coordinates.lng.toFixed(6)}`
+            : 'Click the map or use your location to set the site pin.'}
+        </div>
+      ) : null}
     </>
   );
 }

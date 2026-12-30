@@ -37,6 +37,16 @@ and cannot grant access. Required 2FA needs verified backend challenge and verif
 
 Production builds still require the pipeline to provide `VITE_API_BASE_URL`. Never put secrets in Vite environment files.
 
+### Attendance map and address search
+
+Set `VITE_GOOGLE_MAPS_API_KEY` in `.env.local` and in the production build environment. Enable
+Maps JavaScript API and Places API (New), enable billing, and restrict the browser key to the
+permitted website origins and those APIs. Browser keys are public; do not use server credentials.
+Restart Vite after changing the setting. Google receives map and address-search requests and usage
+may incur charges. `VITE_GOOGLE_MAPS_MAP_ID` can specify a Google Maps map ID; without it the app
+uses Google's `DEMO_MAP_ID` for testing, so configure your own map ID for production.
+Site saving, state lookup, and time-zone lookup remain unavailable in this preview.
+
 ## Verification
 
 ```text
