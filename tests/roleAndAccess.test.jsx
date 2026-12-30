@@ -146,6 +146,109 @@ describe('role and access preview', () => {
     ).toBeVisible();
   });
 
+  it('opens the mapping details overlay from an entity edit button', async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={['/authorization/entity-mapping']}>
+        <EntityMappingPage />
+      </MemoryRouter>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Edit Radiant Technologies Pvt. Ltd.' }));
+    expect(screen.getByRole('dialog', { name: 'Mapping Details' })).toBeVisible();
+    const employeeSelect = screen.getByRole('button', { name: 'Select Employee(s)' });
+    expect(employeeSelect).toBeVisible();
+    expect(screen.queryByRole('textbox', { name: 'Search Employee' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Search Employee' })).not.toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: /Organization/ })).toBeVisible();
+    expect(
+      within(screen.getByRole('dialog', { name: 'Mapping Details' })).queryByRole('combobox', {
+        name: /Entity Type/,
+      }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Mapping Entity' })).toBeVisible();
+    expect(
+      screen
+        .getByRole('combobox', { name: /Organization/ })
+        .compareDocumentPosition(employeeSelect) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      screen
+        .getByRole('combobox', { name: 'Mapping Entity' })
+        .compareDocumentPosition(employeeSelect) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(screen.getByRole('combobox', { name: 'Access Role' })).toBeVisible();
+    expect(
+      screen.getByRole('switch', { name: /This will be set as default entity/ }),
+    ).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Indefinite' })).not.toBeChecked();
+    expect(
+      screen
+        .getByLabelText(/^Effective To/)
+        .compareDocumentPosition(screen.getByRole('checkbox', { name: 'Indefinite' })) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    await user.click(screen.getByRole('checkbox', { name: 'Indefinite' }));
+    expect(screen.getByLabelText(/^Effective To/)).toBeDisabled();
+    await user.click(screen.getByRole('checkbox', { name: 'Indefinite' }));
+    expect(screen.getByLabelText(/^Effective To/)).toBeEnabled();
+    expect(screen.queryByRole('textbox', { name: 'Notes' })).not.toBeInTheDocument();
+  });
+
+  it('keeps preview entities unfiltered when selecting an organization', async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={['/authorization/entity-mapping']}>
+        <EntityMappingPage />
+      </MemoryRouter>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Edit Radiant Technologies Pvt. Ltd.' }));
+    const dialog = within(screen.getByRole('dialog', { name: 'Mapping Details' }));
+    await user.click(dialog.getByRole('combobox', { name: /Organization/ }));
+    await user.click(dialog.getByRole('option', { name: 'Northwind Logistics' }));
+    await user.click(dialog.getByRole('combobox', { name: 'Mapping Entity' }));
+    await user.click(dialog.getByRole('option', { name: 'Product Development' }));
+    expect(dialog.getByRole('combobox', { name: 'Mapping Entity' })).toHaveTextContent(
+      'Product Development',
+    );
+    expect(dialog.getByRole('region', { name: 'Selected Entity Details' })).toHaveTextContent(
+      '120',
+    );
+    await user.click(dialog.getByRole('button', { name: 'Reset' }));
+    expect(dialog.getByRole('combobox', { name: /Organization/ })).toHaveTextContent(
+      'Select organization',
+    );
+    expect(dialog.getByRole('combobox', { name: 'Mapping Entity' })).toHaveTextContent(
+      'Radiant Technologies Pvt. Ltd.',
+    );
+  });
+
+  it('selects and removes multiple preview employees', async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={['/authorization/entity-mapping']}>
+        <EntityMappingPage />
+      </MemoryRouter>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Edit Radiant Technologies Pvt. Ltd.' }));
+    await user.click(screen.getByRole('button', { name: 'Select Employee(s)' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Alex Morgan' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Jamie Wilson' }));
+    expect(screen.getByRole('checkbox', { name: 'Alex Morgan' })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Jamie Wilson' })).toBeChecked();
+    await user.click(screen.getByRole('button', { name: 'Remove Alex Morgan' }));
+    expect(screen.getByRole('checkbox', { name: 'Alex Morgan' })).not.toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Jamie Wilson' })).toBeChecked();
+    await user.click(
+      within(screen.getByRole('dialog', { name: 'Mapping Details' })).getByRole('button', {
+        name: 'Reset',
+      }),
+    );
+    expect(screen.queryByRole('button', { name: 'Remove Jamie Wilson' })).not.toBeInTheDocument();
+  });
+
   it('filters roles by status using the shared select', async () => {
     const user = userEvent.setup();
     renderPreview();

@@ -81,6 +81,38 @@ describe('attendance setup overview', () => {
     expect(screen.getByRole('button', { name: 'Start with punch methods' })).toBeVisible();
   });
 
+  it('switches between form and list views for punch methods and sites', () => {
+    render(
+      <MemoryRouter>
+        <AttendanceSetupPage />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Start with punch methods' }));
+    fireEvent.click(screen.getByRole('button', { name: 'List view' }));
+
+    const methodsTable = screen.getByRole('table', { name: 'Punch methods and devices' });
+    expect(within(methodsTable).getByRole('columnheader', { name: 'Verification' })).toBeVisible();
+    expect(within(methodsTable).getByText('Main gate biometric')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'List view' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Sites' }));
+    const sitesTable = screen.getByRole('table', { name: 'Registered sites' });
+    expect(within(sitesTable).getByText('Pune Head Office')).toBeVisible();
+    expect(within(sitesTable).getByRole('columnheader', { name: 'Location' })).toBeVisible();
+    expect(within(sitesTable).getByRole('columnheader', { name: 'Radius' })).toBeVisible();
+    expect(within(sitesTable).getByRole('columnheader', { name: 'Devices' })).toBeVisible();
+    expect(within(sitesTable).getByRole('columnheader', { name: 'Status' })).toBeVisible();
+    expect(within(sitesTable).getAllByText('—')).toHaveLength(6);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Form view' }));
+    expect(screen.getByRole('heading', { name: 'Capture methods' })).toBeVisible();
+    expect(screen.getByRole('switch', { name: 'Biometric device' })).toBeChecked();
+  });
+
   it('updates preview ticks after section interaction and clears them for incomplete choices', () => {
     render(
       <MemoryRouter>
