@@ -841,29 +841,39 @@ export function AttendancePunchMethods({
               size="small"
               variant="text"
               className="attendance-punch-view-toggle__button"
-              icon={<Icon icon={layoutGrid} />}
+              aria-label="Form view"
+              title="Form view"
               aria-pressed={activeView === 'form'}
               onClick={() => setActiveView('form')}
             >
-              Form view
+              <Icon icon={layoutGrid} aria-hidden="true" />
             </Button>
             <Button
               size="small"
               variant="text"
               className="attendance-punch-view-toggle__button"
-              icon={<Icon icon={listIcon} />}
+              aria-label="List view"
+              title="List view"
               aria-pressed={activeView === 'list'}
               onClick={() => setActiveView('list')}
             >
-              List view
+              <Icon icon={listIcon} aria-hidden="true" />
             </Button>
           </div>
-          <Button size="small" variant="secondary" onClick={onBack}>
-            Cancel
-          </Button>
-          <Button size="small" variant="secondary" onClick={() => unavailable('Saving a draft')}>
-            Save draft
-          </Button>
+          {activeView === 'form' ? (
+            <>
+              <Button size="small" variant="secondary" onClick={onBack}>
+                Cancel
+              </Button>
+              <Button
+                size="small"
+                variant="secondary"
+                onClick={() => unavailable('Saving a draft')}
+              >
+                Save draft
+              </Button>
+            </>
+          ) : null}
         </div>
       </header>
       {activeView === 'list' ? (
