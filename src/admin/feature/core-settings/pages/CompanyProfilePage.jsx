@@ -8,6 +8,7 @@ import circleCheck from '@iconify-icons/lucide/circle-check';
 import lockKeyhole from '@iconify-icons/lucide/lock-keyhole';
 import { Select } from '@/shared/components/forms/Select';
 import { TextInput } from '@/shared/components/forms/TextInput';
+import { SearchField } from '@/shared/components/forms/SearchField';
 import { FileUpload } from '@/shared/components/forms/FileUpload';
 import { AlertBanner } from '@/shared/components/ui/AlertBanner';
 import { Button } from '@/shared/components/ui/Button';
@@ -659,7 +660,7 @@ function CompanyProfileForm({ editProfile, selectedOrganization }) {
                 hint="Area or landmark."
                 error={errors.addressLine2?.message}
               />
-              <TextInput
+              <SearchField
                 {...register('postalCode')}
                 label="PIN code"
                 required

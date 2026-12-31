@@ -9,12 +9,50 @@ import { RadioGroup } from '@/shared/components/forms/RadioGroup';
 import { Select } from '@/shared/components/forms/Select';
 import { MultiSelect, SearchableSelect } from '@/shared/components/forms/AdvancedSelect';
 import { TextInput } from '@/shared/components/forms/TextInput';
+import { SearchField } from '@/shared/components/forms/SearchField';
 import { ToggleSwitch } from '@/shared/components/forms/ToggleSwitch';
 import { Button } from '@/shared/components/ui/Button';
 import { StatusChip } from '@/shared/components/ui/StatusChip';
 import { Tabs } from '@/shared/components/ui/Tabs';
 
 describe('shared design-system components', () => {
+  it('keeps search fields registered, focusable, and accessible with a decorative trailing icon', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    function Example() {
+      const { register, handleSubmit, setFocus } = useForm();
+      return (
+        <form onSubmit={handleSubmit(onSubmit)}>
+          <SearchField
+            {...register('postalCode')}
+            label="PIN code"
+            inputMode="numeric"
+            hint="Enter the PIN code."
+            error="Enter a valid PIN code."
+          />
+          <button type="button" onClick={() => setFocus('postalCode')}>
+            Focus PIN
+          </button>
+          <button type="submit">Save</button>
+        </form>
+      );
+    }
+
+    const { unmount } = render(<Example />);
+    const input = screen.getByRole('textbox', { name: 'PIN code' });
+    expect(input).toHaveAttribute('inputmode', 'numeric');
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+    expect(input).toHaveAccessibleDescription('Enter the PIN code. Enter a valid PIN code.');
+    expect(input.nextElementSibling).toHaveAttribute('aria-hidden', 'true');
+    expect(input.nextElementSibling.querySelector('svg')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Focus PIN' }));
+    expect(input).toHaveFocus();
+    await user.type(input, '411001');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(onSubmit).toHaveBeenCalledWith({ postalCode: '411001' }, expect.anything());
+    unmount();
+  });
+
   it('associates field hints and validation errors with the input', () => {
     render(
       <TextInput
