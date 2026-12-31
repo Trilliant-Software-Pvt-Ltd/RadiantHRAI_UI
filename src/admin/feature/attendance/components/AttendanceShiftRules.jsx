@@ -760,7 +760,7 @@ export function AttendanceShiftRules({
             aria-label={`Edit ${shift.name}`}
             onClick={() => openEditor(shift)}
           >
-            <Icon icon={pencil} aria-hidden="true" />
+            <Icon icon={pencil} className="action-icon--edit" aria-hidden="true" />
           </Button>
           <Button
             size="small"
@@ -769,7 +769,7 @@ export function AttendanceShiftRules({
             aria-label={`Delete ${shift.name}`}
             onClick={() => notifyUnavailable('Deleting', shift)}
           >
-            <Icon icon={trash2} aria-hidden="true" />
+            <Icon icon={trash2} className="action-icon--delete" aria-hidden="true" />
           </Button>
         </div>
       ),

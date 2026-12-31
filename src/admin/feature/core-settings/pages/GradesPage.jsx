@@ -175,7 +175,7 @@ export default function GradesPage() {
                       setDeletingGrade(grade);
                     }}
                   >
-                    <Icon icon={trash2} aria-hidden="true" />
+                    <Icon icon={trash2} className="action-icon--delete" aria-hidden="true" />
                   </Button>
                 </div>
               </div>

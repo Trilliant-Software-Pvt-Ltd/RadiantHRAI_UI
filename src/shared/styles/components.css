@@ -163,6 +163,18 @@
   flex: 0 0 auto;
 }
 
+.action-icon--edit {
+  color: var(--action-edit);
+}
+
+.action-icon--delete {
+  color: var(--action-delete);
+}
+
+:is(button:disabled, [aria-disabled='true']) :is(.action-icon--edit, .action-icon--delete) {
+  color: var(--text-4);
+}
+
 .field {
   display: grid;
   gap: var(--space-4);

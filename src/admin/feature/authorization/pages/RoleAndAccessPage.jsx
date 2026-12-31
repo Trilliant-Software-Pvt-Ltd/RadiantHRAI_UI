@@ -519,7 +519,7 @@ export default function RoleAndAccessPage() {
                   <Button
                     variant="secondary"
                     size="small"
-                    icon={<Icon icon={pencilIcon} />}
+                    icon={<Icon icon={pencilIcon} className="action-icon--edit" />}
                     disabled={
                       roleList.isError || roleList.isFetching || permissionBusy || assignmentBusy
                     }
@@ -533,7 +533,7 @@ export default function RoleAndAccessPage() {
                     Edit Role
                   </Button>
                   <Button
-                    variant="danger"
+                    variant="text"
                     size="small"
                     aria-label="Delete Role"
                     title="Delete Role"
@@ -551,7 +551,13 @@ export default function RoleAndAccessPage() {
                       });
                     }}
                   >
-                    <Icon icon={trashIcon} width={16} height={16} aria-hidden="true" />
+                    <Icon
+                      icon={trashIcon}
+                      className="action-icon--delete"
+                      width={16}
+                      height={16}
+                      aria-hidden="true"
+                    />
                   </Button>
                 </div>
               </header>

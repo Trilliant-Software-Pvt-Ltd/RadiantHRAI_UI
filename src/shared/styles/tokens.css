@@ -55,6 +55,8 @@
   --danger: #d64545;
   --danger-soft: #fdecec;
   --danger-text: #b42f2f;
+  --action-edit: #2a52be;
+  --action-delete: var(--danger);
   --ai: #6d3fd8;
   --ai-soft: #f1ebff;
   --ai-text: #5b2fc4;
@@ -139,6 +141,8 @@
   --status-warning-text: #ffd28b;
   --status-ai-text: #cbb7ff;
   --status-danger-text: #ff9a9a;
+  --action-edit: #82a4ff;
+  --action-delete: #ff9a9a;
 }
 
 [data-increase-contrast='true'] {
