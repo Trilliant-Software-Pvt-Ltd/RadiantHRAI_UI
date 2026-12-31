@@ -6,7 +6,7 @@ Business-independent UI belongs in `src/shared/components`. Shared components mu
 
 - **Typography and layout:** `Typography`, `PageContainer`, `PageHeader`, `Card`
 - **Actions:** `Button`, `AICopilotButton`, `ThemeToggle`
-- **Fields:** `TextInput`, `FileUpload`, `Select`, `SearchableSelect`, `MultiSelect`, `Textarea`, `SearchInput`, `Checkbox`, `RadioGroup`, `ToggleSwitch`
+- **Fields:** `TextInput`, `FileUpload`, `Select`, `SearchableSelect`, `MultiSelect`, `Textarea`, `SearchInput`, `SearchField`, `Checkbox`, `RadioGroup`, `ToggleSwitch`
 - **Status and feedback:** `StatusChip`, `AlertBanner`, `EmptyState`, `ErrorState`, `LoadingSpinner`, `ToastProvider`, `useToast`
 - **Content and navigation:** `DataTable`, `Tabs`, `AppTopBar`, `SideNavigation`
 - **Dialogs:** `ConfirmationDialog`, `Drawer` (modal side panel with Escape, focus trapping, and focus restoration)
@@ -57,6 +57,10 @@ replacement and removal. The form schema must validate file type, size and other
 
 Single-line text inputs, selects, search fields, and file inputs use the shared `--field-height` token (40px). Textareas and choice controls retain sizes appropriate to their content and interaction.
 Use `SearchInput` for search fields; its focus indicator surrounds the entire control.
+Use `SearchField` for labeled form fields with a decorative search icon inside the right edge,
+such as the organization profile PIN code. It accepts `TextInput` props and a forwarded ref,
+including React Hook Form's `register` props. The icon is not a button and does not trigger a
+lookup or submit the form. `TextInput` also accepts an optional decorative `endIcon` React node.
 
 ## Core Settings preview
 

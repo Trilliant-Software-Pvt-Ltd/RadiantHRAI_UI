@@ -203,6 +203,34 @@ select.field__control {
   opacity: 1;
 }
 
+.field__input-with-icon {
+  position: relative;
+  min-width: 0;
+}
+
+.field__input-with-icon .field__control {
+  padding-inline-end: 40px;
+}
+
+.field__end-icon {
+  position: absolute;
+  inset-inline-end: var(--space-12);
+  top: 50%;
+  display: inline-flex;
+  color: var(--text-2);
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+
+.field__end-icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.field__control:disabled + .field__end-icon {
+  color: var(--text-4);
+}
+
 .field__control:hover:not(:disabled):not([aria-invalid='true']) {
   border-color: #9aa8bf;
 }

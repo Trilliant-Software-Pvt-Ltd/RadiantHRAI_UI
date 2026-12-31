@@ -1,7 +1,7 @@
 import { forwardRef, useId } from 'react';
 
 export const TextInput = forwardRef(function TextInput(
-  { label, error, hint, hintStyle, labelSuffix, ...props },
+  { label, error, hint, hintStyle, labelSuffix, endIcon, ...props },
   ref,
 ) {
   const generatedId = useId();
@@ -15,6 +15,17 @@ export const TextInput = forwardRef(function TextInput(
     'aria-invalid': invalid,
     ...inputProps
   } = props;
+  const input = (
+    <input
+      {...inputProps}
+      ref={ref}
+      id={id}
+      required={required}
+      className={`field__control ${className}`.trim()}
+      aria-invalid={error ? true : (invalid ?? false)}
+      aria-describedby={[describedBy, hintId, errorId].filter(Boolean).join(' ') || undefined}
+    />
+  );
 
   return (
     <div className="field">
@@ -30,15 +41,16 @@ export const TextInput = forwardRef(function TextInput(
           {labelSuffix ? <span className="field__label-suffix">{labelSuffix}</span> : null}
         </label>
       ) : null}
-      <input
-        {...inputProps}
-        ref={ref}
-        id={id}
-        required={required}
-        className={`field__control ${className}`.trim()}
-        aria-invalid={error ? true : (invalid ?? false)}
-        aria-describedby={[describedBy, hintId, errorId].filter(Boolean).join(' ') || undefined}
-      />
+      {endIcon ? (
+        <div className="field__input-with-icon">
+          {input}
+          <span className="field__end-icon" aria-hidden="true">
+            {endIcon}
+          </span>
+        </div>
+      ) : (
+        input
+      )}
       {hint ? (
         <span id={hintId} className="field__hint" style={hintStyle}>
           {hint}
