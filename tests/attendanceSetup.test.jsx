@@ -197,6 +197,87 @@ describe('attendance setup overview', () => {
     expect(screen.getByRole('button', { name: 'Entity: Kharadi (preview)' })).toBeVisible();
   });
 
+  it('opens the shifts list and form editor from the attendance setup flow', async () => {
+    render(
+      <MemoryRouter>
+        <AttendanceSetupPage />
+      </MemoryRouter>,
+    );
+
+    const shiftsStep = screen.getByText('Shifts and attendance rules').closest('article');
+    fireEvent.click(within(shiftsStep).getByRole('button', { name: 'Set up' }));
+
+    expect(screen.getByRole('heading', { name: 'Shifts and attendance rules' })).toBeVisible();
+    const shiftsTable = screen.getByRole('table', { name: 'Shifts and attendance rules' });
+    expect(within(shiftsTable).getByText('Warehouse rotational')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Form view' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Form view' }));
+    expect(screen.getByRole('heading', { name: 'New shift' })).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'COFF Schedule Settings' })).toBeVisible();
+    expect(screen.getByRole('navigation', { name: 'Shift setup sections' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'List view' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'All shifts' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Edit General' }));
+    expect(screen.getByRole('textbox', { name: 'Shift name' })).toHaveValue('General');
+    fireEvent.click(screen.getAllByRole('button', { name: 'Save draft' })[0]);
+    await waitFor(() =>
+      expect(screen.getByRole('status')).toHaveTextContent(
+        'Preview only: no shift settings were saved.',
+      ),
+    );
+  });
+
+  it('opens exceptions from the setup flow and switches between form and list views', () => {
+    render(
+      <MemoryRouter>
+        <AttendanceSetupPage />
+      </MemoryRouter>,
+    );
+
+    const exceptionsStep = screen.getByText('Exceptions and requests').closest('article');
+    fireEvent.click(within(exceptionsStep).getByRole('button', { name: 'Set up' }));
+
+    expect(screen.getByText('Step 3 of 5')).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Missing punch' })).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Regularization' })).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Work from home' })).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Outdoor duty' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Form view' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'List view' }));
+    const requestsTable = screen.getByRole('table', { name: 'Requests and policies' });
+    expect(within(requestsTable).getAllByRole('row')).toHaveLength(5);
+    expect(
+      within(requestsTable).getByRole('columnheader', { name: 'Monthly limit' }),
+    ).toBeVisible();
+    expect(within(requestsTable).getByText('Attendance policy')).toBeVisible();
+    expect(within(requestsTable).getByText('Work from home')).toBeVisible();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Outdoor duty' }));
+    expect(screen.getByRole('button', { name: 'Form view' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(screen.getByRole('navigation', { name: 'Request setup sections' })).toBeVisible();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Setup overview' }));
+    const shiftsStep = screen.getByText('Shifts and attendance rules').closest('article');
+    fireEvent.click(within(shiftsStep).getByRole('button', { name: 'Set up' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Continue to Exceptions' }));
+    expect(screen.getByRole('heading', { name: 'Exceptions and requests' })).toBeVisible();
+  });
+
   it('switches recording modes and reports unavailable actions', () => {
     render(
       <MemoryRouter>

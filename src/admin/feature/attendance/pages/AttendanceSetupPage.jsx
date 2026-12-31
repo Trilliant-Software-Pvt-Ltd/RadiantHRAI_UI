@@ -33,6 +33,8 @@ import {
   AttendancePunchMethods,
   AttendancePunchProgress,
 } from '@/admin/feature/attendance/components/AttendancePunchMethods';
+import { AttendanceExceptions } from '@/admin/feature/attendance/components/AttendanceExceptions';
+import { AttendanceShiftRules } from '@/admin/feature/attendance/components/AttendanceShiftRules';
 import { attendanceSectionPreviews } from '@/admin/feature/attendance/data/sectionPreviews';
 import '../attendance.css';
 
@@ -298,9 +300,24 @@ export default function AttendanceSetupPage() {
   const showPunchMethods =
     activeTab === 'configuration' &&
     (configurationView === 'punch-methods' || configurationView === 'add-site');
+  const showShiftRules = activeTab === 'configuration' && configurationView === 'shift-rules';
+  const showExceptions = activeTab === 'configuration' && configurationView === 'exceptions';
   const openPunchMethods = () => {
     setNotice('');
     setConfigurationView('punch-methods');
+  };
+  const openShiftRules = () => {
+    setNotice('');
+    setConfigurationView('shift-rules');
+  };
+  const openExceptions = () => {
+    setNotice('');
+    setConfigurationView('exceptions');
+  };
+  const saveExceptionsToOverview = () => {
+    setPreviewSites([]);
+    setNotice('Preview only: no exception settings were saved.');
+    setConfigurationView('overview');
   };
   const showOverview = () => {
     setNotice('');
@@ -311,14 +328,63 @@ export default function AttendanceSetupPage() {
     setNotice('');
     setConfigurationView('add-site');
   };
-  const showShiftsNotice = () => setNotice('Shifts and rules are not available in this preview.');
-
   const tabs = [
     { id: 'configuration', label: 'Configuration', status: 'in-progress' },
     { id: 'operations', label: 'Operations' },
     { id: 'processing', label: 'Processing' },
     { id: 'analytics', label: 'Analytics' },
   ];
+
+  const contextBar = !showAddSite ? (
+    <div className="attendance-context-bar" aria-label="Attendance scope">
+      <span className="attendance-context-icon" aria-hidden="true">
+        <Icon icon={building2} />
+      </span>
+      <div className="attendance-context-control">
+        <span>Organization</span>
+        <PreviewScopeSelect
+          label="Organization"
+          heading="Switch organization"
+          value={selectedOrganization}
+          options={previewOrganizations}
+          onChange={(organization) => {
+            if (organization !== selectedOrganization) setSelectedEntity(null);
+            setSelectedOrganization(organization);
+          }}
+          onManage={() => navigate('/core-settings/first-login')}
+        />
+      </div>
+      <div className="attendance-context-control">
+        <span>Entity</span>
+        <PreviewScopeSelect
+          label="Entity"
+          heading={selectedOrganization.name}
+          value={selectedEntity ?? allEntities}
+          options={[allEntities, ...selectedOrganization.entities]}
+          onChange={(entity) => setSelectedEntity(entity === allEntities ? null : entity)}
+        />
+      </div>
+      <p>
+        {selectedEntity
+          ? `${selectedEntity.name} · ${selectedEntity.detail}.`
+          : selectedOrganization.entityCount
+            ? `Rules apply to all ${selectedOrganization.entityCount} ${
+                selectedOrganization.entityCount === 1 ? 'entity' : 'entities'
+              }, unless an entity has its own.`
+            : 'Entity details are unavailable in this preview.'}
+        {selectedOrganization !== previewOrganizations[0] ? (
+          <span className="attendance-context-preview">
+            Preview only: switching organizations does not change setup data.
+          </span>
+        ) : null}
+        {selectedEntity ? (
+          <span className="attendance-context-preview">
+            Preview only: switching entities does not change setup data.
+          </span>
+        ) : null}
+      </p>
+    </div>
+  ) : null;
 
   return (
     <section className="attendance-page attendance-page--setup">
@@ -334,7 +400,7 @@ export default function AttendanceSetupPage() {
       />
 
       <div className="attendance-content">
-        {!showPunchMethods ? (
+        {!showPunchMethods && !showShiftRules && !showExceptions ? (
           <header className="attendance-page-header">
             {activeTab === 'configuration' ? (
               <>
@@ -362,65 +428,16 @@ export default function AttendanceSetupPage() {
               </>
             )}
           </header>
-        ) : (
+        ) : showPunchMethods ? (
           <AttendancePunchProgress
             onBack={showOverview}
-            onNext={showShiftsNotice}
+            onNext={openShiftRules}
             siteView={showAddSite}
             onSiteBack={openPunchMethods}
           />
-        )}
-
-        {!showAddSite ? (
-          <div className="attendance-context-bar" aria-label="Attendance scope">
-            <span className="attendance-context-icon" aria-hidden="true">
-              <Icon icon={building2} />
-            </span>
-            <div className="attendance-context-control">
-              <span>Organization</span>
-              <PreviewScopeSelect
-                label="Organization"
-                heading="Switch organization"
-                value={selectedOrganization}
-                options={previewOrganizations}
-                onChange={(organization) => {
-                  if (organization !== selectedOrganization) setSelectedEntity(null);
-                  setSelectedOrganization(organization);
-                }}
-                onManage={() => navigate('/core-settings/first-login')}
-              />
-            </div>
-            <div className="attendance-context-control">
-              <span>Entity</span>
-              <PreviewScopeSelect
-                label="Entity"
-                heading={selectedOrganization.name}
-                value={selectedEntity ?? allEntities}
-                options={[allEntities, ...selectedOrganization.entities]}
-                onChange={(entity) => setSelectedEntity(entity === allEntities ? null : entity)}
-              />
-            </div>
-            <p>
-              {selectedEntity
-                ? `${selectedEntity.name} · ${selectedEntity.detail}.`
-                : selectedOrganization.entityCount
-                  ? `Rules apply to all ${selectedOrganization.entityCount} ${
-                      selectedOrganization.entityCount === 1 ? 'entity' : 'entities'
-                    }, unless an entity has its own.`
-                  : 'Entity details are unavailable in this preview.'}
-              {selectedOrganization !== previewOrganizations[0] ? (
-                <span className="attendance-context-preview">
-                  Preview only: switching organizations does not change setup data.
-                </span>
-              ) : null}
-              {selectedEntity ? (
-                <span className="attendance-context-preview">
-                  Preview only: switching entities does not change setup data.
-                </span>
-              ) : null}
-            </p>
-          </div>
         ) : null}
+
+        {!showShiftRules && !showExceptions ? contextBar : null}
 
         {showPunchMethods ? (
           <>
@@ -451,6 +468,23 @@ export default function AttendanceSetupPage() {
               />
             ) : null}
           </>
+        ) : showShiftRules ? (
+          <AttendanceShiftRules
+            contextBar={contextBar}
+            organizationName={selectedOrganization.name}
+            entityLabel={selectedEntity?.name ?? allEntities.name}
+            selectedEntityName={selectedEntity?.name}
+            onBack={showOverview}
+            onNotice={setNotice}
+            onNext={openExceptions}
+          />
+        ) : showExceptions ? (
+          <AttendanceExceptions
+            contextBar={contextBar}
+            onBack={showOverview}
+            onSaveOverview={saveExceptionsToOverview}
+            onNotice={setNotice}
+          />
         ) : activeTab === 'configuration' ? (
           <>
             <section className="attendance-progress-card" aria-label="Attendance setup progress">
@@ -543,6 +577,8 @@ export default function AttendanceSetupPage() {
                         disabled={step.status === 'Locked'}
                         onClick={() => {
                           if (step.id === 'punch-methods') openPunchMethods();
+                          else if (step.id === 'shift-rules') openShiftRules();
+                          else if (step.id === 'exceptions') openExceptions();
                           else
                             setNotice(`${step.title} setup is ready for the next implementation.`);
                         }}
