@@ -189,8 +189,7 @@ function RequestEditor({
               aria-label="Form view"
               aria-pressed="true"
               icon={<Icon icon={layoutGrid} />}
-            >
-            </Button>
+            ></Button>
             <Button
               size="small"
               variant="text"
@@ -198,8 +197,7 @@ function RequestEditor({
               aria-pressed="false"
               icon={<Icon icon={listIcon} />}
               onClick={() => onSubmit('list')}
-            >
-            </Button>
+            ></Button>
           </div>
           <Button size="small" variant="secondary" onClick={onCancel}>
             Cancel
@@ -475,7 +473,13 @@ function RequestEditor({
   );
 }
 
-export function AttendanceExceptions({ contextBar, onBack, onSaveOverview, onNotice }) {
+export function AttendanceExceptions({
+  contextBar,
+  onBack,
+  onSaveOverview,
+  onContinueToHolidays,
+  onNotice,
+}) {
   const [view, setView] = useState('form');
   const [activeSection, setActiveSection] = useState('regularization');
   const pendingScrollSection = useRef('');
@@ -582,10 +586,7 @@ export function AttendanceExceptions({ contextBar, onBack, onSaveOverview, onNot
 
   return (
     <div className="attendance-exceptions">
-      <RequestProgress
-        onBack={onBack}
-        onNext={() => onNotice('Holiday calendar is not available in this preview.')}
-      />
+      <RequestProgress onBack={onBack} onNext={handleSubmit(onContinueToHolidays)} />
       {contextBar}
       {view === 'form' ? (
         <RequestEditor
@@ -599,11 +600,7 @@ export function AttendanceExceptions({ contextBar, onBack, onSaveOverview, onNot
           onSaveOverview={handleSubmit(onSaveOverview)}
           activeSection={activeSection}
           onSectionChange={setActiveSection}
-          onContinue={handleSubmit(() =>
-            onNotice(
-              'Preview only: no exception settings were saved. Holiday calendar is not available in this preview.',
-            ),
-          )}
+          onContinue={handleSubmit(onContinueToHolidays)}
         />
       ) : (
         <>
@@ -621,16 +618,14 @@ export function AttendanceExceptions({ contextBar, onBack, onSaveOverview, onNot
                   aria-pressed="false"
                   icon={<Icon icon={layoutGrid} />}
                   onClick={() => setView('form')}
-                >
-                </Button>
+                ></Button>
                 <Button
                   size="small"
                   variant="text"
                   aria-label="List view"
                   aria-pressed="true"
                   icon={<Icon icon={listIcon} />}
-                >
-                </Button>
+                ></Button>
               </div>
               <Button size="small" variant="secondary" onClick={onBack}>
                 Cancel
@@ -666,7 +661,7 @@ export function AttendanceExceptions({ contextBar, onBack, onSaveOverview, onNot
             <Button
               icon={<Icon icon={chevronRight} />}
               iconPosition="end"
-              onClick={() => onNotice('Holiday calendar is not available in this preview.')}
+              onClick={handleSubmit(onContinueToHolidays)}
             >
               Save and continue to Holidays
             </Button>

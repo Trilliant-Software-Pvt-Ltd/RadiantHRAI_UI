@@ -3,6 +3,7 @@ import { Controller, useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Icon } from '@iconify/react';
+import arrowRight from '@iconify-icons/lucide/arrow-right';
 import check from '@iconify-icons/lucide/check';
 import chevronLeft from '@iconify-icons/lucide/chevron-left';
 import chevronRight from '@iconify-icons/lucide/chevron-right';
@@ -34,6 +35,7 @@ const sampleShifts = [
     overtime: 'After 30 min',
     status: 'Ready',
     type: 'Fixed',
+    listDetail: 'Fixed',
   },
   {
     id: 'kharadi',
@@ -48,6 +50,7 @@ const sampleShifts = [
     overtime: 'After 30 min',
     status: 'Ready',
     type: 'Fixed',
+    listDetail: 'Own rules',
   },
   {
     id: 'night',
@@ -62,6 +65,7 @@ const sampleShifts = [
     overtime: 'After 30 min',
     status: 'Ready',
     type: 'Night',
+    listDetail: 'Fixed, crosses midnight',
   },
   {
     id: 'warehouse',
@@ -76,6 +80,7 @@ const sampleShifts = [
     overtime: 'Not allowed',
     status: 'Draft',
     type: 'Rotational',
+    listDetail: 'Rotates every week',
   },
 ];
 
@@ -100,6 +105,29 @@ const timeOptions = ['0', '5', '10', '15', '20', '30', '45', '60'].map((value) =
   label: `${value} minutes`,
 }));
 
+const breakOptions = [
+  { value: '0', label: 'No break' },
+  { value: '15', label: '15 minutes' },
+  { value: '30', label: '30 minutes' },
+  { value: '45', label: '45 minutes' },
+  { value: '60', label: '1 hour, unpaid' },
+  { value: '90', label: '1 hour 30 minutes' },
+  { value: '120', label: '2 hours' },
+  { value: 'custom', label: 'Custom duration' },
+];
+
+function getShiftLength(start, end) {
+  const parseTime = (time) => {
+    const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(time ?? '');
+    return match ? Number(match[1]) * 60 + Number(match[2]) : null;
+  };
+  const startMinutes = parseTime(start);
+  const endMinutes = parseTime(end);
+  if (startMinutes === null || endMinutes === null) return null;
+  const minutes = (endMinutes - startMinutes + 1440) % 1440;
+  return `${Math.floor(minutes / 60)}h ${String(minutes % 60).padStart(2, '0')}m`;
+}
+
 function ShiftSection({ id, title, description, children }) {
   return (
     <section className="attendance-shift-section" id={id} aria-labelledby={`${id}-title`}>
@@ -112,8 +140,8 @@ function ShiftSection({ id, title, description, children }) {
   );
 }
 
-function ShiftSelectField({ control, name, label, options, hint, className = '' }) {
-  return (
+function ShiftSelectField({ control, name, label, options, hint, className = '', required }) {
+  const field = (
     <Controller
       control={control}
       name={name}
@@ -124,14 +152,16 @@ function ShiftSelectField({ control, name, label, options, hint, className = '' 
           options={options}
           placeholder=""
           hint={hint}
-          className={className}
+          required={required}
         />
       )}
     />
   );
+  return className ? <div className={className}>{field}</div> : field;
 }
 
 function ShiftForm({ shift, organizationName, entityLabel, onCancel, onNotice }) {
+  const [customBreak, setCustomBreak] = useState(false);
   const {
     control,
     register,
@@ -178,6 +208,9 @@ function ShiftForm({ shift, organizationName, entityLabel, onCancel, onNotice })
   const useFewerMethods = useWatch({ control, name: 'useFewerMethods' });
   const enableOvertime = useWatch({ control, name: 'enableOvertime' });
   const enableCoff = useWatch({ control, name: 'enableCoff' });
+  const startTime = useWatch({ control, name: 'startTime' });
+  const endTime = useWatch({ control, name: 'endTime' });
+  const shiftLength = getShiftLength(startTime, endTime);
 
   const onSubmit = () => onNotice('Preview only: no shift settings were saved.');
 
@@ -252,12 +285,14 @@ function ShiftForm({ shift, organizationName, entityLabel, onCancel, onNotice })
                 control={control}
                 name="organization"
                 label="Organization"
+                required
                 options={[{ value: organizationName, label: organizationName }]}
               />
               <ShiftSelectField
                 control={control}
                 name="entity"
                 label="Entities"
+                required
                 hint="Kharadi has its own version of this shift."
                 options={['All entities (3)', 'Kharadi', 'Pimpri-Chinchwad', 'Hinjewadi'].map(
                   (value) => ({ value, label: value }),
@@ -280,6 +315,7 @@ function ShiftForm({ shift, organizationName, entityLabel, onCancel, onNotice })
                 control={control}
                 name="type"
                 label="Shift type"
+                required
                 className="attendance-shift-field--full"
                 hint="Fixed, night, rotational or flexible. The fields below change with the type."
                 options={['Fixed', 'Night', 'Rotational', 'Flexible'].map((value) => ({
@@ -295,22 +331,62 @@ function ShiftForm({ shift, organizationName, entityLabel, onCancel, onNotice })
             title="Timing and breaks"
             description="When the shift runs. Scheduled hours are separate from breaks."
           >
-            <div className="attendance-shift-fields">
-              <TextInput label="Shift starts" type="time" required {...register('startTime')} />
-              <TextInput label="Shift ends" type="time" required {...register('endTime')} />
-              <TextInput
-                label="Break"
-                type="number"
-                min="0"
-                hint="Minutes deducted from scheduled hours."
-                {...register('breakMinutes')}
+            <div className="attendance-shift-timing">
+              <div className="attendance-shift-times">
+                <TextInput label="Shift start" type="time" required {...register('startTime')} />
+                <Icon
+                  className="attendance-shift-time-arrow"
+                  icon={arrowRight}
+                  aria-hidden="true"
+                />
+                <TextInput label="Shift end" type="time" required {...register('endTime')} />
+                {shiftLength !== null ? (
+                  <p className="attendance-shift-length">
+                    Shift length <span>{shiftLength}</span>
+                  </p>
+                ) : null}
+              </div>
+              <Controller
+                control={control}
+                name="breakMinutes"
+                render={({ field }) => {
+                  const isCustom =
+                    customBreak || !breakOptions.some((option) => option.value === field.value);
+                  return (
+                    <div className="attendance-shift-break">
+                      <Select
+                        {...field}
+                        label="Break"
+                        options={breakOptions}
+                        placeholder=""
+                        value={isCustom ? 'custom' : field.value}
+                        hint="Minutes deducted from scheduled hours."
+                        onChange={(value) => {
+                          setCustomBreak(value === 'custom');
+                          if (value !== 'custom') field.onChange(value);
+                        }}
+                      />
+                      {isCustom ? (
+                        <TextInput
+                          label="Custom break (minutes)"
+                          type="number"
+                          min="0"
+                          value={field.value}
+                          onChange={field.onChange}
+                        />
+                      ) : null}
+                    </div>
+                  );
+                }}
               />
               <ShiftSelectField
                 control={control}
                 name="timeZone"
                 label="Time zone"
+                className="attendance-shift-field--full"
+                hint="A shift that crosses midnight counts on the day it starts."
                 options={[
-                  { value: 'Asia/Kolkata', label: 'Asia/Kolkata (UTC+05:30)' },
+                  { value: 'Asia/Kolkata', label: 'Site time zone (IST, GMT+5:30)' },
                   { value: 'UTC', label: 'UTC' },
                 ]}
               />
@@ -320,18 +396,19 @@ function ShiftForm({ shift, organizationName, entityLabel, onCancel, onNotice })
           <ShiftSection
             id="shift-days"
             title="Working days"
-            description="Days this shift runs. The other days are off."
+            description="Days this shift runs. The other days are simply not working days, so there is no weekly off to set up."
           >
             <Controller
               control={control}
               name="workingDays"
               render={({ field }) => (
                 <fieldset className="attendance-shift-days">
-                  <legend>Choose working days</legend>
+                  <legend>Working days</legend>
                   {weekdays.map(([value, label]) => (
                     <Checkbox
                       key={value}
-                      label={label}
+                      label={value}
+                      aria-label={label}
                       checked={field.value.includes(value)}
                       onChange={(event) => {
                         const nextDays = event.target.checked
@@ -341,6 +418,16 @@ function ShiftForm({ shift, organizationName, entityLabel, onCancel, onNotice })
                       }}
                     />
                   ))}
+                  <p className="attendance-shift-days__summary">
+                    {field.value.length} {field.value.length === 1 ? 'working day' : 'working days'}
+                    {' · '}
+                    {weekdays.filter(([value]) => !field.value.includes(value)).length
+                      ? `${weekdays
+                          .filter(([value]) => !field.value.includes(value))
+                          .map(([value]) => value)
+                          .join(', ')} off`
+                      : 'No days off'}
+                  </p>
                   {errors.workingDays?.message ? (
                     <span className="field__error">{errors.workingDays.message}</span>
                   ) : null}
@@ -359,27 +446,34 @@ function ShiftForm({ shift, organizationName, entityLabel, onCancel, onNotice })
                 control={control}
                 name="countedFrom"
                 label="Hours are counted from"
-                options={['First punch', 'Scheduled start'].map((value) => ({
-                  value,
-                  label: value,
-                }))}
+                hint="Choose how working hours are counted."
+                options={['First punch', 'Scheduled start', 'Every in and out pair'].map(
+                  (value) => ({
+                    value,
+                    label: value,
+                  }),
+                )}
               />
               <TextInput
                 label="Scheduled hours"
                 type="number"
                 min="0"
+                step="any"
+                hint="Hours can be adjusted in this preview."
                 {...register('scheduledHours')}
               />
               <TextInput
                 label="Minimum for a full day"
                 type="number"
                 min="0"
+                step="any"
                 {...register('fullDayHours')}
               />
               <TextInput
                 label="Minimum for a half day"
                 type="number"
                 min="0"
+                step="any"
                 {...register('halfDayHours')}
               />
             </div>
@@ -396,12 +490,14 @@ function ShiftForm({ shift, organizationName, entityLabel, onCancel, onNotice })
                 name="lateAfter"
                 label="Late after"
                 options={timeOptions}
+                required
               />
               <ShiftSelectField
                 control={control}
                 name="earlyBefore"
                 label="Early if out before end by"
                 options={timeOptions}
+                required
               />
               <TextInput
                 label="Late or early marks allowed"
@@ -567,7 +663,11 @@ function ShiftForm({ shift, organizationName, entityLabel, onCancel, onNotice })
                 <strong>Enable COFF schedule</strong>
                 <p>Turn on to configure comp-off eligibility below.</p>
               </div>
-              <ToggleSwitch {...register('enableCoff')} aria-label="Enable COFF schedule" />
+              <ToggleSwitch
+                {...register('enableCoff')}
+                className="attendance-coff-toggle"
+                aria-label="Enable COFF schedule"
+              />
             </div>
             {enableCoff ? <CoffSchedule control={control} register={register} /> : null}
           </ShiftSection>
@@ -625,12 +725,14 @@ function CoffSchedule({ control, register }) {
                 aria-label={`${group} ${band} from minutes`}
                 type="number"
                 min="0"
+                defaultValue="0"
                 {...register(`coff-${group}-${band}-from`)}
               />
               <TextInput
                 aria-label={`${group} ${band} to minutes`}
                 type="number"
                 min="0"
+                defaultValue="0"
                 {...register(`coff-${group}-${band}-to`)}
               />
             </div>
@@ -723,7 +825,7 @@ export function AttendanceShiftRules({
         <span className="attendance-shift-table-name">
           <strong>{shift.name}</strong>
           <small>
-            {shift.code} · {shift.type}
+            {shift.code} · {shift.listDetail}
           </small>
         </span>
       ),
@@ -751,7 +853,7 @@ export function AttendanceShiftRules({
     },
     {
       key: 'actions',
-      header: 'Actions',
+      header: <span className="sr-only">Actions</span>,
       render: (shift) => (
         <div className="attendance-shift-row-actions">
           <Button

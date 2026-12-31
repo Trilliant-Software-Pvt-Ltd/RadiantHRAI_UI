@@ -28,7 +28,7 @@ describe('attendance setup overview', () => {
     ).toBeVisible();
     expect(
       screen.getByText(
-        'Unlocks after steps 2 and 4, because each group needs a shift and a holiday calendar',
+        'Preview only · Each group needs a shift and a holiday calendar from steps 2 and 4',
       ),
     ).toBeVisible();
     expect(
@@ -45,8 +45,6 @@ describe('attendance setup overview', () => {
       </MemoryRouter>,
     );
 
-    const finalStep = screen.getByText('Shift groups and employee mapping').closest('article');
-    expect(within(finalStep).getByRole('button', { name: 'Set up' })).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: 'Start with punch methods' }));
     expect(screen.getByRole('heading', { name: 'Punch methods and devices' })).toBeVisible();
     expect(screen.getByText('Step 1 of 5')).toBeVisible();
@@ -79,6 +77,30 @@ describe('attendance setup overview', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Setup overview' }));
     expect(screen.getByRole('heading', { name: 'Set up attendance' })).toBeVisible();
     expect(screen.getByRole('button', { name: 'Start with punch methods' })).toBeVisible();
+  });
+
+  it('opens the shift groups preview directly from the setup overview', () => {
+    render(
+      <MemoryRouter>
+        <AttendanceSetupPage />
+      </MemoryRouter>,
+    );
+
+    const finalStep = screen.getByText('Shift groups and employee mapping').closest('article');
+    expect(within(finalStep).getByText('Preview')).toBeVisible();
+    fireEvent.click(within(finalStep).getByRole('button', { name: 'View preview' }));
+
+    expect(screen.getByText('Step 5 of 5')).toBeVisible();
+    expect(screen.getByRole('table', { name: 'Shift groups and employee mapping' })).toBeVisible();
+    expect(
+      screen.queryByText('Preview only: holiday settings were not saved.'),
+    ).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Form view' }));
+    expect(screen.getByRole('heading', { name: 'Create shift group' })).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'List view' }));
+    expect(screen.getByRole('table', { name: 'Shift groups and employee mapping' })).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Setup overview' }));
+    expect(screen.getByRole('heading', { name: 'Set up attendance' })).toBeVisible();
   });
 
   it('switches between form and list views for punch methods and sites', () => {
@@ -210,6 +232,9 @@ describe('attendance setup overview', () => {
     expect(screen.getByRole('heading', { name: 'Shifts and attendance rules' })).toBeVisible();
     const shiftsTable = screen.getByRole('table', { name: 'Shifts and attendance rules' });
     expect(within(shiftsTable).getByText('Warehouse rotational')).toBeVisible();
+    expect(within(shiftsTable).getByText('GEN-KHR · Own rules')).toBeVisible();
+    expect(within(shiftsTable).getByText('NGT · Fixed, crosses midnight')).toBeVisible();
+    expect(within(shiftsTable).getByText('WRH · Rotates every week')).toBeVisible();
     expect(screen.getByRole('button', { name: 'Form view' })).toHaveAttribute(
       'aria-pressed',
       'false',
@@ -233,6 +258,86 @@ describe('attendance setup overview', () => {
         'Preview only: no shift settings were saved.',
       ),
     );
+  });
+
+  it('updates the shift form timing and working-day summaries without losing editable values', () => {
+    render(
+      <MemoryRouter>
+        <AttendanceSetupPage />
+      </MemoryRouter>,
+    );
+
+    const shiftsStep = screen.getByText('Shifts and attendance rules').closest('article');
+    fireEvent.click(within(shiftsStep).getByRole('button', { name: 'Set up' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Edit General' }));
+
+    expect(screen.getByText('9h 00m')).toBeVisible();
+    expect(screen.getByText('5 working days · Sat, Sun off')).toBeVisible();
+    fireEvent.change(screen.getByLabelText(/^Shift end/), { target: { value: '01:00' } });
+    expect(screen.getByText('15h 30m')).toBeVisible();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Saturday' }));
+    expect(screen.getByText('6 working days · Sun off')).toBeVisible();
+
+    fireEvent.click(screen.getByRole('combobox', { name: 'Break' }));
+    fireEvent.click(screen.getByRole('option', { name: 'Custom duration' }));
+    const customBreak = screen.getByRole('spinbutton', { name: 'Custom break (minutes)' });
+    fireEvent.change(customBreak, { target: { value: '75' } });
+    expect(customBreak).toHaveValue(75);
+    expect(screen.getByRole('spinbutton', { name: 'Scheduled hours' })).not.toBeDisabled();
+  });
+
+  it('keeps COFF band selections and minute values when the schedule is toggled', () => {
+    render(
+      <MemoryRouter>
+        <AttendanceSetupPage />
+      </MemoryRouter>,
+    );
+
+    const shiftsStep = screen.getByText('Shifts and attendance rules').closest('article');
+    fireEvent.click(within(shiftsStep).getByRole('button', { name: 'Set up' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Edit General' }));
+
+    const grace = screen.getByRole('region', { name: 'Grace, late and early' });
+    expect(within(grace).getByRole('combobox', { name: /^Late after/ })).toHaveAttribute(
+      'aria-required',
+      'true',
+    );
+    expect(
+      within(grace).getByRole('combobox', { name: /^Early if out before end by/ }),
+    ).toHaveAttribute('aria-required', 'true');
+
+    const regular = screen.getByRole('group', { name: 'Regular Day' });
+    const weeklyOff = screen.getByRole('group', { name: 'WO / PH' });
+    const from = within(regular).getByRole('spinbutton', {
+      name: 'Regular Day 0.5 Day from minutes',
+    });
+    expect(from).toHaveValue(0);
+    expect(
+      within(weeklyOff).getByRole('spinbutton', { name: 'WO / PH 3 Day to minutes' }),
+    ).toHaveValue(0);
+    fireEvent.click(within(regular).getByRole('checkbox', { name: 'For 0.5 Day' }));
+    fireEvent.change(from, { target: { value: '45' } });
+
+    const toggle = screen.getByRole('switch', { name: 'Enable COFF schedule' });
+    fireEvent.click(toggle);
+    expect(screen.queryByRole('group', { name: 'Regular Day' })).not.toBeInTheDocument();
+    fireEvent.click(toggle);
+
+    const restored = screen.getByRole('group', { name: 'Regular Day' });
+    expect(within(restored).getByRole('checkbox', { name: 'For 0.5 Day' })).toBeChecked();
+    const restoredFrom = within(restored).getByRole('spinbutton', {
+      name: 'Regular Day 0.5 Day from minutes',
+    });
+    expect(restoredFrom).toHaveValue(45);
+
+    fireEvent.change(restoredFrom, { target: { value: '' } });
+    fireEvent.click(toggle);
+    fireEvent.click(toggle);
+    expect(
+      within(screen.getByRole('group', { name: 'Regular Day' })).getByRole('spinbutton', {
+        name: 'Regular Day 0.5 Day from minutes',
+      }),
+    ).toHaveValue(null);
   });
 
   it('opens exceptions from the setup flow and switches between form and list views', () => {
@@ -826,5 +931,204 @@ describe('attendance setup overview', () => {
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(trigger).toHaveFocus();
+  });
+
+  it('opens holiday calendars and supports form, list, year and add-holiday views', async () => {
+    render(
+      <MemoryRouter>
+        <AttendanceSetupPage />
+      </MemoryRouter>,
+    );
+
+    const holidaysStep = screen.getByText('Holidays and leave').closest('article');
+    fireEvent.click(within(holidaysStep).getByRole('button', { name: 'Set up' }));
+
+    expect(screen.getByText('Step 4 of 5')).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Holiday calendar', level: 1 })).toBeVisible();
+    const calendarsTable = screen.getByRole('table', { name: 'Holiday calendars' });
+    expect(within(calendarsTable).getAllByRole('row')).toHaveLength(3);
+    expect(within(calendarsTable).getByText('Corporate 2027')).toBeVisible();
+    expect(within(calendarsTable).getByText('Warehouse 2027')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'List view' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Form view' }));
+    expect(screen.getByRole('heading', { name: 'Corporate 2027' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Form view' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(screen.getByRole('heading', { name: 'Calendar details' })).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Holiday rules' })).toBeVisible();
+    expect(screen.getByRole('textbox', { name: 'Pick them by' })).toHaveValue('31/01/2027');
+    expect(screen.getByText('1 of 3 sections complete')).toBeVisible();
+    expect(screen.queryByLabelText('Attendance scope')).not.toBeInTheDocument();
+
+    fireEvent.click(
+      within(screen.getByRole('group', { name: 'Holiday view' })).getByRole('button', {
+        name: 'Year',
+      }),
+    );
+    expect(screen.getByRole('heading', { name: 'January' })).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Add holiday on 2027-01-01' }));
+
+    const drawer = screen.getByRole('dialog', { name: 'Add holiday' });
+    fireEvent.click(within(drawer).getByRole('button', { name: 'Save holiday' }));
+    expect(await within(drawer).findByText('Enter a holiday name.')).toBeVisible();
+    fireEvent.change(within(drawer).getByRole('textbox', { name: 'Holiday name' }), {
+      target: { value: 'Preview holiday' },
+    });
+    fireEvent.click(within(drawer).getByRole('button', { name: 'Save holiday' }));
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Preview only: Preview holiday was not saved to the calendar.',
+    );
+    expect(screen.queryByRole('dialog', { name: 'Add holiday' })).not.toBeInTheDocument();
+  });
+
+  it('continues from exceptions to the holiday calendar preview', async () => {
+    render(
+      <MemoryRouter>
+        <AttendanceSetupPage />
+      </MemoryRouter>,
+    );
+
+    const exceptionsStep = screen.getByText('Exceptions and requests').closest('article');
+    fireEvent.click(within(exceptionsStep).getByRole('button', { name: 'Set up' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save and continue to Holidays' }));
+
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { name: 'Holiday calendar', level: 1 })).toBeVisible(),
+    );
+    expect(screen.getByText('Step 4 of 5')).toBeVisible();
+  });
+
+  it('validates the calendar form before saving it', async () => {
+    render(
+      <MemoryRouter>
+        <AttendanceSetupPage />
+      </MemoryRouter>,
+    );
+
+    const holidaysStep = screen.getByText('Holidays and leave').closest('article');
+    fireEvent.click(within(holidaysStep).getByRole('button', { name: 'Set up' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Form view' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Calendar name' }), {
+      target: { value: '' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save calendar' }));
+
+    expect(await screen.findByText('Enter a calendar name.')).toBeVisible();
+    expect(screen.getByText('0 of 3 sections complete')).toBeVisible();
+    expect(
+      screen.queryByText('Preview only: no holiday calendar settings were saved.'),
+    ).not.toBeInTheDocument();
+  });
+
+  it('previews calendar creation and spreadsheet import without saving data', async () => {
+    render(
+      <MemoryRouter>
+        <AttendanceSetupPage />
+      </MemoryRouter>,
+    );
+
+    const holidaysStep = screen.getByText('Holidays and leave').closest('article');
+    fireEvent.click(within(holidaysStep).getByRole('button', { name: 'Set up' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Create calendar' }));
+    const createDrawer = screen.getByRole('dialog', { name: 'Create calendar' });
+    expect(within(createDrawer).getByRole('textbox', { name: 'Calendar name' })).toHaveValue(
+      'Corporate 2027',
+    );
+    fireEvent.click(within(createDrawer).getByRole('button', { name: 'Create calendar' }));
+    await waitFor(() =>
+      expect(screen.getByRole('status')).toHaveTextContent(
+        'Preview only: Corporate 2027 was not created.',
+      ),
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Import' }));
+    const importDrawer = screen.getByRole('dialog', { name: 'Review holiday import' });
+    expect(within(importDrawer).getByText('14 holidays found')).toBeVisible();
+    fireEvent.click(within(importDrawer).getByRole('button', { name: 'Import 12 ready' }));
+    await waitFor(() =>
+      expect(screen.getByRole('status')).toHaveTextContent(
+        'Preview only: no holidays were imported.',
+      ),
+    );
+  });
+
+  it('continues from holiday calendars to shift groups and switches between list and form views', async () => {
+    render(
+      <MemoryRouter>
+        <AttendanceSetupPage />
+      </MemoryRouter>,
+    );
+
+    const holidaysStep = screen.getByText('Holidays and leave').closest('article');
+    fireEvent.click(within(holidaysStep).getByRole('button', { name: 'Set up' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Continue to Shift groups' }));
+
+    expect(await screen.findByText('Step 5 of 5')).toBeVisible();
+    expect(
+      screen.getByRole('heading', { name: 'Shift groups and employee mapping' }),
+    ).toBeVisible();
+    const groupsTable = screen.getByRole('table', { name: 'Shift groups and employee mapping' });
+    expect(within(groupsTable).getByText('Office – General')).toBeVisible();
+    expect(within(groupsTable).getByText('Night operations')).toBeVisible();
+    expect(within(groupsTable).getByText('Warehouse rotational')).toBeVisible();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Form view' }));
+    expect(screen.getByRole('heading', { name: 'Create shift group' })).toBeVisible();
+    expect(screen.getByRole('textbox', { name: 'Group name' })).toHaveValue('Hybrid team');
+    expect(screen.getByRole('button', { name: 'Form view' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'List view' }));
+    expect(screen.getByRole('table', { name: 'Shift groups and employee mapping' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'List view' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Employees' }));
+    fireEvent.change(screen.getByRole('combobox', { name: 'Mapping state' }), {
+      target: { value: 'not-mapped' },
+    });
+    const employeeTable = screen.getByRole('table', { name: 'Employee shift group mapping' });
+    expect(within(employeeTable).getAllByRole('row')).toHaveLength(3);
+    expect(within(employeeTable).getAllByText('Not mapped')).toHaveLength(2);
+  });
+
+  it('validates shift groups and keeps publish actions preview-only', async () => {
+    render(
+      <MemoryRouter>
+        <AttendanceSetupPage />
+      </MemoryRouter>,
+    );
+
+    const holidaysStep = screen.getByText('Holidays and leave').closest('article');
+    fireEvent.click(within(holidaysStep).getByRole('button', { name: 'Set up' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Continue to Shift groups' }));
+    await screen.findByRole('heading', { name: 'Shift groups and employee mapping' });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Create shift group' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Group name' }), {
+      target: { value: '' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Publish group' }));
+    expect(await screen.findByText('Enter a shift group name.')).toBeVisible();
+
+    fireEvent.change(screen.getByRole('textbox', { name: 'Group name' }), {
+      target: { value: 'Preview group' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Publish group' }));
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Preview only: the shift group was not published and no employees were assigned.',
+    );
+    expect(screen.getByRole('table', { name: 'Shift groups and employee mapping' })).toBeVisible();
+    expect(screen.queryByText('Preview group')).not.toBeInTheDocument();
   });
 });
