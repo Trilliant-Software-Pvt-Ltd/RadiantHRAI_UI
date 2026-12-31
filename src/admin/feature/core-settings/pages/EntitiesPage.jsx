@@ -990,7 +990,7 @@ export default function EntitiesPage() {
         disabled={isSavingEntity}
         onClick={() => requestDeleteUnit(node, organizationId)}
       >
-        <Icon icon={trash2} aria-hidden="true" />
+        <Icon icon={trash2} className="action-icon--delete" aria-hidden="true" />
       </Button>
     </div>
   );
@@ -1177,7 +1177,7 @@ export default function EntitiesPage() {
               disabled={isSavingEntity}
               onClick={() => requestDeleteUnit(entity, organizationId)}
             >
-              <Icon icon={trash2} aria-hidden="true" />
+              <Icon icon={trash2} className="action-icon--delete" aria-hidden="true" />
             </Button>
           </div>
         </div>

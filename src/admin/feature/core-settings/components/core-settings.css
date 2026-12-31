@@ -2872,12 +2872,8 @@
   place-items: center;
 }
 .core-catalog-table-edit svg {
-  width: 14px;
-  height: 14px;
-}
-.core-catalog-table-edit.core-state-delete svg {
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
 }
 .core-inline-toggle {
   display: inline-flex;

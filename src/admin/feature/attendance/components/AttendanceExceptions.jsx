@@ -558,7 +558,7 @@ export function AttendanceExceptions({ contextBar, onBack, onSaveOverview, onNot
               setView('form');
             }}
           >
-            <Icon icon={pencil} aria-hidden="true" />
+            <Icon icon={pencil} className="action-icon--edit" aria-hidden="true" />
           </Button>
           <Button
             size="small"
@@ -567,7 +567,7 @@ export function AttendanceExceptions({ contextBar, onBack, onSaveOverview, onNot
             aria-label={`Delete ${row.type}`}
             onClick={() => onNotice(`Deleting ${row.type} is not available in this preview.`)}
           >
-            <Icon icon={trash2} aria-hidden="true" />
+            <Icon icon={trash2} className="action-icon--delete" aria-hidden="true" />
           </Button>
         </div>
       ),

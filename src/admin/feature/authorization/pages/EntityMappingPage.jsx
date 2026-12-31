@@ -444,7 +444,11 @@ function EntityMappingPreview() {
                             openMappingEditor(entity);
                           }}
                         >
-                          <Icon icon={pencilIcon} aria-hidden="true" />
+                          <Icon
+                            icon={pencilIcon}
+                            className="action-icon--edit"
+                            aria-hidden="true"
+                          />
                         </button>
                         <button
                           type="button"
@@ -455,7 +459,11 @@ function EntityMappingPreview() {
                             previewAction('Delete is unavailable in preview');
                           }}
                         >
-                          <Icon icon={trashIcon} aria-hidden="true" />
+                          <Icon
+                            icon={trashIcon}
+                            className="action-icon--delete"
+                            aria-hidden="true"
+                          />
                         </button>
                       </div>
                     </td>
@@ -519,7 +527,7 @@ function EntityMappingPreview() {
                 <Button
                   variant="secondary"
                   size="small"
-                  icon={<Icon icon={pencilIcon} />}
+                  icon={<Icon icon={pencilIcon} className="action-icon--edit" />}
                   onClick={() => openMappingEditor(selectedEntity)}
                 >
                   Edit

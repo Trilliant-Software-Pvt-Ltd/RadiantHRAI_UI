@@ -738,7 +738,7 @@ export function AttendancePunchMethods({
         aria-label={`Edit ${item.name}`}
         onClick={() => unavailable(`Editing ${type}`)}
       >
-        <Icon icon={pencil} aria-hidden="true" />
+        <Icon icon={pencil} className="action-icon--edit" aria-hidden="true" />
       </Button>
       <Button
         variant="text"
@@ -747,7 +747,7 @@ export function AttendancePunchMethods({
         aria-label={`Delete ${item.name}`}
         onClick={() => unavailable(`Deleting ${type}`)}
       >
-        <Icon icon={trash2} aria-hidden="true" />
+        <Icon icon={trash2} className="action-icon--delete" aria-hidden="true" />
       </Button>
     </div>
   );

@@ -627,7 +627,11 @@ const handleDelete = async () => {
     onClick={() => setDeleteTarget({ type: 'state', item: state })}
     disabled={isDeletingState}
   >
-    <Icon icon={trash2} width={18} height={18} aria-hidden="true" />
+    <Icon
+      icon={trash2}
+      className="action-icon--delete"
+      aria-hidden="true"
+    />
   </Button>
 </div>
       ),
@@ -710,7 +714,7 @@ const handleDelete = async () => {
 
         <Button
           type="button"
-          variant="danger"
+          variant="text"
           size="small"
           aria-label="Delete country"
           title="Delete country"
@@ -719,7 +723,13 @@ const handleDelete = async () => {
             setDeleteTarget({ type: 'country', item: selectedCountry })
           }
         >
-          <Icon icon={trash2} width={18} height={18} aria-hidden="true" />
+          <Icon
+            icon={trash2}
+            className="action-icon--delete"
+            width={18}
+            height={18}
+            aria-hidden="true"
+          />
         </Button>
       </div>
     </header>
