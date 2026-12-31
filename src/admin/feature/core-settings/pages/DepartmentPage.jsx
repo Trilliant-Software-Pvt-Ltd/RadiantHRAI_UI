@@ -8,6 +8,7 @@ import { Select } from '@/shared/components/forms/Select';
 import { SearchInput } from '@/shared/components/forms/SearchInput';
 import { TextInput } from '@/shared/components/forms/TextInput';
 import { Button } from '@/shared/components/ui/Button';
+import { StickySidebar } from '@/shared/components/ui/StickySidebar';
 import { StatusChip } from '@/shared/components/ui/StatusChip';
 import { AlertBanner } from '@/shared/components/ui/AlertBanner';
 import { PageHeader } from '@/shared/components/ui/PageHeader';
@@ -102,7 +103,7 @@ function DepartmentEditor({ department, isNew, notice, onCancel, entities, savin
       <fieldset
         className="core-form-grid"
         disabled={saving}
-        style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}
+        style={{ border: 0, paddingInline: 0, paddingBottom: 0, margin: 0, minWidth: 0 }}
       >
         <TextInput
           {...register('name')}
@@ -317,7 +318,11 @@ export default function DepartmentsPage() {
         }
       />
       <div className="core-catalog-layout">
-        <section className="core-panel core-catalog-list">
+        <StickySidebar
+          as="section"
+          className="core-panel core-catalog-list"
+          constrainToContent={Boolean(detail.data)}
+        >
           <SearchInput
             className="core-search-field"
             label="Search departments"
@@ -407,7 +412,7 @@ export default function DepartmentsPage() {
               {departments.length ? 'No departments match your search.' : 'No departments found.'}
             </p>
           ) : null}
-        </section>
+        </StickySidebar>
         <div className="core-department-content">
           {showSuggestion ? (
             <AlertBanner

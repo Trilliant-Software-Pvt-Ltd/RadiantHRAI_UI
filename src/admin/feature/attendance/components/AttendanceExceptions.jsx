@@ -16,6 +16,7 @@ import { TextInput } from '@/shared/components/forms/TextInput';
 import { ToggleSwitch } from '@/shared/components/forms/ToggleSwitch';
 import { DataTable } from '@/shared/components/tables/DataTable';
 import { Button } from '@/shared/components/ui/Button';
+import { StickySidebar } from '@/shared/components/ui/StickySidebar';
 import { StatusChip } from '@/shared/components/ui/StatusChip';
 
 const requestRows = [
@@ -209,7 +210,12 @@ function RequestEditor({
       </header>
 
       <div className="attendance-request-form-layout">
-        <nav className="attendance-request-nav" aria-label="Request setup sections">
+        <StickySidebar
+          as="nav"
+          breakpoint={900}
+          className="attendance-request-nav"
+          aria-label="Request setup sections"
+        >
           <span>1 of 4 sections complete</span>
           {[
             ['missing-punch', 'Missing punch'],
@@ -229,7 +235,7 @@ function RequestEditor({
               {label}
             </a>
           ))}
-        </nav>
+        </StickySidebar>
 
         <div className="attendance-request-sections">
           <RequestSection

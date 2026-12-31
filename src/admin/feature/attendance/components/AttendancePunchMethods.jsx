@@ -24,6 +24,7 @@ import { TextInput } from '@/shared/components/forms/TextInput';
 import { ToggleSwitch } from '@/shared/components/forms/ToggleSwitch';
 import { DataTable } from '@/shared/components/tables/DataTable';
 import { Button } from '@/shared/components/ui/Button';
+import { StickySidebar } from '@/shared/components/ui/StickySidebar';
 import { StatusChip } from '@/shared/components/ui/StatusChip';
 
 const sampleMethods = [
@@ -965,7 +966,12 @@ export function AttendancePunchMethods({
         </div>
       ) : null}
       <div className="attendance-setup-columns" hidden={activeView !== 'form'}>
-        <nav className="attendance-setup-nav" aria-label="Punch setup sections">
+        <StickySidebar
+          as="nav"
+          breakpoint={800}
+          className="attendance-setup-nav"
+          aria-label="Punch setup sections"
+        >
           <span>Setup sections</span>
           {nav.map(([id, label, complete], index) => (
             <a
@@ -983,7 +989,7 @@ export function AttendancePunchMethods({
               {label}
             </a>
           ))}
-        </nav>
+        </StickySidebar>
         <div className="attendance-setup-sections">
           <SetupSection
             id="attendance-recording"

@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sticky content sidebar test</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 20px;
+      }
+      .fixture-link {
+        display: block;
+        min-height: 36px;
+        padding: 8px;
+      }
+      .fixture-content {
+        min-width: 0;
+        padding: 16px;
+        border: 1px solid #ccc;
+      }
+      .fixture-footer {
+        height: 900px;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module">
+      import React from 'react';
+      import { createRoot } from 'react-dom/client';
+      import { StickySidebar } from '/src/shared/components/ui/StickySidebar.jsx';
+      import '/src/shared/styles/tokens.css';
+      import '/src/shared/styles/components.css';
+      import '/src/admin/feature/core-settings/components/core-settings.css';
+      import '/src/admin/feature/authorization/components/role-access.css';
+      import '/src/admin/feature/attendance/attendance.css';
+
+      const contexts = {
+        profile: ['', 'core-profile-layout', 'core-profile-tabs', 760],
+        entities: ['core-page--entity', 'core-entity-layout', 'core-panel core-entity-tree', 760],
+        departments: [
+          'core-page--departments',
+          'core-catalog-layout',
+          'core-panel core-catalog-list',
+          760,
+        ],
+        grades: ['core-page--grades', 'core-catalog-layout', 'core-panel core-catalog-list', 760],
+        designations: [
+          'core-page--designations',
+          'core-catalog-layout',
+          'core-panel core-catalog-list',
+          760,
+        ],
+        roles: ['', 'role-access__layout', 'role-access__card role-access__roles', 1000],
+        punch: ['', 'attendance-setup-columns', 'attendance-setup-nav', 800],
+        shifts: ['', 'attendance-shift-form', 'attendance-shift-nav', 1000],
+        requests: ['', 'attendance-request-form-layout', 'attendance-request-nav', 900],
+        holidays: ['', 'attendance-holiday-form', 'attendance-holiday-nav', 1000],
+      };
+      const root = createRoot(document.getElementById('root'));
+      let config = { context: 'requests', height: 1400, count: 3, constrainToContent: true };
+
+      window.renderSidebarFixture = (updates = {}) => {
+        config = { ...config, ...updates };
+        const [pageClass, layoutClass, panelClass, breakpoint] = contexts[config.context];
+        root.render(
+          React.createElement(
+            React.Fragment,
+            null,
+            React.createElement('h1', null, 'Page content'),
+            React.createElement(
+              'div',
+              { className: pageClass },
+              React.createElement(
+                'div',
+                { className: layoutClass },
+                React.createElement(
+                  StickySidebar,
+                  {
+                    as: 'nav',
+                    className: panelClass,
+                    breakpoint,
+                    constrainToContent: config.constrainToContent,
+                    'aria-label': 'Page sections',
+                  },
+                  Array.from({ length: config.count }, (_, index) =>
+                    React.createElement(
+                      'a',
+                      { key: index, href: '#form-content', className: 'fixture-link' },
+                      `Section ${index + 1}`,
+                    ),
+                  ),
+                ),
+                React.createElement(
+                  'main',
+                  {
+                    className: 'fixture-content',
+                    id: 'form-content',
+                    style: { height: config.height },
+                  },
+                  React.createElement('h2', null, 'Form content'),
+                ),
+              ),
+            ),
+            React.createElement('footer', { className: 'fixture-footer' }, 'End of form'),
+          ),
+        );
+      };
+      window.renderSidebarFixture();
+    </script>
+  </body>
+</html>

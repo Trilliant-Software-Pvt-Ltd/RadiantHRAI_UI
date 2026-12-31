@@ -1,0 +1,77 @@
+.sticky-sidebar {
+  align-self: stretch;
+  min-width: 0;
+  min-height: var(
+    --sticky-sidebar-min-height,
+    min(270px, calc(100dvh - var(--core-topbar-height, 58px) - 80px))
+  );
+  contain: var(--sticky-sidebar-containment, size);
+}
+
+.sticky-sidebar > :first-child {
+  position: var(--sticky-sidebar-position, sticky);
+  top: calc(var(--core-topbar-height, 58px) + 60px);
+  height: auto;
+  min-height: inherit;
+  max-height: var(
+    --sticky-sidebar-max-height,
+    min(
+      var(--sticky-sidebar-content-height, 100%),
+      calc(100dvh - var(--core-topbar-height, 58px) - 80px)
+    )
+  );
+  overflow: var(--sticky-sidebar-overflow, auto);
+  overscroll-behavior-y: contain;
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+
+.sticky-sidebar > :first-child:hover,
+.sticky-sidebar > :first-child:focus-within {
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+.sticky-sidebar--unconstrained {
+  --sticky-sidebar-containment: none;
+  --sticky-sidebar-content-height: 100dvh;
+}
+
+@media (max-width: 1000px) {
+  .sticky-sidebar[data-breakpoint='1000'] {
+    --sticky-sidebar-containment: none;
+    --sticky-sidebar-position: static;
+    --sticky-sidebar-min-height: 0px;
+    --sticky-sidebar-max-height: none;
+    --sticky-sidebar-overflow: visible;
+  }
+}
+
+@media (max-width: 900px) {
+  .sticky-sidebar[data-breakpoint='900'] {
+    --sticky-sidebar-containment: none;
+    --sticky-sidebar-position: static;
+    --sticky-sidebar-min-height: 0px;
+    --sticky-sidebar-max-height: none;
+    --sticky-sidebar-overflow: visible;
+  }
+}
+
+@media (max-width: 800px) {
+  .sticky-sidebar[data-breakpoint='800'] {
+    --sticky-sidebar-containment: none;
+    --sticky-sidebar-position: static;
+    --sticky-sidebar-min-height: 0px;
+    --sticky-sidebar-max-height: none;
+    --sticky-sidebar-overflow: visible;
+  }
+}
+
+@media (max-width: 760px) {
+  .sticky-sidebar[data-breakpoint='760'] {
+    --sticky-sidebar-containment: none;
+    --sticky-sidebar-position: static;
+    --sticky-sidebar-min-height: 0px;
+    --sticky-sidebar-max-height: none;
+    --sticky-sidebar-overflow: visible;
+  }
+}

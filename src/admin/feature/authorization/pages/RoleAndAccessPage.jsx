@@ -19,6 +19,7 @@ import { Select } from '@/shared/components/forms/Select';
 import { TextInput } from '@/shared/components/forms/TextInput';
 import { ToggleSwitch } from '@/shared/components/forms/ToggleSwitch';
 import { Button } from '@/shared/components/ui/Button';
+import { StickySidebar } from '@/shared/components/ui/StickySidebar';
 import { StatusChip } from '@/shared/components/ui/StatusChip';
 import { Tabs } from '@/shared/components/ui/Tabs';
 import { useToast } from '@/shared/components/feedback/ToastContext';
@@ -441,7 +442,13 @@ export default function RoleAndAccessPage() {
         }
       />
       <div className="role-access__layout">
-        <section className="role-access__card role-access__roles" aria-labelledby="preview-roles">
+        <StickySidebar
+          as="section"
+          breakpoint={1000}
+          constrainToContent={Boolean(role)}
+          className="role-access__card role-access__roles"
+          aria-labelledby="preview-roles"
+        >
           <h2 id="preview-roles">Roles</h2>
           <div className="role-access__filters">
             <SearchInput
@@ -503,7 +510,7 @@ export default function RoleAndAccessPage() {
               <p>No roles found.</p>
             ) : null}
           </div>
-        </section>
+        </StickySidebar>
         <section className="role-access__card role-access__configuration">
           {role ? (
             <>

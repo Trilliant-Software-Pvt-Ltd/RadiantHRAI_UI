@@ -12,6 +12,7 @@ import { SearchField } from '@/shared/components/forms/SearchField';
 import { FileUpload } from '@/shared/components/forms/FileUpload';
 import { AlertBanner } from '@/shared/components/ui/AlertBanner';
 import { Button } from '@/shared/components/ui/Button';
+import { StickySidebar } from '@/shared/components/ui/StickySidebar';
 import { PageHeader } from '@/shared/components/ui/PageHeader';
 import { useToast } from '@/shared/components/feedback/ToastContext';
 import { SetupProgress } from '@/admin/feature/core-settings/components/SetupProgress';
@@ -381,7 +382,11 @@ function CompanyProfileForm({ editProfile, selectedOrganization }) {
         />
       </div>
       <div className="core-profile-layout">
-        <nav className="core-profile-tabs" aria-label="Organization profile sections">
+        <StickySidebar
+          as="nav"
+          className="core-profile-tabs"
+          aria-label="Organization profile sections"
+        >
           <p>
             {isLockedProfile ? (
               `${completedSections.filter(Boolean).length} of 5 sections complete`
@@ -409,7 +414,7 @@ function CompanyProfileForm({ editProfile, selectedOrganization }) {
               {section}
             </a>
           ))}
-        </nav>
+        </StickySidebar>
         <div className="core-profile-content">
           {errorFields.length ? (
             <AlertBanner
