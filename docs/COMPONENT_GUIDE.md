@@ -4,7 +4,7 @@ Business-independent UI belongs in `src/shared/components`. Shared components mu
 
 ## Foundations
 
-- **Typography and layout:** `Typography`, `PageContainer`, `PageHeader`, `Card`
+- **Typography and layout:** `Typography`, `PageContainer`, `PageHeader`, `Card`, `StickySidebar`
 - **Actions:** `Button`, `AICopilotButton`, `ThemeToggle`
 - **Fields:** `TextInput`, `FileUpload`, `Select`, `SearchableSelect`, `MultiSelect`, `Textarea`, `SearchInput`, `SearchField`, `Checkbox`, `RadioGroup`, `ToggleSwitch`
 - **Status and feedback:** `StatusChip`, `AlertBanner`, `EmptyState`, `ErrorState`, `LoadingSpinner`, `ToastProvider`, `useToast`
@@ -70,5 +70,20 @@ including React Hook Form's `register` props. The icon is not a button and does 
 lookup or submit the form. `TextInput` also accepts an optional decorative `endIcon` React node.
 
 ## Core Settings preview
+
+Use `StickySidebar` for a page-level left panel inside its existing two-column grid.
+Its `as` prop preserves the panel's `nav`, `section`, or `aside` semantics; other props go to that panel.
+It stays below the application header and subnavigation and keeps its natural height with a
+270px desktop minimum, even if the adjacent form is shorter. Above that minimum, the form height
+caps the panel; the available viewport always takes priority. Excess content scrolls internally.
+Its scrollbar is thin and light, appearing on panel hover or keyboard focus with a transparent track.
+The right column determines the grid height through CSS size containment, including when its
+content changes. Set `constrainToContent={false}` while no detail form is selected so the list
+remains usable. Match `breakpoint` to the layout's existing stacking width (760, 800, 900, or
+1000px); stacked panels return to normal document flow without a minimum or maximum height.
+This pattern does not change the main application navigation or form scrolling behavior.
+
+Department fieldsets inherit the shared form grid's 14px top spacing below panel headers.
+Reset only their inline and bottom padding so drawer forms retain their existing zero top padding.
 
 The Core Settings feature routes cover organization setup, company profile, entities, departments, designations, countries and states, and setup completion. The shared `AppTopBar` remains visible while scrolling, including its organization menu. Company Profile, Entities, and Departments share the setup progress component. Add panels reuse `Drawer` and shared form controls; the entity panel is inset on desktop and fills the screen on mobile. The Designations page loads department and grade options for both forms and can create records. Its designation list and grade section remain previews; designation editing is not connected.

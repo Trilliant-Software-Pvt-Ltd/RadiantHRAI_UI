@@ -141,3 +141,74 @@ test('searchable department select works inside the drawer', async ({ page }) =>
   await page.keyboard.press('Escape');
   await expect(drawer).not.toBeVisible();
 });
+
+test('department fields keep shared header spacing without adding drawer padding', async ({
+  page,
+}) => {
+  const department = {
+    RDHR0000XIID_Encrypted: 'spacing-department',
+    RDHR0000XIId: 9,
+    RDHR0000XIID: '9',
+    RDHR0000XIName: 'Spacing department',
+    DepartmentCode: 'SPACE',
+    HeadOfDepartment: null,
+    IsDeactivated: false,
+    SubDepartments: [],
+  };
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.route('**/api/**', async (route) => {
+    const path = new URL(route.request().url()).pathname;
+    const headers = {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'GET',
+      'Access-Control-Allow-Headers':
+        'authorization,content-type,x-correlation-id,x-radiant-session',
+    };
+    if (route.request().method() === 'OPTIONS') {
+      await route.fulfill({ status: 204, headers });
+    } else if (path === '/api/auth/session') {
+      await route.fulfill({
+        headers,
+        json: {
+          Status: 200,
+          Token: 'test-token',
+          User: { EmployeeID: 42, EmployeeName: 'Test', ...navigationUser },
+        },
+      });
+    } else if (path === '/api/core-settings/Department/GetAllDepartment') {
+      await route.fulfill({ headers, json: [department] });
+    } else if (path === '/api/core-settings/Department/GetDepartmentByID/spacing-department') {
+      await route.fulfill({ headers, json: department });
+    } else if (path === '/api/core-settings/Entity/GetAllEntity') {
+      await route.fulfill({ headers, json: [] });
+    } else {
+      await route.continue();
+    }
+  });
+  await mockSubMenus(page);
+  await page.goto('/core-settings/departments');
+  const actions = page.getByRole('group', { name: 'Spacing department actions' });
+  await actions.locator('..').hover();
+  await actions.getByRole('button', { name: 'Edit department' }).click();
+  const form = page.locator('.core-catalog-editor');
+  const fields = form.locator('fieldset');
+  await expect(form.getByLabel('Department name', { exact: false })).toHaveValue(
+    'Spacing department',
+  );
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    await expect(fields).toHaveCSS('padding-top', '14px');
+    await expect
+      .poll(() =>
+        form.evaluate((element) => {
+          const header = element.querySelector('.core-panel__header').getBoundingClientRect();
+          const label = element.querySelector('fieldset label').getBoundingClientRect();
+          return label.top - header.bottom;
+        }),
+      )
+      .toBeCloseTo(14, 0);
+  }
+  await page.getByRole('button', { name: /Add department/ }).click();
+  const drawer = page.getByRole('dialog', { name: 'Add department' });
+  await expect(drawer.locator('fieldset')).toHaveCSS('padding-top', '0px');
+});

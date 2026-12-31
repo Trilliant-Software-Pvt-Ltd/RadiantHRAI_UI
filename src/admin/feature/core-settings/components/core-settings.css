@@ -2213,11 +2213,6 @@
 .core-catalog-list {
   padding: 12px;
 }
-.core-page--departments .core-catalog-list {
-  height: clamp(280px, calc(100dvh - 180px), 600px);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
 .core-page--departments .core-catalog-list .core-search-field {
   position: sticky;
   top: 0;

@@ -15,6 +15,7 @@ import {
 import { zodResolver } from '@hookform/resolvers/zod';
 import { SearchInput } from '@/shared/components/forms/SearchInput';
 import { Button } from '@/shared/components/ui/Button';
+import { StickySidebar } from '@/shared/components/ui/StickySidebar';
 import { StatusChip } from '@/shared/components/ui/StatusChip';
 import { ConfirmationDialog } from '@/shared/components/dialogs/ConfirmationDialog';
 import { useToast } from '@/shared/components/feedback/ToastContext';
@@ -1343,7 +1344,7 @@ export default function EntitiesPage() {
       </header>
 
       <div className="core-entity-layout">
-        <aside className="core-panel core-entity-tree">
+        <StickySidebar className="core-panel core-entity-tree">
           <SearchInput
             className="core-search-field"
             label="Search units"
@@ -1460,7 +1461,7 @@ export default function EntitiesPage() {
               Cell
             </span>
           </div>
-        </aside>
+        </StickySidebar>
 
         <div className="core-entity-workspace">
           <nav className="core-entity-breadcrumb" aria-label="Entity path">

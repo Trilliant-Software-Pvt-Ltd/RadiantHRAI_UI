@@ -7,6 +7,7 @@ import { TextInput } from '@/shared/components/forms/TextInput';
 import { Textarea } from '@/shared/components/forms/Textarea';
 import { ToggleSwitch } from '@/shared/components/forms/ToggleSwitch';
 import { Button } from '@/shared/components/ui/Button';
+import { StickySidebar } from '@/shared/components/ui/StickySidebar';
 import { PageHeader } from '@/shared/components/ui/PageHeader';
 import { Drawer } from '@/shared/components/dialogs/Drawer';
 import { ConfirmationDialog } from '@/shared/components/dialogs/ConfirmationDialog';
@@ -552,7 +553,11 @@ export default function DesignationsPage() {
         }
       />
       <div className="core-catalog-layout">
-        <section className="core-panel core-catalog-list">
+        <StickySidebar
+          as="section"
+          className="core-panel core-catalog-list"
+          constrainToContent={Boolean(selected)}
+        >
           <SearchInput
             className="core-search-field"
             label="Search designations"
@@ -653,7 +658,7 @@ export default function DesignationsPage() {
                 : 'No designations found.'}
             </p>
           ) : null}
-        </section>
+        </StickySidebar>
         <div className="core-designation-details">
           {selected && !list.isError ? (
             <DesignationEditor

@@ -19,6 +19,7 @@ import { TextInput } from '@/shared/components/forms/TextInput';
 import { ToggleSwitch } from '@/shared/components/forms/ToggleSwitch';
 import { DataTable } from '@/shared/components/tables/DataTable';
 import { Button } from '@/shared/components/ui/Button';
+import { StickySidebar } from '@/shared/components/ui/StickySidebar';
 import { StatusChip } from '@/shared/components/ui/StatusChip';
 
 const sampleShifts = [
@@ -253,7 +254,12 @@ function ShiftForm({ shift, organizationName, entityLabel, onCancel, onNotice })
       </header>
 
       <form className="attendance-shift-form" onSubmit={handleSubmit(onSubmit)}>
-        <nav className="attendance-shift-nav" aria-label="Shift setup sections">
+        <StickySidebar
+          as="nav"
+          breakpoint={1000}
+          className="attendance-shift-nav"
+          aria-label="Shift setup sections"
+        >
           <span>Setup sections</span>
           {[
             ['shift-basics', 'Basics'],
@@ -272,7 +278,7 @@ function ShiftForm({ shift, organizationName, entityLabel, onCancel, onNotice })
               {label}
             </a>
           ))}
-        </nav>
+        </StickySidebar>
 
         <div className="attendance-shift-sections">
           <ShiftSection

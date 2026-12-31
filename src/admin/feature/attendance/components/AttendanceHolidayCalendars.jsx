@@ -22,6 +22,7 @@ import { TextInput } from '@/shared/components/forms/TextInput';
 import { ToggleSwitch } from '@/shared/components/forms/ToggleSwitch';
 import { DataTable } from '@/shared/components/tables/DataTable';
 import { Button } from '@/shared/components/ui/Button';
+import { StickySidebar } from '@/shared/components/ui/StickySidebar';
 import { StatusChip } from '@/shared/components/ui/StatusChip';
 
 const fixedHolidays = [
@@ -1073,7 +1074,12 @@ export function AttendanceHolidayCalendars({
             </div>
           </header>
           <form className="attendance-holiday-form" onSubmit={(event) => event.preventDefault()}>
-            <nav className="attendance-holiday-nav" aria-label="Holiday calendar sections">
+            <StickySidebar
+              as="nav"
+              breakpoint={1000}
+              className="attendance-holiday-nav"
+              aria-label="Holiday calendar sections"
+            >
               <span>{detailsComplete ? 1 : 0} of 3 sections complete</span>
               {[
                 ['calendar-details', 'Calendar details'],
@@ -1098,7 +1104,7 @@ export function AttendanceHolidayCalendars({
                   </a>
                 );
               })}
-            </nav>
+            </StickySidebar>
             <div className="attendance-holiday-sections">
               <CalendarDetails
                 register={register}

@@ -7,6 +7,7 @@ import trash2 from '@iconify-icons/lucide/trash-2';
 import { SearchInput } from '@/shared/components/forms/SearchInput';
 import { TextInput } from '@/shared/components/forms/TextInput';
 import { Button } from '@/shared/components/ui/Button';
+import { StickySidebar } from '@/shared/components/ui/StickySidebar';
 import { PageHeader } from '@/shared/components/ui/PageHeader';
 import { ConfirmationDialog } from '@/shared/components/dialogs/ConfirmationDialog';
 import { useToast } from '@/shared/components/feedback/ToastContext';
@@ -98,7 +99,7 @@ export default function GradesPage() {
         }
       />
       <div className="core-catalog-layout">
-        <section className="core-panel core-catalog-list" aria-label="Grades">
+        <StickySidebar as="section" className="core-panel core-catalog-list" aria-label="Grades">
           <SearchInput
             className="core-search-field"
             label="Search grades"
@@ -186,7 +187,7 @@ export default function GradesPage() {
               {grades.length ? 'No grades match your search.' : 'No grades found.'}
             </p>
           ) : null}
-        </section>
+        </StickySidebar>
         <form
           className="core-panel core-catalog-editor core-grade-editor"
           onSubmit={submit}
