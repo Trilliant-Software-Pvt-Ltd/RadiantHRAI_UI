@@ -34,6 +34,8 @@ import {
   AttendancePunchProgress,
 } from '@/admin/feature/attendance/components/AttendancePunchMethods';
 import { AttendanceExceptions } from '@/admin/feature/attendance/components/AttendanceExceptions';
+import { AttendanceHolidayCalendars } from '@/admin/feature/attendance/components/AttendanceHolidayCalendars';
+import { AttendanceShiftGroups } from '@/admin/feature/attendance/components/AttendanceShiftGroups';
 import { AttendanceShiftRules } from '@/admin/feature/attendance/components/AttendanceShiftRules';
 import { attendanceSectionPreviews } from '@/admin/feature/attendance/data/sectionPreviews';
 import '../attendance.css';
@@ -275,9 +277,9 @@ const attendanceSteps = [
     number: 5,
     title: 'Shift groups and employee mapping',
     description: 'Give each employee a shift, a holiday calendar and a work mode.',
-    detail: 'Unlocks after steps 2 and 4, because each group needs a shift and a holiday calendar',
-    status: 'Locked',
-    action: 'Set up',
+    detail: 'Preview only · Each group needs a shift and a holiday calendar from steps 2 and 4',
+    status: 'Preview',
+    action: 'View preview',
     icon: usersRound,
   },
 ];
@@ -302,6 +304,8 @@ export default function AttendanceSetupPage() {
     (configurationView === 'punch-methods' || configurationView === 'add-site');
   const showShiftRules = activeTab === 'configuration' && configurationView === 'shift-rules';
   const showExceptions = activeTab === 'configuration' && configurationView === 'exceptions';
+  const showHolidayCalendars = activeTab === 'configuration' && configurationView === 'holidays';
+  const showShiftGroups = activeTab === 'configuration' && configurationView === 'shift-groups';
   const openPunchMethods = () => {
     setNotice('');
     setConfigurationView('punch-methods');
@@ -313,6 +317,22 @@ export default function AttendanceSetupPage() {
   const openExceptions = () => {
     setNotice('');
     setConfigurationView('exceptions');
+  };
+  const openHolidayCalendars = () => {
+    setNotice('');
+    setConfigurationView('holidays');
+  };
+  const openShiftGroups = () => {
+    setNotice('');
+    setConfigurationView('shift-groups');
+  };
+  const continueToShiftGroups = () => {
+    setNotice('Preview only: holiday settings were not saved.');
+    setConfigurationView('shift-groups');
+  };
+  const continueToHolidays = () => {
+    setNotice('Preview only: no exception settings were saved.');
+    setConfigurationView('holidays');
   };
   const saveExceptionsToOverview = () => {
     setPreviewSites([]);
@@ -367,11 +387,13 @@ export default function AttendanceSetupPage() {
       <p>
         {selectedEntity
           ? `${selectedEntity.name} · ${selectedEntity.detail}.`
-          : selectedOrganization.entityCount
-            ? `Rules apply to all ${selectedOrganization.entityCount} ${
-                selectedOrganization.entityCount === 1 ? 'entity' : 'entities'
-              }, unless an entity has its own.`
-            : 'Entity details are unavailable in this preview.'}
+          : showHolidayCalendars
+            ? 'Each entity uses one calendar. A site can have a different one.'
+            : selectedOrganization.entityCount
+              ? `Rules apply to all ${selectedOrganization.entityCount} ${
+                  selectedOrganization.entityCount === 1 ? 'entity' : 'entities'
+                }, unless an entity has its own.`
+              : 'Entity details are unavailable in this preview.'}
         {selectedOrganization !== previewOrganizations[0] ? (
           <span className="attendance-context-preview">
             Preview only: switching organizations does not change setup data.
@@ -400,7 +422,11 @@ export default function AttendanceSetupPage() {
       />
 
       <div className="attendance-content">
-        {!showPunchMethods && !showShiftRules && !showExceptions ? (
+        {!showPunchMethods &&
+        !showShiftRules &&
+        !showExceptions &&
+        !showHolidayCalendars &&
+        !showShiftGroups ? (
           <header className="attendance-page-header">
             {activeTab === 'configuration' ? (
               <>
@@ -437,7 +463,9 @@ export default function AttendanceSetupPage() {
           />
         ) : null}
 
-        {!showShiftRules && !showExceptions ? contextBar : null}
+        {!showShiftRules && !showExceptions && !showHolidayCalendars && !showShiftGroups
+          ? contextBar
+          : null}
 
         {showPunchMethods ? (
           <>
@@ -483,6 +511,24 @@ export default function AttendanceSetupPage() {
             contextBar={contextBar}
             onBack={showOverview}
             onSaveOverview={saveExceptionsToOverview}
+            onContinueToHolidays={continueToHolidays}
+            onNotice={setNotice}
+          />
+        ) : showHolidayCalendars ? (
+          <AttendanceHolidayCalendars
+            contextBar={contextBar}
+            organizationName={selectedOrganization.name}
+            onBack={showOverview}
+            onNext={continueToShiftGroups}
+            onNotice={setNotice}
+          />
+        ) : showShiftGroups ? (
+          <AttendanceShiftGroups
+            contextBar={contextBar}
+            onBack={showOverview}
+            onNext={() =>
+              setNotice('Go-live check is not implemented. No attendance settings were saved.')
+            }
             onNotice={setNotice}
           />
         ) : activeTab === 'configuration' ? (
@@ -579,6 +625,8 @@ export default function AttendanceSetupPage() {
                           if (step.id === 'punch-methods') openPunchMethods();
                           else if (step.id === 'shift-rules') openShiftRules();
                           else if (step.id === 'exceptions') openExceptions();
+                          else if (step.id === 'holidays') openHolidayCalendars();
+                          else if (step.id === 'employee-mapping') openShiftGroups();
                           else
                             setNotice(`${step.title} setup is ready for the next implementation.`);
                         }}
