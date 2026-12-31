@@ -176,7 +176,7 @@ function CalendarViewToggle({ view, onChange }) {
         icon={<Icon icon={layoutGrid} />}
         onClick={() => onChange('form')}
       >
-        Form view
+        
       </Button>
       <Button
         variant="text"
@@ -184,7 +184,7 @@ function CalendarViewToggle({ view, onChange }) {
         icon={<Icon icon={listIcon} />}
         onClick={() => onChange('list')}
       >
-        List view
+        
       </Button>
     </div>
   );

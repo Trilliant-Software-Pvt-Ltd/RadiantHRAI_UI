@@ -3606,21 +3606,28 @@
   gap: 12px;
 }
 
+.attendance-group-filters .field {
+  margin-bottom: 0;
+}
+
 .attendance-group-filter {
   display: grid;
-  gap: 6px;
+  gap: var(--space-4);
   color: var(--text-2);
-  font-size: 13px;
+  font-size: var(--text-label-size);
+  line-height: var(--text-label-line);
+  font-weight: var(--font-weight-medium);
 }
 
 .attendance-group-filter select {
-  min-height: 38px;
-  padding: 0 10px;
-  border: 1px solid var(--border-strong, var(--border));
-  border-radius: 6px;
+  height: var(--field-height);
+  padding: 0 var(--space-12);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
   background: var(--surface);
   color: var(--text);
-  font: inherit;
+  font-size: var(--text-body-size);
+  font-weight: 400;
 }
 
 .attendance-group-form {

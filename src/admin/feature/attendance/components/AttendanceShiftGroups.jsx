@@ -218,19 +218,21 @@ function ViewToggle({ view, onChange }) {
     <div className="attendance-holiday-segmented" role="group" aria-label="Shift group view">
       <Button
         variant="text"
+        aria-label="Form view"
+        title="Form view"
         aria-pressed={view === 'form'}
-        icon={<Icon icon={layoutGrid} />}
         onClick={() => onChange('form')}
       >
-        Form view
+        <Icon icon={layoutGrid} aria-hidden="true" />
       </Button>
       <Button
         variant="text"
+        aria-label="List view"
+        title="List view"
         aria-pressed={view === 'list'}
-        icon={<Icon icon={listIcon} />}
         onClick={() => onChange('list')}
       >
-        List view
+        <Icon icon={listIcon} aria-hidden="true" />
       </Button>
     </div>
   );
